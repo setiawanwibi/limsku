@@ -516,7 +516,7 @@ class Model_Metode extends CI_Model
     /**
      * Evaluasi Cerdas Rekomendasi Pengujian Mikrobiologi:
      * - Sediaan oral nonsteril non-antibiotik: Wajib/Rekomendasi Paket 3 Parameter (ALT, AKK, E. coli)
-     * - Antibiotik Nistatin: Wajib/Rekomendasi Penetapan Potensi (MIK-03)
+     * - Antibiotik Nistatin: Wajib/Rekomendasi Penetapan Potensi (OB-MIK-03)
      * - Antibiotik Oral Lainnya: Pemberitahuan informatif (umumnya tidak diuji mikro rutin, kadar di Kimia)
      * Tetap 100% fleksibel bagi analis.
      * 
@@ -604,14 +604,14 @@ class Model_Metode extends CI_Model
                 'is_oral_nonsteril'      => $is_oral_nonsteril,
                 'is_antibiotik'          => true,
                 'is_nystatin'            => true,
-                'judul'                  => 'Rekomendasi Farmakope: Penetapan Potensi Nistatin (MIK-03)',
-                'pesan'                  => 'Khusus antibiotik Nistatin, pengujian mikrobiologi yang dipersyaratkan adalah Penetapan Potensi Antibiotika (Metode Lempeng-Silinder 5 Dosis / MIK-03). Uji cemaran mikroba ALT, AKK, dan E. coli tidak dipersyaratkan sesuai standar Farmakope Indonesia.',
+                'judul'                  => 'Rekomendasi Farmakope: Penetapan Potensi Nistatin (OB-MIK-03)',
+                'pesan'                  => 'Khusus antibiotik Nistatin, pengujian mikrobiologi yang dipersyaratkan adalah Penetapan Potensi Antibiotika (Metode Lempeng-Silinder 5 Dosis / OB-MIK-03). Uji cemaran mikroba ALT, AKK, dan E. coli tidak dipersyaratkan sesuai standar Farmakope Indonesia.',
                 'parameter_rekomendasi'  => array('potensi', 'penetapan potensi'),
-                'template_rekomendasi'   => array('MIK-03'),
+                'template_rekomendasi'   => array('OB-MIK-03'),
                 'badge_tipe'             => 'primary',
                 'alert_class'            => 'alert-primary',
                 'auto_check_target'      => 'potensi',
-                'btn_label'              => 'Pilih Rekomendasi (Potensi Antibiotika MIK-03)'
+                'btn_label'              => 'Pilih Rekomendasi (Potensi Antibiotika OB-MIK-03)'
             );
         } elseif ($is_topikal) {
             return array(
@@ -622,7 +622,7 @@ class Model_Metode extends CI_Model
                 'judul'                  => 'Rekomendasi Suplemen 1 FI VI (Sediaan Topikal)',
                 'pesan'                  => 'Berdasarkan Suplemen 1 FI VI, seluruh sediaan topikal dipersyaratkan memenuhi uji Angka Lempeng Total (ALT ≤ 10^2 koloni/g), Angka Kapang Khamir (AKK ≤ 10^1 koloni/g), serta bebas dari Pseudomonas aeruginosa dan Staphylococcus aureus (Negatif per gram atau per mL).',
                 'parameter_rekomendasi'  => array('alt', 'lempeng', 'akk', 'kapang', 'khamir', 'pseudomonas', 'pseudo', 'staphylococcus', 'staph', 'aures', 'aeruginosa'),
-                'template_rekomendasi'   => array('MIK-01', 'MIK-02', 'MIK-04'),
+                'template_rekomendasi'   => array('OB-MIK-01', 'OB-MIK-02', 'OB-MIK-04'),
                 'badge_tipe'             => 'success',
                 'alert_class'            => 'alert-success border-success-subtle',
                 'auto_check_target'      => 'paket_topikal',
@@ -637,7 +637,7 @@ class Model_Metode extends CI_Model
                 'judul'                  => 'Rekomendasi Suplemen 1 FI VI (Sediaan Rektal)',
                 'pesan'                  => 'Berdasarkan Suplemen 1 FI VI, seluruh sediaan rektal dipersyaratkan memenuhi uji Angka Lempeng Total (ALT ≤ 10^3 koloni/g) dan Angka Kapang Khamir (AKK ≤ 10^2 koloni/g).',
                 'parameter_rekomendasi'  => array('alt', 'lempeng', 'akk', 'kapang', 'khamir'),
-                'template_rekomendasi'   => array('MIK-01', 'MIK-02'),
+                'template_rekomendasi'   => array('OB-MIK-01', 'OB-MIK-02'),
                 'badge_tipe'             => 'info',
                 'alert_class'            => 'alert-info border-info-subtle',
                 'auto_check_target'      => 'paket_rektal',
@@ -667,7 +667,7 @@ class Model_Metode extends CI_Model
                 'judul'                  => 'Rekomendasi Suplemen 1 FI VI (Sediaan Oral Nonsteril)',
                 'pesan'                  => 'Berdasarkan Suplemen 1 FI VI & SOP BBPOM, sediaan oral nonsteril wajib memenuhi batas cemaran mikroba Paket 3 Parameter: Angka Lempeng Total (ALT), Angka Kapang Khamir (AKK), dan Escherichia coli (E. coli).',
                 'parameter_rekomendasi'  => array('alt', 'lempeng', 'akk', 'kapang', 'khamir', 'hitung', 'spesifik', 'ecoli', 'e.coli', 'escherichia'),
-                'template_rekomendasi'   => array('MIK-01', 'MIK-02', 'MIK-04'),
+                'template_rekomendasi'   => array('OB-MIK-01', 'OB-MIK-02', 'OB-MIK-04'),
                 'badge_tipe'             => 'success',
                 'alert_class'            => 'alert-success border-success-subtle',
                 'auto_check_target'      => 'paket_3_oral',
@@ -693,9 +693,9 @@ class Model_Metode extends CI_Model
 
     /**
      * Memastikan 3 parameter mikrobiologi standar untuk sediaan oral nonsteril tersedia di database methods:
-     * 1. Uji Angka Lempeng Total (ALT) -> Template MIK-01
-     * 2. Uji Angka Kapang Khamir (AKK) -> Template MIK-02
-     * 3. Uji Cemaran Mikroba Kualitatif (Escherichia coli) -> Template MIK-04
+     * 1. Uji Angka Lempeng Total (ALT) -> Template OB-MIK-01
+     * 2. Uji Angka Kapang Khamir (AKK) -> Template OB-MIK-02
+     * 3. Uji Cemaran Mikroba Kualitatif (Escherichia coli) -> Template OB-MIK-04
      * 
      * @param string $zat_aktif
      * @param string $bentuk_sediaan
@@ -746,21 +746,21 @@ class Model_Metode extends CI_Model
                 'metode_analisa' => 'Metode Tuang / Cawan Sebar',
                 'persyaratan'    => $syarat_alt,
                 'pustaka_acuan'  => 'Suplemen 1 FI VI',
-                'template_id'    => 32 // MIK-01
+                'template_id'    => 32 // OB-MIK-01
             ),
             array(
                 'parameter_uji'  => 'Uji Angka Kapang Khamir (AKK)',
                 'metode_analisa' => 'Metode Tuang / Cawan Sebar',
                 'persyaratan'    => $syarat_akk,
                 'pustaka_acuan'  => 'Suplemen 1 FI VI',
-                'template_id'    => 37 // MIK-02
+                'template_id'    => 37 // OB-MIK-02
             ),
             array(
                 'parameter_uji'  => 'Uji Cemaran Mikroba Kualitatif (Escherichia coli)',
                 'metode_analisa' => 'Pengayaan & Media Selektif MacConkey',
                 'persyaratan'    => 'Negatif per gram atau per mL',
                 'pustaka_acuan'  => 'Suplemen 1 FI VI',
-                'template_id'    => 19 // MIK-04
+                'template_id'    => 19 // OB-MIK-04
             )
         );
 
@@ -1095,7 +1095,7 @@ class Model_Metode extends CI_Model
 
     /**
      * Menentukan kandidat LCP resmi aktif berdasarkan pasangan Parameter Kanonis & Metode Analisis Kanonis.
-     * Menggunakan kode template resmi (KIM-01 s/d KIM-12) dan status confidence level.
+     * Menggunakan kode template resmi (OB-KIM-01 s/d OB-KIM-12) dan status confidence level.
      * 
      * @param string $kanonis_param
      * @param string $kanonis_metode
@@ -1109,54 +1109,54 @@ class Model_Metode extends CI_Model
             // 1. Pemerian
             if ($kanonis_param === 'Pemerian') {
                 return array(
-                    'template_id' => $tpl_by_code['KIM-10'] ?? NULL,
+                    'template_id' => $tpl_by_code['OB-KIM-10'] ?? NULL,
                     'status'      => 'OTOMATIS',
-                    'alasan'      => 'Sesuai Form KIM-10: Pemerian (Organoleptis) [F.01A.25]'
+                    'alasan'      => 'Sesuai Form OB-KIM-10: Pemerian (Organoleptis) [F.01A.25]'
                 );
             }
 
             // 2. pH
             if ($kanonis_param === 'pH') {
                 return array(
-                    'template_id' => $tpl_by_code['KIM-11'] ?? NULL,
+                    'template_id' => $tpl_by_code['OB-KIM-11'] ?? NULL,
                     'status'      => 'OTOMATIS',
-                    'alasan'      => 'Sesuai Form KIM-11: Penetapan pH [F.01A.27]'
+                    'alasan'      => 'Sesuai Form OB-KIM-11: Penetapan pH [F.01A.27]'
                 );
             }
 
             // 3. Waktu Hancur
             if ($kanonis_param === 'Waktu Hancur') {
                 return array(
-                    'template_id' => $tpl_by_code['KIM-04'] ?? NULL,
+                    'template_id' => $tpl_by_code['OB-KIM-04'] ?? NULL,
                     'status'      => 'OTOMATIS',
-                    'alasan'      => 'Sesuai Form KIM-04: Uji Waktu Hancur Tablet [F.01A.04]'
+                    'alasan'      => 'Sesuai Form OB-KIM-04: Uji Waktu Hancur Tablet [F.01A.04]'
                 );
             }
 
             // 4. Bobot Jenis
             if ($kanonis_param === 'Bobot Jenis') {
                 return array(
-                    'template_id' => $tpl_by_code['KIM-12'] ?? NULL,
+                    'template_id' => $tpl_by_code['OB-KIM-12'] ?? NULL,
                     'status'      => 'OTOMATIS',
-                    'alasan'      => 'Sesuai Form KIM-12: Penetapan Bobot Jenis Piknometer [F.01A.28]'
+                    'alasan'      => 'Sesuai Form OB-KIM-12: Penetapan Bobot Jenis Piknometer [F.01A.28]'
                 );
             }
 
             // 5. Keragaman Bobot
             if ($kanonis_param === 'Keragaman Bobot') {
                 return array(
-                    'template_id' => $tpl_by_code['KIM-02'] ?? NULL,
+                    'template_id' => $tpl_by_code['OB-KIM-02'] ?? NULL,
                     'status'      => 'OTOMATIS',
-                    'alasan'      => 'Sesuai Form KIM-02: Uji Keragaman Bobot [F.01A.02]'
+                    'alasan'      => 'Sesuai Form OB-KIM-02: Uji Keragaman Bobot [F.01A.02]'
                 );
             }
 
             // 6. Keseragaman Kandungan
             if ($kanonis_param === 'Keseragaman Kandungan') {
                 return array(
-                    'template_id' => $tpl_by_code['KIM-03'] ?? NULL,
+                    'template_id' => $tpl_by_code['OB-KIM-03'] ?? NULL,
                     'status'      => 'OTOMATIS',
-                    'alasan'      => 'Sesuai Form KIM-03: Uji Keseragaman Kandungan [F.01A.03]'
+                    'alasan'      => 'Sesuai Form OB-KIM-03: Uji Keseragaman Kandungan [F.01A.03]'
                 );
             }
 
@@ -1164,15 +1164,15 @@ class Model_Metode extends CI_Model
             if ($kanonis_param === 'Keseragaman Sediaan') {
                 if (in_array($kanonis_metode, array('KCKT / HPLC', 'Spektrofotometri UV-Vis', 'Spektrofotometri IR'))) {
                     return array(
-                        'template_id' => $tpl_by_code['KIM-03'] ?? NULL,
+                        'template_id' => $tpl_by_code['OB-KIM-03'] ?? NULL,
                         'status'      => 'OTOMATIS',
-                        'alasan'      => 'Keseragaman Sediaan Instrumental (' . $kanonis_metode . ') -> Form KIM-03 Keseragaman Kandungan'
+                        'alasan'      => 'Keseragaman Sediaan Instrumental (' . $kanonis_metode . ') -> Form OB-KIM-03 Keseragaman Kandungan'
                     );
                 } else {
                     return array(
-                        'template_id' => $tpl_by_code['KIM-02'] ?? NULL,
+                        'template_id' => $tpl_by_code['OB-KIM-02'] ?? NULL,
                         'status'      => 'OTOMATIS',
-                        'alasan'      => 'Keseragaman Sediaan Gravimetri/Bobot -> Form KIM-02 Keragaman Bobot'
+                        'alasan'      => 'Keseragaman Sediaan Gravimetri/Bobot -> Form OB-KIM-02 Keragaman Bobot'
                     );
                 }
             }
@@ -1180,9 +1180,9 @@ class Model_Metode extends CI_Model
             // 8. Disolusi
             if ($kanonis_param === 'Disolusi') {
                 return array(
-                    'template_id' => $tpl_by_code['KIM-06'] ?? NULL,
+                    'template_id' => $tpl_by_code['OB-KIM-06'] ?? NULL,
                     'status'      => 'OTOMATIS',
-                    'alasan'      => 'Sesuai Form KIM-06: Uji Disolusi Bejana [F.01A.08]'
+                    'alasan'      => 'Sesuai Form OB-KIM-06: Uji Disolusi Bejana [F.01A.08]'
                 );
             }
 
@@ -1190,23 +1190,23 @@ class Model_Metode extends CI_Model
             if ($kanonis_param === 'Penetapan Kadar') {
                 if ($kanonis_metode === 'KCKT / HPLC') {
                     return array(
-                        'template_id' => $tpl_by_code['KIM-08'] ?? NULL,
+                        'template_id' => $tpl_by_code['OB-KIM-08'] ?? NULL,
                         'status'      => 'OTOMATIS',
-                        'alasan'      => 'Penetapan Kadar KCKT -> Form KIM-08 KCKT/HPLC [F.01A.12]'
+                        'alasan'      => 'Penetapan Kadar KCKT -> Form OB-KIM-08 KCKT/HPLC [F.01A.12]'
                     );
                 }
                 if (in_array($kanonis_metode, array('Spektrofotometri UV-Vis', 'Spektrofotometri IR'))) {
                     return array(
-                        'template_id' => $tpl_by_code['KIM-05'] ?? NULL,
+                        'template_id' => $tpl_by_code['OB-KIM-05'] ?? NULL,
                         'status'      => 'OTOMATIS',
-                        'alasan'      => 'Penetapan Kadar Spektro -> Form KIM-05 Spektrofotometri [F.01A.06]'
+                        'alasan'      => 'Penetapan Kadar Spektro -> Form OB-KIM-05 Spektrofotometri [F.01A.06]'
                     );
                 }
                 if ($kanonis_metode === 'Kromatografi Gas (GC-MS)') {
                     return array(
-                        'template_id' => $tpl_by_code['KIM-09'] ?? NULL,
+                        'template_id' => $tpl_by_code['OB-KIM-09'] ?? NULL,
                         'status'      => 'OTOMATIS',
-                        'alasan'      => 'Penetapan Kadar GC-MS -> Form KIM-09 GC-MS [F.01A.17]'
+                        'alasan'      => 'Penetapan Kadar GC-MS -> Form OB-KIM-09 GC-MS [F.01A.17]'
                     );
                 }
                 if ($kanonis_metode === 'Titrimetri') {
@@ -1227,43 +1227,43 @@ class Model_Metode extends CI_Model
             if ($kanonis_param === 'Identifikasi') {
                 if ($kanonis_metode === 'Kromatografi Lapis Tipis (KLT)') {
                     return array(
-                        'template_id' => $tpl_by_code['KIM-07'] ?? NULL,
+                        'template_id' => $tpl_by_code['OB-KIM-07'] ?? NULL,
                         'status'      => 'OTOMATIS',
-                        'alasan'      => 'Identifikasi KLT -> Form KIM-07 Kromatografi Lapis Tipis [F.01A.10]'
+                        'alasan'      => 'Identifikasi KLT -> Form OB-KIM-07 Kromatografi Lapis Tipis [F.01A.10]'
                     );
                 }
                 if ($kanonis_metode === 'Reaksi Kimia / Pengendapan') {
                     return array(
-                        'template_id' => $tpl_by_code['KIM-01'] ?? NULL,
+                        'template_id' => $tpl_by_code['OB-KIM-01'] ?? NULL,
                         'status'      => 'OTOMATIS',
-                        'alasan'      => 'Identifikasi Reaksi Kimia -> Form KIM-01 Reaksi Warna/Pengendapan [F.01A.01]'
+                        'alasan'      => 'Identifikasi Reaksi Kimia -> Form OB-KIM-01 Reaksi Warna/Pengendapan [F.01A.01]'
                     );
                 }
                 if ($kanonis_metode === 'KCKT / HPLC') {
                     return array(
-                        'template_id' => $tpl_by_code['KIM-08'] ?? NULL,
+                        'template_id' => $tpl_by_code['OB-KIM-08'] ?? NULL,
                         'status'      => 'OTOMATIS',
-                        'alasan'      => 'Identifikasi KCKT (Waktu Retensi) -> Form KIM-08 KCKT/HPLC'
+                        'alasan'      => 'Identifikasi KCKT (Waktu Retensi) -> Form OB-KIM-08 KCKT/HPLC'
                     );
                 }
                 if (in_array($kanonis_metode, array('Spektrofotometri UV-Vis', 'Spektrofotometri IR'))) {
                     return array(
-                        'template_id' => $tpl_by_code['KIM-05'] ?? NULL,
+                        'template_id' => $tpl_by_code['OB-KIM-05'] ?? NULL,
                         'status'      => 'OTOMATIS',
-                        'alasan'      => 'Identifikasi Spektrofotometri -> Form KIM-05 Spektrofotometri'
+                        'alasan'      => 'Identifikasi Spektrofotometri -> Form OB-KIM-05 Spektrofotometri'
                     );
                 }
                 if ($kanonis_metode === 'Kromatografi Gas (GC-MS)') {
                     return array(
-                        'template_id' => $tpl_by_code['KIM-09'] ?? NULL,
+                        'template_id' => $tpl_by_code['OB-KIM-09'] ?? NULL,
                         'status'      => 'OTOMATIS',
-                        'alasan'      => 'Identifikasi GC-MS -> Form KIM-09 GC-MS'
+                        'alasan'      => 'Identifikasi GC-MS -> Form OB-KIM-09 GC-MS'
                     );
                 }
                 return array(
-                    'template_id' => $tpl_by_code['KIM-01'] ?? NULL,
+                    'template_id' => $tpl_by_code['OB-KIM-01'] ?? NULL,
                     'status'      => 'PERLU_KONFIRMASI',
-                    'alasan'      => 'Identifikasi Umum: Dapat dirujuk ke Form KIM-01 (Kualitatif) atau form instrumen terkait'
+                    'alasan'      => 'Identifikasi Umum: Dapat dirujuk ke Form OB-KIM-01 (Kualitatif) atau form instrumen terkait'
                 );
             }
         } elseif ($bidang === 'Mikrobiologi') {
@@ -1271,24 +1271,24 @@ class Model_Metode extends CI_Model
             if ($kanonis_param === 'Endotoksin Bakteri') {
                 if (stripos($kanonis_metode, 'kepekaan') !== false || stripos($kanonis_param, 'kepekaan') !== false) {
                     return array(
-                        'template_id' => $tpl_by_code['MIK-06'] ?? NULL,
+                        'template_id' => $tpl_by_code['OB-MIK-06'] ?? NULL,
                         'status'      => 'OTOMATIS',
-                        'alasan'      => 'Sesuai Form MIK-06: Konfirmasi Kepekaan LAL Semi Kuantitatif'
+                        'alasan'      => 'Sesuai Form OB-MIK-06: Konfirmasi Kepekaan LAL Semi Kuantitatif'
                     );
                 }
                 return array(
-                    'template_id' => $tpl_by_code['MIK-05'] ?? NULL,
+                    'template_id' => $tpl_by_code['OB-MIK-05'] ?? NULL,
                     'status'      => 'OTOMATIS',
-                    'alasan'      => 'Sesuai Form MIK-05: Uji Endotoksin Bakteri Semi Kuantitatif'
+                    'alasan'      => 'Sesuai Form OB-MIK-05: Uji Endotoksin Bakteri Semi Kuantitatif'
                 );
             }
 
             // 2. Potensi Antibiotik
             if ($kanonis_param === 'Potensi Antibiotik') {
                 return array(
-                    'template_id' => $tpl_by_code['MIK-03'] ?? NULL,
+                    'template_id' => $tpl_by_code['OB-MIK-03'] ?? NULL,
                     'status'      => 'OTOMATIS',
-                    'alasan'      => 'Sesuai Form MIK-03: Potensi Antibiotika Metode Lempeng-Silinder 5 Dosis'
+                    'alasan'      => 'Sesuai Form OB-MIK-03: Potensi Antibiotika Metode Lempeng-Silinder 5 Dosis'
                 );
             }
 
@@ -1296,24 +1296,24 @@ class Model_Metode extends CI_Model
             if ($kanonis_param === 'Batas Mikroba') {
                 if (stripos($kanonis_metode, 'akk') !== false || stripos($kanonis_metode, 'kapang') !== false || stripos($kanonis_metode, 'khamir') !== false) {
                     return array(
-                        'template_id' => $tpl_by_code['MIK-02'] ?? NULL,
+                        'template_id' => $tpl_by_code['OB-MIK-02'] ?? NULL,
                         'status'      => 'OTOMATIS',
-                        'alasan'      => 'Sesuai Form MIK-02: Uji Angka Kapang Khamir (AKK) Sediaan Farmasi'
+                        'alasan'      => 'Sesuai Form OB-MIK-02: Uji Angka Kapang Khamir (AKK) Sediaan Farmasi'
                     );
                 }
                 return array(
-                    'template_id' => $tpl_by_code['MIK-01'] ?? NULL,
+                    'template_id' => $tpl_by_code['OB-MIK-01'] ?? NULL,
                     'status'      => 'OTOMATIS',
-                    'alasan'      => 'Sesuai Form MIK-01: Uji Angka Lempeng Total (ALT) Sediaan Farmasi'
+                    'alasan'      => 'Sesuai Form OB-MIK-01: Uji Angka Lempeng Total (ALT) Sediaan Farmasi'
                 );
             }
 
             // 4. Mikroba Spesifik / Cemaran Mikroba Kualitatif
             if ($kanonis_param === 'Mikroba Spesifik') {
                 return array(
-                    'template_id' => $tpl_by_code['MIK-04'] ?? NULL,
+                    'template_id' => $tpl_by_code['OB-MIK-04'] ?? NULL,
                     'status'      => 'OTOMATIS',
-                    'alasan'      => 'Sesuai Form MIK-04: Uji Cemaran Mikroba Kualitatif Sediaan Farmasi'
+                    'alasan'      => 'Sesuai Form OB-MIK-04: Uji Cemaran Mikroba Kualitatif Sediaan Farmasi'
                 );
             }
 

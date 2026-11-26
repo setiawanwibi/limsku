@@ -1546,9 +1546,9 @@ class Pengujian extends MY_Controller
             }
         }
 
-        // Jika form template adalah Cemaran Mikroba Kualitatif (MIK-04), gunakan view LCP presisi
+        // Jika form template adalah Cemaran Mikroba Kualitatif (OB-MIK-04), gunakan view LCP presisi
         $is_kualitatif = (
-            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'MIK-04') ||
+            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'OB-MIK-04') ||
             (!empty($hasil['template_id']) && (int)$hasil['template_id'] === 19) ||
             (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'Kualitatif') !== false)
         );
@@ -1557,7 +1557,7 @@ class Pengujian extends MY_Controller
             $this->catat_audit('VIEW_LCP_KUALITATIF', 'Pengujian', array(
                 'test_id'    => $test_id,
                 'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'MIK-04'
+                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-MIK-04'
             ));
 
             $view_data = array(
@@ -1577,9 +1577,9 @@ class Pengujian extends MY_Controller
             return;
         }
 
-        // Jika form template adalah Uji Angka Lempeng Total (MIK-01 / ALT)
+        // Jika form template adalah Uji Angka Lempeng Total (OB-MIK-01 / ALT)
         $is_alt = (
-            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'MIK-01') ||
+            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'OB-MIK-01') ||
             (!empty($hasil['nama_template']) && (
                 stripos($hasil['nama_template'], 'Angka Lempeng Total') !== false || 
                 stripos($hasil['nama_template'], 'ALT') !== false ||
@@ -1591,7 +1591,7 @@ class Pengujian extends MY_Controller
             $this->catat_audit('VIEW_LCP_ALT', 'Pengujian', array(
                 'test_id'    => $test_id,
                 'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'MIK-01'
+                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-MIK-01'
             ));
 
             $view_data = array(
@@ -1611,9 +1611,9 @@ class Pengujian extends MY_Controller
             return;
         }
 
-        // Jika form template adalah Uji Angka Kapang Khamir (MIK-02 / AKK)
+        // Jika form template adalah Uji Angka Kapang Khamir (OB-MIK-02 / AKK)
         $is_akk = (
-            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'MIK-02') ||
+            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'OB-MIK-02') ||
             (!empty($hasil['nama_template']) && (
                 stripos($hasil['nama_template'], 'Kapang') !== false || 
                 stripos($hasil['nama_template'], 'AKK') !== false
@@ -1624,7 +1624,7 @@ class Pengujian extends MY_Controller
             $this->catat_audit('VIEW_LCP_AKK', 'Pengujian', array(
                 'test_id'    => $test_id,
                 'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'MIK-02'
+                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-MIK-02'
             ));
 
             $view_data = array(
@@ -1644,9 +1644,9 @@ class Pengujian extends MY_Controller
             return;
         }
 
-        // Jika form template adalah Potensi Antibiotika Metode Lempeng-Silinder 5 Dosis (MIK-03)
+        // Jika form template adalah Potensi Antibiotika Metode Lempeng-Silinder 5 Dosis (OB-MIK-03)
         $is_potensi = (
-            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'MIK-03') ||
+            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'OB-MIK-03') ||
             (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'Potensi Antibiotik') !== false)
         );
 
@@ -1654,7 +1654,7 @@ class Pengujian extends MY_Controller
             $this->catat_audit('VIEW_LCP_POTENSI_ANTIBIOTIK', 'Pengujian', array(
                 'test_id'    => $test_id,
                 'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'MIK-03'
+                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-MIK-03'
             ));
 
             $view_data = array(
@@ -1674,9 +1674,9 @@ class Pengujian extends MY_Controller
             return;
         }
 
-        // Jika form template adalah Uji Endotoksin Bakteri Semi Kuantitatif (MIK-05)
+        // Jika form template adalah Uji Endotoksin Bakteri Semi Kuantitatif (OB-MIK-05)
         $is_endotoksin = (
-            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'MIK-05') ||
+            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'OB-MIK-05') ||
             (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'Endotoksin') !== false)
         );
 
@@ -1684,7 +1684,7 @@ class Pengujian extends MY_Controller
             $this->catat_audit('VIEW_LCP_ENDOTOKSIN', 'Pengujian', array(
                 'test_id'    => $test_id,
                 'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'MIK-05'
+                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-MIK-05'
             ));
 
             $view_data = array(
@@ -1704,9 +1704,9 @@ class Pengujian extends MY_Controller
             return;
         }
 
-        // Jika form template adalah Konfirmasi Kepekaan LAL Semi Kuantitatif (MIK-06)
+        // Jika form template adalah Konfirmasi Kepekaan LAL Semi Kuantitatif (OB-MIK-06)
         $is_lal = (
-            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'MIK-06') ||
+            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'OB-MIK-06') ||
             (!empty($hasil['nama_template']) && (
                 stripos($hasil['nama_template'], 'Kepekaan LAL') !== false ||
                 stripos($hasil['nama_template'], 'Konfirmasi Kepekaan') !== false
@@ -1717,7 +1717,7 @@ class Pengujian extends MY_Controller
             $this->catat_audit('VIEW_LCP_KEPEKAAN_LAL', 'Pengujian', array(
                 'test_id'    => $test_id,
                 'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'MIK-06'
+                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-MIK-06'
             ));
 
             $view_data = array(
@@ -1737,9 +1737,9 @@ class Pengujian extends MY_Controller
             return;
         }
 
-        // Jika form template adalah Uji Kimia Reaksi Warna / Pengendapan (KIM-01)
+        // Jika form template adalah Uji Kimia Reaksi Warna / Pengendapan (OB-KIM-01)
         $is_reaksi_warna = (
-            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'KIM-01') ||
+            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'OB-KIM-01') ||
             (!empty($hasil['template_id']) && (int)$hasil['template_id'] === 20) ||
             (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'Reaksi Warna') !== false)
         );
@@ -1748,7 +1748,7 @@ class Pengujian extends MY_Controller
             $this->catat_audit('VIEW_LCP_REAKSI_WARNA', 'Pengujian', array(
                 'test_id'    => $test_id,
                 'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'KIM-01'
+                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-KIM-01'
             ));
 
             $view_data = array(
@@ -1768,9 +1768,9 @@ class Pengujian extends MY_Controller
             return;
         }
 
-        // Jika form template adalah Keragaman Bobot (KIM-02)
+        // Jika form template adalah Keragaman Bobot (OB-KIM-02)
         $is_keragaman_bobot = (
-            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'KIM-02') ||
+            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'OB-KIM-02') ||
             (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'Keragaman Bobot') !== false)
         );
 
@@ -1778,7 +1778,7 @@ class Pengujian extends MY_Controller
             $this->catat_audit('VIEW_LCP_KERAGAMAN_BOBOT', 'Pengujian', array(
                 'test_id'    => $test_id,
                 'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'KIM-02'
+                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-KIM-02'
             ));
 
             $view_data = array(
@@ -1798,9 +1798,9 @@ class Pengujian extends MY_Controller
             return;
         }
 
-        // Jika form template adalah Keseragaman Kandungan (KIM-03)
+        // Jika form template adalah Keseragaman Kandungan (OB-KIM-03)
         $is_keseragaman_kandungan = (
-            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'KIM-03') ||
+            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'OB-KIM-03') ||
             (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'Keseragaman Kandungan') !== false)
         );
 
@@ -1808,7 +1808,7 @@ class Pengujian extends MY_Controller
             $this->catat_audit('VIEW_LCP_KESERAGAMAN_KANDUNGAN', 'Pengujian', array(
                 'test_id'    => $test_id,
                 'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'KIM-03'
+                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-KIM-03'
             ));
 
             $view_data = array(
@@ -1828,9 +1828,9 @@ class Pengujian extends MY_Controller
             return;
         }
 
-        // Jika form template adalah Waktu Hancur (KIM-04)
+        // Jika form template adalah Waktu Hancur (OB-KIM-04)
         $is_waktu_hancur = (
-            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'KIM-04') ||
+            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'OB-KIM-04') ||
             (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'Waktu Hancur') !== false)
         );
 
@@ -1838,7 +1838,7 @@ class Pengujian extends MY_Controller
             $this->catat_audit('VIEW_LCP_WAKTU_HANCUR', 'Pengujian', array(
                 'test_id'    => $test_id,
                 'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'KIM-04'
+                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-KIM-04'
             ));
 
             $view_data = array(
@@ -1858,9 +1858,9 @@ class Pengujian extends MY_Controller
             return;
         }
 
-        // Jika form template adalah Spektrofotometri (KIM-05)
+        // Jika form template adalah Spektrofotometri (OB-KIM-05)
         $is_spektrofotometri = (
-            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'KIM-05') ||
+            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'OB-KIM-05') ||
             (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'Spektrofotometri') !== false)
         );
 
@@ -1868,7 +1868,7 @@ class Pengujian extends MY_Controller
             $this->catat_audit('VIEW_LCP_SPEKTROFOTOMETRI', 'Pengujian', array(
                 'test_id'    => $test_id,
                 'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'KIM-05'
+                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-KIM-05'
             ));
 
             $view_data = array(
@@ -1888,9 +1888,9 @@ class Pengujian extends MY_Controller
             return;
         }
 
-        // Jika form template adalah Disolusi (KIM-06)
+        // Jika form template adalah Disolusi (OB-KIM-06)
         $is_disolusi = (
-            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'KIM-06') ||
+            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'OB-KIM-06') ||
             (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'Disolusi') !== false)
         );
 
@@ -1898,7 +1898,7 @@ class Pengujian extends MY_Controller
             $this->catat_audit('VIEW_LCP_DISOLUSI', 'Pengujian', array(
                 'test_id'    => $test_id,
                 'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'KIM-06'
+                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-KIM-06'
             ));
 
             $view_data = array(
@@ -1918,9 +1918,9 @@ class Pengujian extends MY_Controller
             return;
         }
 
-        // --- KHUSUS FORM LCP KIM-07: KROMATOGRAFI LAPIS TIPIS ---
+        // --- KHUSUS FORM LCP OB-KIM-07: KROMATOGRAFI LAPIS TIPIS ---
         if (
-            (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'KIM-07') ||
+            (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'OB-KIM-07') ||
             (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'kromatografi lapis tipis') !== false) ||
             (!empty($hasil['nama_pengujian']) && stripos($hasil['nama_pengujian'], 'kromatografi lapis tipis') !== false) ||
             (!empty($hasil['nama_pengujian']) && stripos($hasil['nama_pengujian'], 'klt') !== false) ||
@@ -1929,7 +1929,7 @@ class Pengujian extends MY_Controller
             $this->catat_audit('VIEW_LCP_KLT', 'Pengujian', array(
                 'test_id'    => $test_id,
                 'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'KIM-07'
+                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-KIM-07'
             ));
 
             $view_data = array(
@@ -1949,26 +1949,26 @@ class Pengujian extends MY_Controller
             return;
         }
 
-        // --- KHUSUS FORM LCP PANGAN KAFEIN: PNG-KCKT-01 ---
-        if (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'PNG-KCKT-01') {
+        // --- KHUSUS FORM LCP PANGAN KAFEIN: PANG-KIM-05 ---
+        if (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'PANG-KIM-05') {
             $this->load->view('pengujian/cetak_lcp_kckt_pangan_kafein', $view_data);
             return;
         }
 
-        // --- KHUSUS FORM LCP PANGAN PEWARNA SIMULTAN: PNG-KCKT-02 ---
-        if (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'PNG-KCKT-02') {
+        // --- KHUSUS FORM LCP PANGAN PEWARNA SIMULTAN: PANG-KIM-06 ---
+        if (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'PANG-KIM-06') {
             $this->load->view('pengujian/cetak_lcp_kckt_pangan_pewarna', $view_data);
             return;
         }
 
-        // --- KHUSUS FORM LCP PANGAN ICP-MS (As & Pb): PNG-ICPMS-01 & PNG-ICPMS-02 ---
-        if (!empty($hasil['kode_template']) && in_array(strtoupper($hasil['kode_template']), array('PNG-ICPMS-01', 'PNG-ICPMS-02'), TRUE)) {
+        // --- KHUSUS FORM LCP PANGAN ICP-MS (As & Pb): PANG-KIM-07 & PANG-KIM-08 ---
+        if (!empty($hasil['kode_template']) && in_array(strtoupper($hasil['kode_template']), array('PANG-KIM-07', 'PANG-KIM-08'), TRUE)) {
             $this->load->view('pengujian/cetak_lcp_icpms_pangan', $view_data);
             return;
         }
 
-        // --- KHUSUS FORM LCP PANGAN AAS (PANG-KIM-AAS: CEMARAN LOGAM As, Cd, Hg, Pb, Sn) ---
-        if (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'PANG-KIM-AAS') {
+        // --- KHUSUS FORM LCP PANGAN AAS (PANG-KIM-04: CEMARAN LOGAM As, Cd, Hg, Pb, Sn) ---
+        if (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'PANG-KIM-04') {
             $this->catat_audit('VIEW_LCP_AAS_PANGAN', 'Pengujian', array(
                 'test_id'    => $test_id,
                 'session_id' => $session_id,
@@ -2017,9 +2017,9 @@ class Pengujian extends MY_Controller
             return;
         }
 
-        // --- KHUSUS FORM LCP KIM-08: KROMATOGRAFI CAIR KINERJA TINGGI (HPLC / KCKT) ---
+        // --- KHUSUS FORM LCP OB-KIM-08: KROMATOGRAFI CAIR KINERJA TINGGI (HPLC / KCKT) ---
         if (
-            (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'KIM-08') ||
+            (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'OB-KIM-08') ||
             (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'kromatografi cair kinerja tinggi') !== false) ||
             (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'hplc') !== false) ||
             (!empty($hasil['nama_pengujian']) && stripos($hasil['nama_pengujian'], 'kckt') !== false) ||
@@ -2029,7 +2029,7 @@ class Pengujian extends MY_Controller
             $this->catat_audit('VIEW_LCP_KCKT', 'Pengujian', array(
                 'test_id'    => $test_id,
                 'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'KIM-08'
+                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-KIM-08'
             ));
 
             $view_data = array(
@@ -2049,9 +2049,9 @@ class Pengujian extends MY_Controller
             return;
         }
 
-        // --- KHUSUS FORM LCP KIM-09: KROMATOGRAFI GAS SPEKTROMETRI MASSA (GC-MS) ---
+        // --- KHUSUS FORM LCP OB-KIM-09: KROMATOGRAFI GAS SPEKTROMETRI MASSA (GC-MS) ---
         if (
-            (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'KIM-09') ||
+            (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'OB-KIM-09') ||
             (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'kromatografi gas') !== false) ||
             (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'gc-ms') !== false) ||
             (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'gcms') !== false) ||
@@ -2062,7 +2062,7 @@ class Pengujian extends MY_Controller
             $this->catat_audit('VIEW_LCP_GCMS', 'Pengujian', array(
                 'test_id'    => $test_id,
                 'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'KIM-09'
+                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-KIM-09'
             ));
 
             $view_data = array(
@@ -2082,9 +2082,9 @@ class Pengujian extends MY_Controller
             return;
         }
 
-        // --- KHUSUS FORM LCP KIM-10: PEMERIAN (ORGANOLEPTIS) ---
+        // --- KHUSUS FORM LCP OB-KIM-10: PEMERIAN (ORGANOLEPTIS) ---
         if (
-            (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'KIM-10') ||
+            (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'OB-KIM-10') ||
             (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'pemerian') !== false) ||
             (!empty($hasil['nama_pengujian']) && stripos($hasil['nama_pengujian'], 'pemerian') !== false) ||
             (!empty($hasil['nama_pengujian']) && stripos($hasil['nama_pengujian'], 'organoleptis') !== false) ||
@@ -2093,7 +2093,7 @@ class Pengujian extends MY_Controller
             $this->catat_audit('VIEW_LCP_PEMERIAN', 'Pengujian', array(
                 'test_id'    => $test_id,
                 'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'KIM-10'
+                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-KIM-10'
             ));
 
             $view_data = array(
@@ -2113,9 +2113,9 @@ class Pengujian extends MY_Controller
             return;
         }
 
-        // --- KHUSUS FORM LCP KIM-11: PENETAPAN pH ---
+        // --- KHUSUS FORM LCP OB-KIM-11: PENETAPAN pH ---
         if (
-            (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'KIM-11') ||
+            (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'OB-KIM-11') ||
             (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'ph') !== false) ||
             (!empty($hasil['nama_pengujian']) && (stripos($hasil['nama_pengujian'], 'penetapan ph') !== false || strtolower(trim($hasil['nama_pengujian'])) === 'ph')) ||
             (!empty($hasil['sop_number']) && stripos($hasil['sop_number'], 'F.01A.27') !== false)
@@ -2123,7 +2123,7 @@ class Pengujian extends MY_Controller
             $this->catat_audit('VIEW_LCP_PH', 'Pengujian', array(
                 'test_id'    => $test_id,
                 'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'KIM-11'
+                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-KIM-11'
             ));
 
             $view_data = array(
@@ -2143,9 +2143,9 @@ class Pengujian extends MY_Controller
             return;
         }
 
-        // --- KHUSUS FORM LCP KIM-12: PENETAPAN BOBOT JENIS ---
+        // --- KHUSUS FORM LCP OB-KIM-12: PENETAPAN BOBOT JENIS ---
         if (
-            (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'KIM-12') ||
+            (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'OB-KIM-12') ||
             (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'bobot jenis') !== false) ||
             (!empty($hasil['nama_pengujian']) && stripos($hasil['nama_pengujian'], 'bobot jenis') !== false) ||
             (!empty($hasil['nama_pengujian']) && stripos($hasil['nama_pengujian'], 'bj') !== false) ||
@@ -2154,7 +2154,7 @@ class Pengujian extends MY_Controller
             $this->catat_audit('VIEW_LCP_BOBOT_JENIS', 'Pengujian', array(
                 'test_id'    => $test_id,
                 'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'KIM-12'
+                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-KIM-12'
             ));
 
             $view_data = array(

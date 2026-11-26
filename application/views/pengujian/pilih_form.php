@@ -960,20 +960,20 @@
                                                                 $is_fallback_select = false;
                                                                 if (!$is_mapped && empty($sesi_custom_templates[(int)$p['id']])) {
                                                                     if ($jenis_pengujian === 'Mikrobiologi') {
-                                                                        if ((stripos($p['parameter_uji'], 'lempeng') !== false || stripos($p['parameter_uji'], 'alt') !== false) && $tpl_b['kode_template'] === 'MIK-01') {
+                                                                        if ((stripos($p['parameter_uji'], 'lempeng') !== false || stripos($p['parameter_uji'], 'alt') !== false) && $tpl_b['kode_template'] === 'OB-MIK-01') {
                                                                             $is_fallback_select = true;
-                                                                        } elseif ((stripos($p['parameter_uji'], 'hitung') !== false || stripos($p['parameter_uji'], 'kapang') !== false || stripos($p['parameter_uji'], 'khamir') !== false) && $tpl_b['kode_template'] === 'MIK-02') {
+                                                                        } elseif ((stripos($p['parameter_uji'], 'hitung') !== false || stripos($p['parameter_uji'], 'kapang') !== false || stripos($p['parameter_uji'], 'khamir') !== false) && $tpl_b['kode_template'] === 'OB-MIK-02') {
                                                                             $is_fallback_select = true;
-                                                                        } elseif ($tpl_b['kode_template'] === 'MIK-04' && stripos($p['parameter_uji'], 'spesifik') !== false) {
+                                                                        } elseif ($tpl_b['kode_template'] === 'OB-MIK-04' && stripos($p['parameter_uji'], 'spesifik') !== false) {
                                                                             $is_fallback_select = true;
-                                                                        } elseif ($tpl_b['kode_template'] === 'MIK-03' && stripos($p['parameter_uji'], 'potensi') !== false) {
+                                                                        } elseif ($tpl_b['kode_template'] === 'OB-MIK-03' && stripos($p['parameter_uji'], 'potensi') !== false) {
                                                                             $is_fallback_select = true;
-                                                                        } elseif ($tpl_b['kode_template'] === 'MIK-05' && stripos($p['parameter_uji'], 'endotoksin') !== false) {
+                                                                        } elseif ($tpl_b['kode_template'] === 'OB-MIK-05' && stripos($p['parameter_uji'], 'endotoksin') !== false) {
                                                                             $is_fallback_select = true;
-                                                                        } elseif ($tpl_b['kode_template'] === 'MIK-06' && (stripos($p['parameter_uji'], 'kepekaan') !== false || stripos($p['parameter_uji'], 'lal') !== false)) {
+                                                                        } elseif ($tpl_b['kode_template'] === 'OB-MIK-06' && (stripos($p['parameter_uji'], 'kepekaan') !== false || stripos($p['parameter_uji'], 'lal') !== false)) {
                                                                             $is_fallback_select = true;
                                                                         }
-                                                                    } elseif ($jenis_pengujian === 'Kimia' && $tpl_b['kode_template'] === 'KIM-01') {
+                                                                    } elseif ($jenis_pengujian === 'Kimia' && $tpl_b['kode_template'] === 'OB-KIM-01') {
                                                                         $is_fallback_select = true;
                                                                     }
                                                                 }

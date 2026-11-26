@@ -1191,7 +1191,7 @@
                                                                                                 ? $raw_val
                                                                                                 : (isset($fld['default_rows']) ? $fld['default_rows'] : array(array()));
 
-                                                                                            // Khusus tabel_penimbangan (Bobot Jenis KIM-12): pastikan minimal 3 baris W0, W1, W2 selalu ada
+                                                                                            // Khusus tabel_penimbangan (Bobot Jenis OB-KIM-12): pastikan minimal 3 baris W0, W1, W2 selalu ada
                                                                                             if ($fld_id === 'tabel_penimbangan' && isset($fld['default_rows']) && count($existing_rows) < count($fld['default_rows'])) {
                                                                                                 foreach ($fld['default_rows'] as $def_idx => $def_r) {
                                                                                                     if (!isset($existing_rows[$def_idx])) {
@@ -2396,43 +2396,43 @@
                 return;
             }
 
-            // 1. FORM DISOLUSI (KIM-06 atau nama / parameter mengandung disolusi)
-            if (kodeTpl === 'KIM-06' || namaTpl.indexOf('disolusi') !== -1 || paramStr.indexOf('disolusi') !== -1) {
+            // 1. FORM DISOLUSI (OB-KIM-06 atau nama / parameter mengandung disolusi)
+            if (kodeTpl === 'OB-KIM-06' || namaTpl.indexOf('disolusi') !== -1 || paramStr.indexOf('disolusi') !== -1) {
                 evaluasiDisolusi(pane, formId, syaratStr);
                 return;
             }
 
-            // 2. KERAGAMAN BOBOT (KIM-02) & KESERAGAMAN KANDUNGAN (KIM-03)
-            if (kodeTpl === 'KIM-02' || kodeTpl === 'KIM-03' || namaTpl.indexOf('keragaman bobot') !== -1 || namaTpl.indexOf('keseragaman kandungan') !== -1) {
+            // 2. KERAGAMAN BOBOT (OB-KIM-02) & KESERAGAMAN KANDUNGAN (OB-KIM-03)
+            if (kodeTpl === 'OB-KIM-02' || kodeTpl === 'OB-KIM-03' || namaTpl.indexOf('keragaman bobot') !== -1 || namaTpl.indexOf('keseragaman kandungan') !== -1) {
                 evaluasiKeseragamanSediaan(pane, formId);
                 return;
             }
 
             // 2b. KCKT KAFEIN, PEWARNA SIMULTAN & ICP-MS PANGAN — Kesimpulan ditentukan analis berdasarkan batas cemaran/persyaratan PBPOM/SNI
-            if (kodeTpl === 'PNG-KCKT-01' || kodeTpl === 'PNG-KCKT-02' || kodeTpl === 'PNG-ICPMS-01' || kodeTpl === 'PNG-ICPMS-02') {
+            if (kodeTpl === 'PANG-KIM-05' || kodeTpl === 'PANG-KIM-06' || kodeTpl === 'PANG-KIM-07' || kodeTpl === 'PANG-KIM-08') {
                 return;
             }
 
-            // 3. PENETAPAN KADAR (KIM-05 Spektro, KIM-08 HPLC, KIM-01 Titrimetri, atau parameter kadar)
-            if (kodeTpl === 'KIM-05' || kodeTpl === 'KIM-08' || kodeTpl === 'KIM-01' || namaTpl.indexOf('kadar') !== -1 || paramStr.indexOf('kadar') !== -1) {
+            // 3. PENETAPAN KADAR (OB-KIM-05 Spektro, OB-KIM-08 HPLC, OB-KIM-01 Titrimetri, atau parameter kadar)
+            if (kodeTpl === 'OB-KIM-05' || kodeTpl === 'OB-KIM-08' || kodeTpl === 'OB-KIM-01' || namaTpl.indexOf('kadar') !== -1 || paramStr.indexOf('kadar') !== -1) {
                 evaluasiPenetapanKadar(pane, formId, syaratStr, kodeTpl);
                 return;
             }
 
-            // 4. PENETAPAN pH (KIM-11 atau parameter pH)
-            if (kodeTpl === 'KIM-11' || namaTpl.indexOf('ph') !== -1 || paramStr.indexOf('ph') !== -1) {
+            // 4. PENETAPAN pH (OB-KIM-11 atau parameter pH)
+            if (kodeTpl === 'OB-KIM-11' || namaTpl.indexOf('ph') !== -1 || paramStr.indexOf('ph') !== -1) {
                 evaluasiPH(pane, formId, syaratStr);
                 return;
             }
 
-            // 5. WAKTU HANCUR (KIM-04 atau parameter waktu hancur)
-            if (kodeTpl === 'KIM-04' || namaTpl.indexOf('waktu hancur') !== -1 || paramStr.indexOf('waktu hancur') !== -1) {
+            // 5. WAKTU HANCUR (OB-KIM-04 atau parameter waktu hancur)
+            if (kodeTpl === 'OB-KIM-04' || namaTpl.indexOf('waktu hancur') !== -1 || paramStr.indexOf('waktu hancur') !== -1) {
                 evaluasiWaktuHancur(pane, formId, syaratStr);
                 return;
             }
 
-            // 6. BOBOT JENIS (KIM-12 atau parameter bobot jenis)
-            if (kodeTpl === 'KIM-12' || namaTpl.indexOf('bobot jenis') !== -1 || paramStr.indexOf('bobot jenis') !== -1) {
+            // 6. BOBOT JENIS (OB-KIM-12 atau parameter bobot jenis)
+            if (kodeTpl === 'OB-KIM-12' || namaTpl.indexOf('bobot jenis') !== -1 || paramStr.indexOf('bobot jenis') !== -1) {
                 evaluasiBobotJenis(pane, formId, syaratStr);
                 return;
             }
@@ -2448,7 +2448,7 @@
         function updateTahapVisibility(pane) {
             if (!pane) return;
 
-            // 1. Seksi Tahap 2 (KIM-02 Keragaman Bobot & KIM-03 Keseragaman Kandungan)
+            // 1. Seksi Tahap 2 (OB-KIM-02 Keragaman Bobot & OB-KIM-03 Keseragaman Kandungan)
             var secTahap2 = pane.querySelector('[data-section-id="tahap_2"]');
             if (secTahap2) {
                 var trigT2 = secTahap2.querySelector('.select-tahap-trigger') || pane.querySelector('select[name*="[lakukan_tahap2]"]');
@@ -2469,7 +2469,7 @@
                 }
             }
 
-            // 2. Seksi Data Tahap S2 (KIM-06 Disolusi)
+            // 2. Seksi Data Tahap S2 (OB-KIM-06 Disolusi)
             var secS2 = pane.querySelector('[data-section-id="data_tahap_s2"]');
             if (secS2) {
                 var trigS2 = secS2.querySelector('.select-tahap-trigger') || pane.querySelector('select[name*="[lakukan_tahap_s2]"]');
@@ -2490,7 +2490,7 @@
                 }
             }
 
-            // 3. Seksi Data Tahap S3 (KIM-06 Disolusi)
+            // 3. Seksi Data Tahap S3 (OB-KIM-06 Disolusi)
             var secS3 = pane.querySelector('[data-section-id="data_tahap_s3"]');
             if (secS3) {
                 var trigS3 = secS3.querySelector('.select-tahap-trigger') || pane.querySelector('select[name*="[lakukan_tahap_s3]"]');
@@ -2691,7 +2691,7 @@
         }
 
         /**
-         * Evaluasi Keragaman Bobot (KIM-02) & Keseragaman Kandungan (KIM-03)
+         * Evaluasi Keragaman Bobot (OB-KIM-02) & Keseragaman Kandungan (OB-KIM-03)
          * Kriteria Penerimaan Farmakope Indonesia (Acceptance Value / AV):
          * Tahap 1 (n=10): L1 = AV <= 15.0% -> Memenuhi Syarat (MS)
          * Jika Tahap 1 AV > 15.0%: Otomatis tampilkan tabel pengujian Tahap 2 (No. 11 - 30) (Poin B.2)
@@ -2796,7 +2796,7 @@
         }
 
         /**
-         * Evaluasi Penetapan pH (KIM-11)
+         * Evaluasi Penetapan pH (OB-KIM-11)
          */
         function evaluasiPH(pane, formId, syaratStr) {
             var phInp = pane.querySelector('input[name*="[ph_rata_rata]"]');
@@ -2820,7 +2820,7 @@
         }
 
         /**
-         * Evaluasi Waktu Hancur (KIM-04)
+         * Evaluasi Waktu Hancur (OB-KIM-04)
          */
         function evaluasiWaktuHancur(pane, formId, syaratStr) {
             var wInp = pane.querySelector('input[name*="[waktu_hancur]"], input[name*="[waktu_menit]"]');
@@ -2841,7 +2841,7 @@
         }
 
         /**
-         * Evaluasi Penetapan Bobot Jenis (KIM-12)
+         * Evaluasi Penetapan Bobot Jenis (OB-KIM-12)
          */
         function evaluasiBobotJenis(pane, formId, syaratStr) {
             var bjInp = pane.querySelector('input[name*="[nilai_bobot_jenis]"]');
@@ -2887,7 +2887,7 @@
         }
 
         // =========================================================================
-        // Auto-Calculator Engine untuk Formulir Keragaman Bobot (KIM-02)
+        // Auto-Calculator Engine untuk Formulir Keragaman Bobot (OB-KIM-02)
         // Sesuai Formula Resmi Farmakope Indonesia Edisi VI <911> & SOP BPOM
         // Mendukung:
         // 1. Pengisian Netto langsung atau Bruto - Cangkang
@@ -2902,7 +2902,7 @@
                 var kodeTpl = (pane.getAttribute('data-kode-template') || '').toUpperCase();
                 var namaTpl = (pane.getAttribute('data-nama-template') || '').toLowerCase();
                 var paramTpl = (pane.getAttribute('data-parameter') || '').toLowerCase();
-                if (kodeTpl === 'KIM-02' || namaTpl.indexOf('keragaman bobot') !== -1 || paramTpl.indexOf('keragaman bobot') !== -1 || pane.querySelector('input[name*="[tabel_tahap1]"]')) {
+                if (kodeTpl === 'OB-KIM-02' || namaTpl.indexOf('keragaman bobot') !== -1 || paramTpl.indexOf('keragaman bobot') !== -1 || pane.querySelector('input[name*="[tabel_tahap1]"]')) {
                     hitungKeragamanBobotPane(pane);
                 }
             });
@@ -3111,7 +3111,7 @@
         hitungKeragamanBobot();
 
         // =========================================================================
-        // Auto-Calculator Engine untuk Formulir Keseragaman Kandungan (KIM-03)
+        // Auto-Calculator Engine untuk Formulir Keseragaman Kandungan (OB-KIM-03)
         // Sesuai Formula Resmi Excel: POM-06.02/CFM.01/SOP.01/F.01A.03
         // Rumus Kadar (mg): E25 = C25 / $L$14 * $L$13 * $L$16 / $L$15 * $L$11
         // Rumus Kadar (%):  G25 = E25 / $E$21 * 100
@@ -3122,7 +3122,7 @@
                 var kodeTpl = (pane.getAttribute('data-kode-template') || '').toUpperCase();
                 var namaTpl = (pane.getAttribute('data-nama-template') || '').toLowerCase();
                 var paramTpl = (pane.getAttribute('data-parameter') || '').toLowerCase();
-                if (kodeTpl === 'KIM-03' || namaTpl.indexOf('keseragaman kandungan') !== -1 || paramTpl.indexOf('keseragaman kandungan') !== -1 || pane.querySelector('input[name*="[hasil_ukur_baku]"]') || (pane.querySelector('input[name*="[tabel_tahap1]"]') && pane.querySelector('input[name*="[area_serapan]"]'))) {
+                if (kodeTpl === 'OB-KIM-03' || namaTpl.indexOf('keseragaman kandungan') !== -1 || paramTpl.indexOf('keseragaman kandungan') !== -1 || pane.querySelector('input[name*="[hasil_ukur_baku]"]') || (pane.querySelector('input[name*="[tabel_tahap1]"]') && pane.querySelector('input[name*="[area_serapan]"]'))) {
                     hitungKeseragamanKandunganPane(pane);
                 }
             });
@@ -3147,7 +3147,7 @@
             var E21 = etiketInput ? parseNum(etiketInput.value) : 0;
             var isTahap2 = tahap2Select && tahap2Select.value === 'Ya';
 
-            // Jika bukan form KIM-03 (field area_baku / kb tidak ada), lewati
+            // Jika bukan form OB-KIM-03 (field area_baku / kb tidak ada), lewati
             if (!areaBakuInput && !kbInput) return;
 
             // 1. Hitung Tahap 1 (n = 10)
@@ -3296,7 +3296,7 @@
         // Jalankan kalkulasi awal Keseragaman Kandungan saat dokumen selesai dimuat
         hitungKeseragamanKandungan();
 
-        // Listener untuk KIM-03
+        // Listener untuk OB-KIM-03
         document.addEventListener('input', function(e) {
             if (e.target && e.target.matches('input[name*="[area_serapan]"], input[name*="[kadar_mg]"], input[name*="[kadar_persen]"], input[name*="[kemurnian_baku]"], input[name*="[bobot_baku]"], input[name*="[hasil_ukur_baku]"], input[name*="[faktor_pengenceran_baku]"], input[name*="[faktor_pengenceran_uji]"], input[name*="[etiket]"]')) {
                 var p = e.target.closest('.form-tab-pane-uji');
@@ -3424,7 +3424,7 @@
         }
 
         // =========================================================================
-        // Auto-Calculator Engine untuk Formulir Spektrofotometri (KIM-05)
+        // Auto-Calculator Engine untuk Formulir Spektrofotometri (OB-KIM-05)
         // Mendukung 3 Metode: Tablet BR, Tablet Cemplung, dan Sirup / Cairan
         // Sesuai Formula Resmi Excel: POM-06.02/CFM.01/SOP.01/F.01A.06
         // RPD = |Uji1 - Uji2| / Rata2 * 100%
@@ -3436,7 +3436,7 @@
                 var kodeTpl = (pane.getAttribute('data-kode-template') || '').toUpperCase();
                 var namaTpl = (pane.getAttribute('data-nama-template') || '').toLowerCase();
                 var paramTpl = (pane.getAttribute('data-parameter') || '').toLowerCase();
-                if (kodeTpl === 'KIM-05' || namaTpl.indexOf('spektro') !== -1 || paramTpl.indexOf('spektro') !== -1 || pane.querySelector('input[name*="[tabel_preparasi]"]')) {
+                if (kodeTpl === 'OB-KIM-05' || namaTpl.indexOf('spektro') !== -1 || paramTpl.indexOf('spektro') !== -1 || pane.querySelector('input[name*="[tabel_preparasi]"]')) {
                     hitungSpektrofotometriPane(pane);
                 }
             });
@@ -3627,7 +3627,7 @@
             }
         }
 
-        // Listener untuk KIM-05 Spektrofotometri & Multi-Metode Kadar
+        // Listener untuk OB-KIM-05 Spektrofotometri & Multi-Metode Kadar
         document.addEventListener('input', function(e) {
             if (e.target && e.target.matches('input[name*="[tabel_preparasi]"], input[name*="[kadar_baku_persen]"], input[name*="[bobot_rata_rata_tablet]"], input[name*="[klaim_etiket]"], input[name*="[faktor_konversi_bm]"], input[name*="[volume_takaran_etiket]"]')) {
                 hitungSpektrofotometri();
@@ -3708,7 +3708,7 @@
             }
         });
 
-        // Auto-Calculator Engine untuk Formulir Disolusi (KIM-06)
+        // Auto-Calculator Engine untuk Formulir Disolusi (OB-KIM-06)
         // Sesuai Formula Resmi Excel: POM-06.02/CFM.01/SOP.01/F.01A.08
         // Fk = (V * Fu * Bb * Kb * [BM1/BM2] * 100%) / (Fb * Ab * Ke)
         // % Terlarut (Dx) = Fk * Au
@@ -3719,7 +3719,7 @@
                 var kodeTpl = (pane.getAttribute('data-kode-template') || '').toUpperCase();
                 var namaTpl = (pane.getAttribute('data-nama-template') || '').toLowerCase();
                 var paramTpl = (pane.getAttribute('data-parameter') || '').toLowerCase();
-                if (kodeTpl === 'KIM-06' || namaTpl.indexOf('disolusi') !== -1 || paramTpl.indexOf('disolusi') !== -1 || pane.querySelector('input[name*="[volume_media]"]')) {
+                if (kodeTpl === 'OB-KIM-06' || namaTpl.indexOf('disolusi') !== -1 || paramTpl.indexOf('disolusi') !== -1 || pane.querySelector('input[name*="[volume_media]"]')) {
                     hitungDisolusiPane(pane);
                 }
             });
@@ -3930,7 +3930,7 @@
             evaluasiKesimpulanPane(pane);
         }
 
-        // Listener untuk KIM-06 Disolusi (termasuk tabel S1, S2, S3, kadar baku, susut pengeringan, rumus BM, & faktor pengali tambahan)
+        // Listener untuk OB-KIM-06 Disolusi (termasuk tabel S1, S2, S3, kadar baku, susut pengeringan, rumus BM, & faktor pengali tambahan)
         document.addEventListener('input', function(e) {
             if (e.target && e.target.matches('input[name*="[tabel_s1]"], input[name*="[tabel_s2]"], input[name*="[tabel_s3]"], input[name*="[volume_media]"], input[name*="[komposisi_etiket]"], input[name*="[kadar_baku]"], input[name*="[susut_pengeringan]"], input[name*="[bobot_baku_mg]"], input[name*="[faktor_konversi_bm]"], input[name*="[faktor_pengali_tambahan]"], input[name*="[hasil_ukur_baku_ab]"], input[name*="[faktor_pengenceran_baku]"], input[name*="[faktor_pengenceran_uji]"]')) {
                 hitungDisolusi();
@@ -3945,7 +3945,7 @@
         });
 
         // =========================================================================
-        // Auto-Calculator Engine untuk Formulir KLT (KIM-07)
+        // Auto-Calculator Engine untuk Formulir KLT (OB-KIM-07)
         // Menghitung otomatis: Bobot Zat = Wadah + Zat - Wadah + Sisa
         // =========================================================================
         function hitungKLT() {
@@ -3997,7 +3997,7 @@
         });
 
         // =========================================================================
-        // Auto-Calculator Engine untuk Formulir HPLC / KCKT (KIM-08)
+        // Auto-Calculator Engine untuk Formulir HPLC / KCKT (OB-KIM-08)
         // Mendukung 3 Metode: Tablet BR, Tablet Cemplung, dan Sirup / Cairan
         // Rumus Resmi: Kadar = (Lu/Lb) * [Faktor Perkalian Sediaan] * Kb * [Faktor BM] * 100%
         // RPD = |K1 - K2| / Kadar * 100%, Horwitz = 0.5 * 2^(1 - 0.5*log10(C))
@@ -4008,20 +4008,20 @@
                 var kodeTpl = (pane.getAttribute('data-kode-template') || '').toUpperCase();
                 var namaTpl = (pane.getAttribute('data-nama-template') || '').toLowerCase();
                 var paramTpl = (pane.getAttribute('data-parameter') || '').toLowerCase();
-                if (kodeTpl === 'PNG-KCKT-01' || kodeTpl === 'PNG-KCKT-02') {
+                if (kodeTpl === 'PANG-KIM-05' || kodeTpl === 'PANG-KIM-06') {
                     hitungKafeinPanganPane(pane);
                     return;
                 }
-                if (kodeTpl === 'PNG-ICPMS-01' || kodeTpl === 'PNG-ICPMS-02') {
+                if (kodeTpl === 'PANG-KIM-07' || kodeTpl === 'PANG-KIM-08') {
                     hitungIcpMsPanganPane(pane);
                     return;
                 }
-                if (kodeTpl === 'KIM-08' || namaTpl.indexOf('kckt') !== -1 || namaTpl.indexOf('hplc') !== -1 || paramTpl.indexOf('kadar') !== -1 || pane.querySelector('table input[name*="[respon_puncak]"]')) {
-                if (kodeTpl === 'PANG-KIM-AAS') {
+                if (kodeTpl === 'OB-KIM-08' || namaTpl.indexOf('kckt') !== -1 || namaTpl.indexOf('hplc') !== -1 || paramTpl.indexOf('kadar') !== -1 || pane.querySelector('table input[name*="[respon_puncak]"]')) {
+                if (kodeTpl === 'PANG-KIM-04') {
                     hitungPanganAASPane(pane, false);
                 } else if (kodeTpl.indexOf('PANG-KIM-') === 0) {
                     hitungPanganHPLCPane(pane);
-                } else if (kodeTpl === 'KIM-08' || namaTpl.indexOf('kckt') !== -1 || namaTpl.indexOf('hplc') !== -1 || paramTpl.indexOf('kadar') !== -1 || pane.querySelector('table input[name*="[respon_puncak]"]')) {
+                } else if (kodeTpl === 'OB-KIM-08' || namaTpl.indexOf('kckt') !== -1 || namaTpl.indexOf('hplc') !== -1 || paramTpl.indexOf('kadar') !== -1 || pane.querySelector('table input[name*="[respon_puncak]"]')) {
                     hitungHPLCPane(pane);
                 }
             });
@@ -4333,7 +4333,7 @@
                 setVal('kadar_anhidrat_persen', '');
             }
 
-            // 7. Recovery / Spiked Sample (khusus PNG-KCKT-02 Pewarna Simultan, opsional)
+            // 7. Recovery / Spiked Sample (khusus PANG-KIM-06 Pewarna Simultan, opsional)
             var volSpike = evalSafeExpr((pane.querySelector('input[name*="[spike_vol_baku_ml]"]') || {}).value);
             var wSpike = evalSafeExpr((pane.querySelector('input[name*="[spike_bobot_sampel_g]"]') || {}).value);
             var kTanpaSpike = evalSafeExpr((pane.querySelector('input[name*="[spike_kadar_tanpa_spike]"]') || {}).value);
@@ -5449,7 +5449,7 @@
             }
         });
 
-        // Auto-Calculator Engine untuk Formulir GC-MS (KIM-09)
+        // Auto-Calculator Engine untuk Formulir GC-MS (OB-KIM-09)
         // Menghitung: Bobot Bersih = Wadah+Zat - Wadah+Sisa
         // Rasio Ion: R1 = B/A, R2 = C/A, R3 = D/A
         // Input tetap dapat diedit manual dan tidak dikunci
@@ -5522,7 +5522,7 @@
         });
 
         // =========================================================================
-        // Auto-Calculator Engine untuk Formulir Penetapan pH (KIM-11)
+        // Auto-Calculator Engine untuk Formulir Penetapan pH (OB-KIM-11)
         // Rata-rata = (pH 1 + pH 2) / 2
         // =========================================================================
         function hitungPH() {
@@ -5549,7 +5549,7 @@
         });
 
         // =========================================================================
-        // Auto-Calculator Engine untuk Formulir Penetapan Bobot Jenis (KIM-12)
+        // Auto-Calculator Engine untuk Formulir Penetapan Bobot Jenis (OB-KIM-12)
         // Bobot Zat = W1 - W0, Bobot Air = W2 - W0, BJ = (W1 - W0) / (W2 - W0)
         // =========================================================================
         function hitungBobotJenis() {
@@ -5558,7 +5558,7 @@
                 var kodeTpl = (pane.getAttribute('data-kode-template') || '').toUpperCase();
                 var namaTpl = (pane.getAttribute('data-nama-template') || '').toLowerCase();
                 var paramTpl = (pane.getAttribute('data-parameter') || '').toLowerCase();
-                if (kodeTpl === 'KIM-12' || namaTpl.indexOf('bobot jenis') !== -1 || paramTpl.indexOf('bobot jenis') !== -1 || pane.querySelector('input[name*="[tabel_penimbangan]"]')) {
+                if (kodeTpl === 'OB-KIM-12' || namaTpl.indexOf('bobot jenis') !== -1 || paramTpl.indexOf('bobot jenis') !== -1 || pane.querySelector('input[name*="[tabel_penimbangan]"]')) {
                     hitungBobotJenisPane(pane);
                 }
             });
@@ -5649,11 +5649,11 @@
         });
 
                 // =========================================================================
-        // Auto-Calculator Engine untuk Formulir Mikrobiologi (MIK-01 s/d MIK-06)
+        // Auto-Calculator Engine untuk Formulir Mikrobiologi (OB-MIK-01 s/d OB-MIK-06)
         // Replikasi presisi 100% SOP & Template Resmi BPOM
         // =========================================================================
 
-        // --- 1. MIK-01: Uji Angka Lempeng Total (ALT) Sediaan Farmasi ---
+        // --- 1. OB-MIK-01: Uji Angka Lempeng Total (ALT) Sediaan Farmasi ---
         function hitungMikroALT(pane) {
             if (!pane) return;
             var rows = pane.querySelectorAll('tr:has(input[name*="[cawan_a]"])');
@@ -5704,7 +5704,7 @@
             }
         }
 
-        // --- 2. MIK-02: Uji Angka Kapang Khamir (AKK) Sediaan Farmasi ---
+        // --- 2. OB-MIK-02: Uji Angka Kapang Khamir (AKK) Sediaan Farmasi ---
         function hitungMikroAKK(pane) {
             if (!pane) return;
             var rows = pane.querySelectorAll('tr:has(input[name*="[cawan_a]"])');
@@ -5755,7 +5755,7 @@
             }
         }
 
-        // --- 3. MIK-03: Potensi Antibiotika 5 Dosis ---
+        // --- 3. OB-MIK-03: Potensi Antibiotika 5 Dosis ---
         function hitungMikroPotensi(pane) {
             if (!pane) return;
             var calcRsdField = function(sdId, avgId, rsdId, statusId) {
@@ -5810,7 +5810,7 @@
             }
         }
 
-        // --- 4. MIK-05: Uji Endotoksin Bakteri Semi Kuantitatif ---
+        // --- 4. OB-MIK-05: Uji Endotoksin Bakteri Semi Kuantitatif ---
         function hitungMikroEndotoksin(pane) {
             if (!pane) return;
             var potCse = parseFloat((pane.querySelector('input[name*="[potensi_cse]"]') || {}).value);
@@ -5862,7 +5862,7 @@
             }
         }
 
-        // --- 5. MIK-06: Konfirmasi Kepekaan LAL Semi Kuantitatif ---
+        // --- 5. OB-MIK-06: Konfirmasi Kepekaan LAL Semi Kuantitatif ---
         function hitungMikroKepekaanLAL(pane) {
             if (!pane) return;
             var lam = parseFloat((pane.querySelector('input[name*="[kepekaan_etiket_lambda]"]') || {}).value);
@@ -5921,19 +5921,19 @@
             var kodeTpl = (pane.getAttribute('data-kode-template') || '').toUpperCase();
             var targetName = e.target.name || '';
 
-            if (kodeTpl === 'MIK-01' || targetName.indexOf('[perhitungan_alt') !== -1 || targetName.indexOf('[cawan_') !== -1) {
+            if (kodeTpl === 'OB-MIK-01' || targetName.indexOf('[perhitungan_alt') !== -1 || targetName.indexOf('[cawan_') !== -1) {
                 hitungMikroALT(pane);
             }
-            if (kodeTpl === 'MIK-02' || targetName.indexOf('[perhitungan_akk') !== -1 || targetName.indexOf('[cawan_') !== -1) {
+            if (kodeTpl === 'OB-MIK-02' || targetName.indexOf('[perhitungan_akk') !== -1 || targetName.indexOf('[cawan_') !== -1) {
                 hitungMikroAKK(pane);
             }
-            if (kodeTpl === 'MIK-03' || targetName.indexOf('[rsd_') !== -1 || targetName.indexOf('[kurva_') !== -1 || targetName.indexOf('[sd_') !== -1 || targetName.indexOf('[avg_') !== -1) {
+            if (kodeTpl === 'OB-MIK-03' || targetName.indexOf('[rsd_') !== -1 || targetName.indexOf('[kurva_') !== -1 || targetName.indexOf('[sd_') !== -1 || targetName.indexOf('[avg_') !== -1) {
                 hitungMikroPotensi(pane);
             }
-            if (kodeTpl === 'MIK-05' || targetName.indexOf('[kadar_endotoksin') !== -1 || targetName.indexOf('[konversi_') !== -1 || targetName.indexOf('[batas_endotoksin]') !== -1 || targetName.indexOf('[potensi_cse]') !== -1) {
+            if (kodeTpl === 'OB-MIK-05' || targetName.indexOf('[kadar_endotoksin') !== -1 || targetName.indexOf('[konversi_') !== -1 || targetName.indexOf('[batas_endotoksin]') !== -1 || targetName.indexOf('[potensi_cse]') !== -1) {
                 hitungMikroEndotoksin(pane);
             }
-            if (kodeTpl === 'MIK-06' || targetName.indexOf('[titik_akhir') !== -1 || targetName.indexOf('[kepekaan_etiket') !== -1) {
+            if (kodeTpl === 'OB-MIK-06' || targetName.indexOf('[titik_akhir') !== -1 || targetName.indexOf('[kepekaan_etiket') !== -1) {
                 hitungMikroKepekaanLAL(pane);
             }
         });
@@ -5944,13 +5944,13 @@
             var kodeTpl = (pane.getAttribute('data-kode-template') || '').toUpperCase();
             var targetName = e.target.name || '';
 
-            if (kodeTpl === 'MIK-06' || targetName.indexOf('[cse_') !== -1) {
+            if (kodeTpl === 'OB-MIK-06' || targetName.indexOf('[cse_') !== -1) {
                 hitungMikroKepekaanLAL(pane);
             }
-            if (kodeTpl === 'MIK-05') {
+            if (kodeTpl === 'OB-MIK-05') {
                 hitungMikroEndotoksin(pane);
             }
-            if (kodeTpl === 'MIK-03') {
+            if (kodeTpl === 'OB-MIK-03') {
                 hitungMikroPotensi(pane);
             }
         });
@@ -5958,11 +5958,11 @@
         // Inisialisasi awal saat halaman dimuat
         document.querySelectorAll('.form-tab-pane-uji').forEach(function(pane) {
             var kodeTpl = (pane.getAttribute('data-kode-template') || '').toUpperCase();
-            if (kodeTpl === 'MIK-01') hitungMikroALT(pane);
-            if (kodeTpl === 'MIK-02') hitungMikroAKK(pane);
-            if (kodeTpl === 'MIK-03') hitungMikroPotensi(pane);
-            if (kodeTpl === 'MIK-05') hitungMikroEndotoksin(pane);
-            if (kodeTpl === 'MIK-06') hitungMikroKepekaanLAL(pane);
+            if (kodeTpl === 'OB-MIK-01') hitungMikroALT(pane);
+            if (kodeTpl === 'OB-MIK-02') hitungMikroAKK(pane);
+            if (kodeTpl === 'OB-MIK-03') hitungMikroPotensi(pane);
+            if (kodeTpl === 'OB-MIK-05') hitungMikroEndotoksin(pane);
+            if (kodeTpl === 'OB-MIK-06') hitungMikroKepekaanLAL(pane);
         });
 
         // =========================================================================
@@ -5972,7 +5972,7 @@
         // =========================================================================
         function hitungRumusAKK(pane) {
             if (!pane) return;
-            // Pastikan ini formulir AKK (MIK-02)
+            // Pastikan ini formulir AKK (OB-MIK-02)
             var pembilangInput = pane.querySelector('input[name*="[perhitungan_akk_rumus_atas]"]');
             var penyebutInput  = pane.querySelector('input[name*="[perhitungan_akk_rumus_bawah]"]');
             var hasilInput     = pane.querySelector('input[name*="[hasil_akk_angka]"]');
@@ -6876,7 +6876,7 @@
                 }
             }
 
-            // 4. Trigger mesin kalkulator otomatis jika ada di form ini (Disolusi KIM-06, Spektro KIM-05, dll)
+            // 4. Trigger mesin kalkulator otomatis jika ada di form ini (Disolusi OB-KIM-06, Spektro OB-KIM-05, dll)
             if (typeof hitungDisolusi === 'function') hitungDisolusi();
             if (typeof hitungSpektrofotometri === 'function') hitungSpektrofotometri();
         }

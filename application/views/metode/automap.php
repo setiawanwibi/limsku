@@ -86,7 +86,7 @@
                         Pemetaan Massal ke Form LCP
                     </div>
                     <p class="text-secondary mb-0 small" style="line-height: 1.5;">
-                        Sebanyak <strong><?php echo number_format($stats['kandidat_otomatis_valid']); ?> baris data</strong> cocok dengan pemetaan standar Form LCP (seperti KCKT &rarr; KIM-08, Spektro UV &rarr; KIM-05, Disolusi &rarr; KIM-06, Pemerian &rarr; KIM-10) dan dapat diterapkan sekaligus.
+                        Sebanyak <strong><?php echo number_format($stats['kandidat_otomatis_valid']); ?> baris data</strong> cocok dengan pemetaan standar Form LCP (seperti KCKT &rarr; OB-KIM-08, Spektro UV &rarr; OB-KIM-05, Disolusi &rarr; OB-KIM-06, Pemerian &rarr; OB-KIM-10) dan dapat diterapkan sekaligus.
                     </p>
                 </div>
                 <div class="col-lg-4 text-lg-end">
