@@ -1974,21 +1974,34 @@ class Pengujian extends MY_Controller
             return;
         }
 
+        $pangan_view_data = array(
+            'hasil'              => $hasil,
+            'sampel'             => $sampel_info,
+            'sesi'               => $sesi,
+            'penguji'            => $penguji_info,
+            'verifier'           => $verifier_info,
+            'approver'           => $approver_info,
+            'signature_penguji'  => $signature_penguji,
+            'signature_verifier' => $signature_verifier,
+            'signature_approver' => $signature_approver,
+            'metode'             => $hasil
+        );
+
         // --- KHUSUS FORM LCP PANGAN KAFEIN: PANG-KIM-05 ---
         if (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'PANG-KIM-05') {
-            $this->load->view('pengujian/cetak_lcp_kckt_pangan_kafein', $view_data);
+            $this->load->view('pengujian/cetak_lcp_kckt_pangan_kafein', $pangan_view_data);
             return;
         }
 
         // --- KHUSUS FORM LCP PANGAN PEWARNA SIMULTAN: PANG-KIM-06 ---
         if (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'PANG-KIM-06') {
-            $this->load->view('pengujian/cetak_lcp_kckt_pangan_pewarna', $view_data);
+            $this->load->view('pengujian/cetak_lcp_kckt_pangan_pewarna', $pangan_view_data);
             return;
         }
 
         // --- KHUSUS FORM LCP PANGAN ICP-MS (As & Pb): PANG-KIM-07 & PANG-KIM-08 ---
         if (!empty($hasil['kode_template']) && in_array(strtoupper($hasil['kode_template']), array('PANG-KIM-07', 'PANG-KIM-08'), TRUE)) {
-            $this->load->view('pengujian/cetak_lcp_icpms_pangan', $view_data);
+            $this->load->view('pengujian/cetak_lcp_icpms_pangan', $pangan_view_data);
             return;
         }
 

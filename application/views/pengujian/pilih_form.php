@@ -973,8 +973,26 @@
                                                                         } elseif ($tpl_b['kode_template'] === 'OB-MIK-06' && (stripos($p['parameter_uji'], 'kepekaan') !== false || stripos($p['parameter_uji'], 'lal') !== false)) {
                                                                             $is_fallback_select = true;
                                                                         }
-                                                                    } elseif ($jenis_pengujian === 'Kimia' && $tpl_b['kode_template'] === 'OB-KIM-01') {
-                                                                        $is_fallback_select = true;
+                                                                    } elseif ($jenis_pengujian === 'Kimia') {
+                                                                        $is_pangan_komoditi = !empty($sampel['komoditi']) && stripos($sampel['komoditi'], 'pangan') !== false;
+                                                                        if ($is_pangan_komoditi) {
+                                                                            $pu_low = strtolower($p['parameter_uji']);
+                                                                            if ((strpos($pu_low, 'pemanis') !== false || strpos($pu_low, 'asesulfam') !== false || strpos($pu_low, 'aspartam') !== false || strpos($pu_low, 'sakarin') !== false) && $tpl_b['kode_template'] === 'PANG-KIM-01') {
+                                                                                $is_fallback_select = true;
+                                                                            } elseif ((strpos($pu_low, 'pengawet') !== false || strpos($pu_low, 'benzoat') !== false || strpos($pu_low, 'sorbat') !== false) && $tpl_b['kode_template'] === 'PANG-KIM-02') {
+                                                                                $is_fallback_select = true;
+                                                                            } elseif (strpos($pu_low, 'siklamat') !== false && $tpl_b['kode_template'] === 'PANG-KIM-03') {
+                                                                                $is_fallback_select = true;
+                                                                            } elseif ((strpos($pu_low, 'cemaran as') !== false || strpos($pu_low, 'cemaran cd') !== false || strpos($pu_low, 'cemaran hg') !== false || strpos($pu_low, 'cemaran pb') !== false || strpos($pu_low, 'cemaran sn') !== false) && $tpl_b['kode_template'] === 'PANG-KIM-04') {
+                                                                                $is_fallback_select = true;
+                                                                            } elseif ((strpos($pu_low, 'kafein') !== false || strpos($pu_low, 'kofein') !== false) && $tpl_b['kode_template'] === 'PANG-KIM-05') {
+                                                                                $is_fallback_select = true;
+                                                                            } elseif ((strpos($pu_low, 'pewarna') !== false || strpos($pu_low, 'tartrazin') !== false || strpos($pu_low, 'ponceau') !== false || strpos($pu_low, 'biru berlian') !== false || strpos($pu_low, 'eritrosin') !== false) && strpos($pu_low, 'identifikasi') === false && $tpl_b['kode_template'] === 'PANG-KIM-06') {
+                                                                                $is_fallback_select = true;
+                                                                            }
+                                                                        } elseif ($tpl_b['kode_template'] === 'OB-KIM-01') {
+                                                                            $is_fallback_select = true;
+                                                                        }
                                                                     }
                                                                 }
                                                                 $selected = ($is_session_custom || $is_default || $is_fallback_select) ? 'selected' : '';

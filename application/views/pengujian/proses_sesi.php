@@ -4047,7 +4047,6 @@
                     hitungIcpMsPanganPane(pane);
                     return;
                 }
-                if (kodeTpl === 'OB-KIM-08' || namaTpl.indexOf('kckt') !== -1 || namaTpl.indexOf('hplc') !== -1 || paramTpl.indexOf('kadar') !== -1 || pane.querySelector('table input[name*="[respon_puncak]"]')) {
                 if (kodeTpl === 'PANG-KIM-04') {
                     hitungPanganAASPane(pane, false);
                 } else if (kodeTpl.indexOf('PANG-KIM-') === 0) {
@@ -4592,6 +4591,8 @@
                 if (cFrac > 0) {
                     setVal('syarat_horwitz', 0.5 * Math.pow(2, 1 - 0.5 * Math.log10(cFrac)), 2);
                 }
+            }
+        }
         <?php
             $lod_loq_map = array();
             if ($this->db->table_exists('master_lod_loq_logam')) {
