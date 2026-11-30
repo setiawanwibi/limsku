@@ -1094,7 +1094,9 @@
 
                                                                     // Integrasi Otomatis Master Metode: Pustaka Acuan & Syarat Spesifikasi
                                                                     if ($fld_id === 'pustaka_metode' || $fld_id === 'pustaka_acuan') {
-                                                                        $meta_pangan_ma = isset($data_hasil['_meta_pangan']['metode_analisa']) ? $data_hasil['_meta_pangan']['metode_analisa'] : '';
+                                                                        $meta_pangan_ma = !empty($saved_param_values['_meta_pangan']['metode_analisa'])
+                                                                            ? $saved_param_values['_meta_pangan']['metode_analisa']
+                                                                            : (!empty($data_hasil['_meta_pangan']['metode_analisa']) ? $data_hasil['_meta_pangan']['metode_analisa'] : '');
                                                                         $sumber_pustaka = !empty($meta_pangan_ma) ? $meta_pangan_ma : (!empty($f['metode_analisa']) ? $f['metode_analisa'] : (!empty($f['pustaka_acuan']) ? $f['pustaka_acuan'] : ''));
                                                                         if (empty($sumber_pustaka) && strtolower($sesi['komoditi'] ?? '') === 'pangan' && !empty($f['template_id'])) {
                                                                             $CI =& get_instance();
@@ -1121,8 +1123,8 @@
                                                                             $raw_val = $sumber_pustaka;
                                                                         }
                                                                     }
-                                                                    if ($fld_id === 'pustaka_metode' && !empty($data_hasil['_meta_pangan']['metode_analisa'])) {
-                                                                        echo '<input type="hidden" name="forms[' . (int)$f['id'] . '][hasil][_meta_pangan][metode_analisa]" value="' . html_escape($data_hasil['_meta_pangan']['metode_analisa']) . '">';
+                                                                    if ($fld_id === 'pustaka_metode' && !empty($meta_pangan_ma)) {
+                                                                        echo '<input type="hidden" name="forms[' . (int)$f['id'] . '][hasil][_meta_pangan][metode_analisa]" value="' . html_escape($meta_pangan_ma) . '">';
                                                                     }
                                                                     if (($raw_val === '' || $raw_val === null)) {
                                                                         if (($fld_id === 'pustaka_metode' || $fld_id === 'pustaka_acuan') && !empty($f['pustaka_acuan'])) {
