@@ -150,5 +150,157 @@ class Logbook extends MY_Controller
 
         $this->load->view('logbook/cetak', $this->data);
     }
+
+    /**
+     * Ekspor Buku Log Penggunaan Alat ke Excel (.xlsx) Native
+     */
+    public function export_excel()
+    {
+        $instrument_id   = $this->input->get('instrument_id', TRUE);
+        $tanggal_mulai   = $this->input->get('tanggal_mulai', TRUE);
+        $tanggal_selesai = $this->input->get('tanggal_selesai', TRUE);
+        $q               = $this->input->get('q', TRUE);
+
+        $filter = array(
+            'instrument_id'   => !empty($instrument_id) ? (int)$instrument_id : NULL,
+            'tanggal_mulai'   => !empty($tanggal_mulai) ? $tanggal_mulai : NULL,
+            'tanggal_selesai' => !empty($tanggal_selesai) ? $tanggal_selesai : NULL,
+            'q'               => !empty($q) ? trim($q) : NULL
+        );
+
+        $daftar_logbook = $this->Model_Logbook->ambil_logbook($filter);
+        $alat_terpilih  = !empty($filter['instrument_id']) ? $this->Model_Alat->ambil_by_id($filter['instrument_id']) : NULL;
+
+        $this->catat_audit('EXPORT_EXCEL_LOGBOOK', 'Logbook', array(
+            'instrument_id' => $filter['instrument_id'],
+            'total'         => count($daftar_logbook)
+        ));
+
+        if (ob_get_length()) {
+            ob_end_clean();
+        }
+
+        require_once APPPATH . 'libraries/SimpleXLSXGen.php';
+
+        $rows = array();
+        $pencetak = $this->session->userdata('nama_lengkap') ?: 'Petugas Laboratorium';
+        $tahun = date('Y');
+
+        if ($alat_terpilih) {
+            $rows[] = array('BUKU LOG PENGGUNAAN ALAT LABORATORIUM TAHUN ' . $tahun);
+            $rows[] = array('BALAI BESAR POM DI BANDAR LAMPUNG');
+            $rows[] = array('Nama Alat', (string)$alat_terpilih['nama_barang'], 'Merk / Tipe', (string)($alat_terpilih['merk_tipe'] ?: '-'));
+            $rows[] = array('Kode Inventaris / BMN', (string)$alat_terpilih['kode_barang'], 'No. Seri', (string)($alat_terpilih['nomor_seri'] ?: '-'));
+            $rows[] = array('Lokasi Ruangan', (string)($alat_terpilih['nama_ruangan'] ?: '-'), 'Diekspor Oleh', (string)$pencetak . ' (' . date('d-m-Y H:i') . ')');
+            $rows[] = array('');
+
+            $header_row_idx = 6;
+            $last_col = 'L';
+            $rows[] = array(
+                'NO',
+                'TANGGAL PENGGUNAAN',
+                'WAKTU',
+                'KODE SAMPEL',
+                'NO. URUT / SIPT',
+                'NAMA SAMPEL',
+                'PARAMETER / METODE UJI',
+                'BIDANG PENGUJIAN',
+                'PETUGAS / PENGUJI',
+                'NIP PETUGAS',
+                'KESIMPULAN / STATUS',
+                'KETERANGAN'
+            );
+
+            $no = 1;
+            foreach ($daftar_logbook as $row) {
+                $kode_sampel = !empty($row['kode_sampel_manual']) ? $row['kode_sampel_manual'] : ('SMP-' . str_pad((int)$row['sample_id'], 5, '0', STR_PAD_LEFT));
+                $no_sipt     = !empty($row['no_sipt']) ? (string)$row['no_sipt'] : (!empty($row['no_sampel']) ? '#' . $row['no_sampel'] : '-');
+                $tgl         = !empty($row['tanggal_penggunaan']) ? date('d/m/Y', strtotime($row['tanggal_penggunaan'])) : '-';
+                $jam         = !empty($row['waktu_penggunaan']) ? date('H:i:s', strtotime($row['waktu_penggunaan'])) : '-';
+
+                $rows[] = array(
+                    (int)$no++,
+                    $tgl,
+                    $jam,
+                    (string)$kode_sampel,
+                    $no_sipt,
+                    (string)($row['nama_sampel'] ?: '-'),
+                    (string)($row['parameter_uji'] ?: '-'),
+                    (string)($row['jenis_pengujian'] ?: 'Kimia'),
+                    (string)($row['nama_pengguna'] ?: '-'),
+                    (string)($row['nip_pengguna'] ?: '-'),
+                    (string)($row['kesimpulan'] ?: ($row['status_sesi'] ?: '-')),
+                    (string)($row['keterangan'] ?: '-')
+                );
+            }
+
+            $slug_kode = preg_replace('/[^A-Za-z0-9_-]/', '_', (string)$alat_terpilih['kode_barang']);
+            $filename  = 'Logbook_Alat_' . $slug_kode . '_' . date('Ymd_His') . '.xlsx';
+        } else {
+            $rows[] = array('REKAPITULASI BUKU LOG PENGGUNAAN ALAT LABORATORIUM TAHUN ' . $tahun);
+            $rows[] = array('BALAI BESAR POM DI BANDAR LAMPUNG');
+            $rows[] = array('Periode Tanggal', ($filter['tanggal_mulai'] ?: 'Semua') . ' s/d ' . ($filter['tanggal_selesai'] ?: 'Semua'), 'Waktu Ekspor', date('d-m-Y H:i:s'));
+            $rows[] = array('Diekspor Oleh', (string)$pencetak);
+            $rows[] = array('');
+
+            $header_row_idx = 5;
+            $last_col = 'O';
+            $rows[] = array(
+                'NO',
+                'TANGGAL PENGGUNAAN',
+                'WAKTU',
+                'KODE INVENTARIS / BMN',
+                'NAMA ALAT',
+                'TYPE / MERK',
+                'NOMOR SERI',
+                'RUANGAN',
+                'KODE SAMPEL',
+                'NAMA SAMPEL',
+                'PARAMETER / METODE UJI',
+                'BIDANG PENGUJIAN',
+                'PETUGAS / PENGUJI',
+                'KESIMPULAN / STATUS',
+                'KETERANGAN'
+            );
+
+            $no = 1;
+            foreach ($daftar_logbook as $row) {
+                $kode_sampel = !empty($row['kode_sampel_manual']) ? $row['kode_sampel_manual'] : ('SMP-' . str_pad((int)$row['sample_id'], 5, '0', STR_PAD_LEFT));
+                $tgl         = !empty($row['tanggal_penggunaan']) ? date('d/m/Y', strtotime($row['tanggal_penggunaan'])) : '-';
+                $jam         = !empty($row['waktu_penggunaan']) ? date('H:i:s', strtotime($row['waktu_penggunaan'])) : '-';
+
+                $rows[] = array(
+                    (int)$no++,
+                    $tgl,
+                    $jam,
+                    (string)($row['kode_barang'] ?: '-'),
+                    (string)($row['nama_alat'] ?: '-'),
+                    (string)($row['merk_tipe'] ?: '-'),
+                    (string)($row['nomor_seri'] ?: '-'),
+                    (string)($row['lokasi_alat'] ?: '-'),
+                    (string)$kode_sampel,
+                    (string)($row['nama_sampel'] ?: '-'),
+                    (string)($row['parameter_uji'] ?: '-'),
+                    (string)($row['jenis_pengujian'] ?: 'Kimia'),
+                    (string)($row['nama_pengguna'] ?: '-'),
+                    (string)($row['kesimpulan'] ?: ($row['status_sesi'] ?: '-')),
+                    (string)($row['keterangan'] ?: '-')
+                );
+            }
+
+            $filename = 'Rekap_Logbook_Alat_LIMSKU_' . date('Ymd_His') . '.xlsx';
+        }
+
+        $xlsx = SimpleXLSXGen::fromArray($rows, 'Logbook Alat');
+        $xlsx->setFont('Times New Roman', 11)
+             ->setHeaderTheme('yellow')
+             ->setHeaderRow($header_row_idx)
+             ->setCenterTitleRows(array(0, 1))
+             ->addMergeCell('A1:' . $last_col . '1')
+             ->addMergeCell('A2:' . $last_col . '2')
+             ->addLogo(FCPATH . 'assets/img/bpom_logo_excel.png', 0, 0, 4, 2, 40)
+             ->addLogo(FCPATH . 'assets/img/limsku-logo.png', 1, 0, 4, 2, 40);
+        $xlsx->downloadAs($filename);
+    }
 }
 

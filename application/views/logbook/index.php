@@ -219,7 +219,11 @@
                 </li>
             </ul>
 
-            <div class="py-1">
+            <div class="py-1 d-flex align-items-center gap-2">
+                <a href="<?php echo site_url('logbook/export_excel' . (!empty($filter['q']) ? '?q=' . urlencode($filter['q']) : '')); ?>" class="btn btn-sm btn-outline-success d-inline-flex align-items-center gap-1.5" style="font-size: 0.77rem; border-radius: 6px;">
+                    <i class="bi bi-file-earmark-excel"></i>
+                    <span>Export Excel</span>
+                </a>
                 <a href="<?php echo site_url('logbook/cetak'); ?>" target="_blank" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1.5" style="font-size: 0.77rem; border-radius: 6px;">
                     <i class="bi bi-printer"></i>
                     <span>Cetak Rekap</span>

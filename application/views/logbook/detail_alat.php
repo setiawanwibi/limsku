@@ -92,12 +92,27 @@
             <span>Kembali ke Logbook</span>
         </a>
 
-        <a href="<?php echo site_url('logbook/cetak?instrument_id=' . $alat['id']); ?>" 
-           target="_blank" 
-           class="btn btn-outline-primary btn-sm px-3 shadow-sm rounded-pill d-inline-flex align-items-center gap-2 fw-semibold">
-            <i class="bi bi-printer-fill"></i>
-            <span>Cetak Lembar Logbook Ini</span>
-        </a>
+        <?php
+            $qs_detail = http_build_query(array_filter(array(
+                'instrument_id'   => $alat['id'],
+                'tanggal_mulai'   => !empty($filter['tanggal_mulai']) ? $filter['tanggal_mulai'] : null,
+                'tanggal_selesai' => !empty($filter['tanggal_selesai']) ? $filter['tanggal_selesai'] : null,
+                'q'               => !empty($filter['q']) ? $filter['q'] : null
+            )));
+        ?>
+        <div class="d-flex align-items-center flex-wrap gap-2">
+            <a href="<?php echo site_url('logbook/export_excel?' . $qs_detail); ?>"
+               class="btn btn-outline-success btn-sm px-3 shadow-sm rounded-pill d-inline-flex align-items-center gap-2 fw-semibold">
+                <i class="bi bi-file-earmark-excel-fill"></i>
+                <span>Export Excel</span>
+            </a>
+            <a href="<?php echo site_url('logbook/cetak?' . $qs_detail); ?>" 
+               target="_blank" 
+               class="btn btn-outline-primary btn-sm px-3 shadow-sm rounded-pill d-inline-flex align-items-center gap-2 fw-semibold">
+                <i class="bi bi-printer-fill"></i>
+                <span>Cetak Lembar Logbook Ini</span>
+            </a>
+        </div>
     </div>
 
     <!-- Spesifikasi Instrumen (Card Detail) -->
