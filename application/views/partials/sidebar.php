@@ -47,7 +47,7 @@ if (!isset($badges)) {
         <a href="<?php echo site_url('dasbor'); ?>" class="limsku-brand">
             <img src="<?php echo base_url('assets/img/limsku-logo.png'); ?>" alt="Logo LIMSKU" class="limsku-brand-logo">
             <div>
-                <h5 class="fw-bold mb-0">LIMSKU</h5>
+                <h5 class="fw-bold mb-0" style="color: #1e3a8a;">LIMSKU</h5>
                 <small>BBPOM Bandar Lampung</small>
             </div>
         </a>
