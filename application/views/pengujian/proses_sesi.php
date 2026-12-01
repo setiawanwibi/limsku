@@ -822,31 +822,41 @@
                                     ?>                                    <!-- Metadata Master Metode Monografi (Terhubung Otomatis) -->
                                     <div class="p-3 mb-4 rounded border" style="background: #f8fafc; border-left: 4px solid #0284c7 !important;">
                                         <div class="d-flex align-items-center justify-content-between mb-2 flex-wrap gap-2">
+                                            <?php
+                                                $mp_card = !empty($saved_param_values['_meta_pangan']) && is_array($saved_param_values['_meta_pangan'])
+                                                    ? $saved_param_values['_meta_pangan']
+                                                    : (!empty($data_hasil['_meta_pangan']) && is_array($data_hasil['_meta_pangan']) ? $data_hasil['_meta_pangan'] : array());
+                                                $card_param   = !empty($f['parameter_uji']) ? $f['parameter_uji'] : (!empty($mp_card['parameter_uji']) ? $mp_card['parameter_uji'] : ($f['nama_metode'] ?? '-'));
+                                                $card_za      = !empty($f['nama_zat_aktif']) ? $f['nama_zat_aktif'] : (!empty($mp_card['parameter_uji']) ? $mp_card['parameter_uji'] : '-');
+                                                $card_ma      = !empty($f['metode_analisa']) ? $f['metode_analisa'] : (!empty($mp_card['metode_analisa']) ? $mp_card['metode_analisa'] : '-');
+                                                $card_pustaka = !empty($f['pustaka_acuan']) ? $f['pustaka_acuan'] : (!empty($mp_card['referensi_regulasi']) ? $mp_card['referensi_regulasi'] : '-');
+                                                $card_syarat  = !empty($f['persyaratan']) ? $f['persyaratan'] : (!empty($mp_card['syarat_batas']) ? $mp_card['syarat_batas'] : '-');
+                                            ?>
                                             <div class="d-flex align-items-center gap-2">
                                                 <span class="badge bg-primary px-2 py-1"><i class="bi bi-link-45deg me-1"></i> Data Master Metode Monografi Terhubung</span>
-                                                <strong class="text-dark fs-6"><?php echo html_escape($f['parameter_uji'] ?: $f['nama_metode']); ?></strong>
+                                                <strong class="text-dark fs-6"><?php echo html_escape($card_param); ?></strong>
                                             </div>
                                             <div class="d-flex align-items-center gap-2">
-                                                <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-1 btn-open-copy-preparasi d-inline-flex align-items-center gap-1" style="font-size: 0.72rem; font-weight: 500;" data-form-id="<?php echo $f['id']; ?>" data-template-id="<?php echo !empty($f['template_id']) ? $f['template_id'] : 0; ?>" data-template-nama="<?php echo html_escape($f['nama_template'] ?: ($f['parameter_uji'] ?: $f['nama_metode'])); ?>" title="Salin alat, reagen, baku, dan kondisi preparasi dari sampel lain"><i class="bi bi-copy"></i><span>Salin Preparasi</span></button>
+                                                <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-1 btn-open-copy-preparasi d-inline-flex align-items-center gap-1" style="font-size: 0.72rem; font-weight: 500;" data-form-id="<?php echo $f['id']; ?>" data-template-id="<?php echo !empty($f['template_id']) ? $f['template_id'] : 0; ?>" data-template-nama="<?php echo html_escape($f['nama_template'] ?: $card_param); ?>" title="Salin alat, reagen, baku, dan kondisi preparasi dari sampel lain"><i class="bi bi-copy"></i><span>Salin Preparasi</span></button>
                                                 <small class="text-muted"><i class="bi bi-qr-code me-1"></i>Kode: <code><?php echo html_escape($f['kode_metode'] ?: '-'); ?></code></small>
                                             </div>
                                         </div>
                                         <div class="row g-2 small text-secondary">
                                             <div class="col-md-3">
-                                                <span class="text-muted d-block">Zat Aktif Monografi:</span>
-                                                <strong class="text-dark"><?php echo html_escape($f['nama_zat_aktif'] ?: '-'); ?></strong>
+                                                <span class="text-muted d-block"><?php echo (!empty($sesi['komoditi']) && strtolower(trim($sesi['komoditi'])) === 'pangan') ? 'Parameter Uji Pangan:' : 'Zat Aktif Monografi:'; ?></span>
+                                                <strong class="text-dark"><?php echo html_escape($card_za); ?></strong>
                                             </div>
                                             <div class="col-md-3">
                                                 <span class="text-muted d-block">Metode Analisa Acuan:</span>
-                                                <strong class="text-dark"><?php echo html_escape($f['metode_analisa'] ?: '-'); ?></strong>
+                                                <strong class="text-dark"><?php echo html_escape($card_ma); ?></strong>
                                             </div>
                                             <div class="col-md-3">
                                                 <span class="text-muted d-block">Pustaka Acuan Resmi:</span>
-                                                <strong class="text-dark"><?php echo html_escape($f['pustaka_acuan'] ?: '-'); ?></strong>
+                                                <strong class="text-dark"><?php echo html_escape($card_pustaka); ?></strong>
                                             </div>
                                             <div class="col-md-3">
                                                 <span class="text-muted d-block">Persyaratan Mutu:</span>
-                                                <strong class="text-danger"><?php echo html_escape($f['persyaratan'] ?: '-'); ?></strong>
+                                                <strong class="text-danger"><?php echo html_escape($card_syarat); ?></strong>
                                             </div>
                                         </div>
                                     </div>
