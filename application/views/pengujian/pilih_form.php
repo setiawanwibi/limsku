@@ -621,7 +621,8 @@
                     <span class="text-muted small">• Terdaftar di Master Metode Monografi</span>
                 </div>
                 <h4 class="fw-bold mb-2 text-dark">
-                    Pilih Zat Aktif &amp; Parameter Monografi Pengujian <?php echo html_escape($jenis_pengujian); ?>
+                    <?php $is_pangan_hdr = !empty($sampel['komoditi']) && strtolower(trim($sampel['komoditi'])) === 'pangan'; ?>
+                    <?php echo $is_pangan_hdr ? 'Pilih Kategori Pangan &amp; Parameter Uji Pengujian ' : 'Pilih Zat Aktif &amp; Parameter Monografi Pengujian '; ?><?php echo html_escape($jenis_pengujian); ?>
                 </h4>
                 <div class="d-flex align-items-center flex-wrap gap-2 pt-1">
                     <span class="sample-chip">
@@ -661,12 +662,13 @@
             <div class="step-title-wrap">
                 <div class="step-number">1</div>
                 <div>
-                    <h5 class="step-title">Tentukan Zat Aktif Monografi Obat</h5>
-                    <p class="step-subtitle">Setiap sesi pengujian difokuskan pada tepat 1 zat aktif utama sesuai monografi standar Farmakope.</p>
+                    <?php $is_pangan_ui = !empty($sampel['komoditi']) && strtolower(trim($sampel['komoditi'])) === 'pangan'; ?>
+                    <h5 class="step-title"><?php echo $is_pangan_ui ? 'Tentukan Kategori Pangan' : 'Tentukan Zat Aktif Monografi Obat'; ?></h5>
+                    <p class="step-subtitle"><?php echo $is_pangan_ui ? 'Setiap sesi pengujian difokuskan pada tepat 1 kategori pangan utama sesuai standar BPOM.' : 'Setiap sesi pengujian difokuskan pada tepat 1 zat aktif utama sesuai monografi standar Farmakope.'; ?></p>
                 </div>
             </div>
             <span class="badge rounded-pill" style="font-size: 0.72rem; background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; font-weight: 600;">
-                <i class="bi bi-database me-1"></i> <?php echo count($daftar_zat_aktif); ?> Zat Aktif Tersedia
+                <i class="bi bi-database me-1"></i> <?php echo count($daftar_zat_aktif); ?> <?php echo $is_pangan_ui ? 'Kategori Pangan Tersedia' : 'Zat Aktif Tersedia'; ?>
             </span>
         </div>
 
@@ -687,7 +689,7 @@
                                 type="text" 
                                 id="input_search_za" 
                                 class="form-control select-za-control ps-5 pe-5 shadow-sm" 
-                                placeholder="Ketik nama zat aktif untuk mencari (contoh: Salbutamol, Paracetamol, Aluminium)..." 
+                                placeholder="<?php echo $is_pangan_ui ? 'Ketik kategori pangan untuk mencari (contoh: Minuman, Makanan ringan, Produk susu)...' : 'Ketik nama zat aktif untuk mencari (contoh: Salbutamol, Paracetamol, Aluminium)...'; ?>" 
                                 value="<?php echo html_escape($zat_aktif_terpilih); ?>"
                                 autocomplete="off"
                                 spellcheck="false"
@@ -1175,14 +1177,14 @@
                 <div class="d-inline-flex align-items-center justify-content-center bg-light text-primary rounded-circle mb-3" style="width: 72px; height: 72px;">
                     <i class="bi bi-capsule fs-1"></i>
                 </div>
-                <h5 class="fw-bold text-dark mb-2">Pilih Satu Zat Aktif Monografi Obat Terlebih Dahulu</h5>
+                <h5 class="fw-bold text-dark mb-2"><?php echo (!empty($sampel['komoditi']) && strtolower(trim($sampel['komoditi'])) === 'pangan') ? 'Pilih Satu Kategori Pangan Terlebih Dahulu' : 'Pilih Satu Zat Aktif Monografi Obat Terlebih Dahulu'; ?></h5>
                 <p class="text-muted small mx-auto mb-4" style="max-width: 520px; line-height: 1.6;">
                     Gunakan dropdown pilihan pada <strong>Langkah 1</strong> di atas untuk memuat daftar seluruh parameter uji kritis, spesifikasi baku mutu, dan pemetaan formulir LCP yang relevan untuk sampel ini.
                 </p>
                 <div class="d-inline-flex gap-2">
-                    <label for="select_zat_aktif" class="btn btn-outline-primary px-4 py-2 fw-semibold rounded-pill cursor-pointer">
-                        <i class="bi bi-search me-1"></i> Klik untuk Memilih Zat Aktif
-                    </label>
+                    <button type="button" class="btn btn-outline-primary px-4 py-2 fw-semibold rounded-pill" onclick="var el = document.getElementById('input_search_za'); if (el) { el.scrollIntoView({behavior:'smooth', block:'center'}); setTimeout(function(){ el.focus(); }, 250); }">
+                        <i class="bi bi-search me-1"></i> <?php echo (!empty($sampel['komoditi']) && strtolower(trim($sampel['komoditi'])) === 'pangan') ? 'Klik untuk Memilih Kategori Pangan' : 'Klik untuk Memilih Zat Aktif'; ?>
+                    </button>
                 </div>
             </div>
 
