@@ -1987,14 +1987,23 @@ class Pengujian extends MY_Controller
             'metode'             => $hasil
         );
 
-        // --- KHUSUS FORM LCP KOSMETIK KCKT (KOS-KIM-01 & KOS-KIM-02) ---
-        if (!empty($hasil['kode_template']) && stripos($hasil['kode_template'], 'KOS-KIM-') === 0) {
+        // --- KHUSUS FORM LCP KOSMETIK (KOS-KIM-01..07) ---
+        if (!empty($hasil['kode_template']) && in_array(strtoupper($hasil['kode_template']), array('KOS-KIM-01', 'KOS-KIM-02'), TRUE)) {
             $this->catat_audit('VIEW_LCP_KCKT_KOSMETIK', 'Pengujian', array(
                 'test_id'    => $test_id,
                 'session_id' => $session_id,
                 'template'   => $hasil['kode_template']
             ));
             $this->load->view('pengujian/cetak_lcp_kckt_kosmetik', $pangan_view_data);
+            return;
+        }
+        if (!empty($hasil['kode_template']) && stripos($hasil['kode_template'], 'KOS-KIM-') === 0) {
+            $this->catat_audit('VIEW_LCP_KOSMETIK', 'Pengujian', array(
+                'test_id'    => $test_id,
+                'session_id' => $session_id,
+                'template'   => $hasil['kode_template']
+            ));
+            $this->load->view('pengujian/cetak_lcp_kosmetik_lainnya', $pangan_view_data);
             return;
         }
 
