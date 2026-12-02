@@ -2,8 +2,45 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 $dh = !empty($hasil['data_hasil']) ? json_decode($hasil['data_hasil'], true) : array();
 if (!is_array($dh)) $dh = array();
+
 $kode = strtoupper($hasil['kode_template'] ?? 'KOS-KIM-01');
 $isPewarna = ($kode === 'KOS-KIM-02');
+
+$val = function ($k, $default = '-') use ($dh) {
+    if (!isset($dh[$k]) || $dh[$k] === '' || $dh[$k] === null) return $default;
+    return is_scalar($dh[$k]) ? (string)$dh[$k] : $default;
+};
+
+$nama_sampel  = $sampel['nama_sampel'] ?? '-';
+$no_kode      = $sampel['kode_sampel_manual'] ?? '-';
+$no_bets      = $sampel['no_bets'] ?? '-';
+$tgl_uji      = !empty($sesi['tanggal_mulai']) ? date('d-m-Y', strtotime($sesi['tanggal_mulai'])) : date('d-m-Y');
+$zat_uji_nama = $hasil['parameter_uji'] ?? ($isPewarna ? 'Pewarna Simultan Kosmetik' : 'Tabir Surya Simultan Kosmetik');
+$sop_no       = $hasil['sop_number'] ?? 'POM-06.02/CFM.01/SOP.01/F.01A.12';
+
+$kondisi_raw = strtolower($val('kondisi_analisis', ''));
+$is_sesuai   = (strpos($kondisi_raw, 'sesuai') !== false);
+$is_adj      = (strpos($kondisi_raw, 'adj') !== false);
+
+$suhu_raw    = strtolower($val('suhu_opt', ''));
+$is_kamar    = (strpos($suhu_raw, 'kamar') !== false);
+
+$elusi_raw   = strtolower($val('tipe_elusi', ''));
+$is_isokrat  = (strpos($elusi_raw, 'iso') !== false);
+$is_grad     = (strpos($elusi_raw, 'grad') !== false);
+
+$cb = function ($checked) {
+    return '<span class="cb">' . ($checked ? 'X' : '&nbsp;') . '</span>';
+};
+
+$rows_baku = $isPewarna
+    ? (isset($dh['tabel_baku_pewarna']) && is_array($dh['tabel_baku_pewarna']) ? $dh['tabel_baku_pewarna'] : array())
+    : (isset($dh['tabel_baku_tabir_surya']) && is_array($dh['tabel_baku_tabir_surya']) ? $dh['tabel_baku_tabir_surya'] : array());
+$rows_uji  = isset($dh['tabel_zat_uji']) && is_array($dh['tabel_zat_uji']) ? $dh['tabel_zat_uji'] : array();
+$rows_spk  = isset($dh['tabel_spiked_sample']) && is_array($dh['tabel_spiked_sample']) ? $dh['tabel_spiked_sample'] : array();
+
+$nama_analis   = $penguji['nama_lengkap'] ?? ($sesi['nama_analis'] ?? '-');
+$nama_penyelia = $verifier['nama_lengkap'] ?? ($sesi['nama_penyelia'] ?? '-');
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -11,203 +48,238 @@ $isPewarna = ($kode === 'KOS-KIM-02');
     <meta charset="UTF-8">
     <title>LCP KCKT Kosmetik - <?php echo html_escape($kode); ?></title>
     <style>
-        @page { size: A4 portrait; margin: 12mm; }
-        body { font-family: "Times New Roman", Times, serif; font-size: 10pt; color: #000; margin: 0; padding: 12px; }
-        .no-print { text-align: right; margin-bottom: 10px; }
-        .btn-print { background: #1e3a8a; color: #fff; border: none; padding: 6px 14px; border-radius: 4px; cursor: pointer; font-size: 12px; }
-        @media print { .no-print { display: none; } body { padding: 0; } }
-        .header-box { display: flex; align-items: center; margin-bottom: 8px; border-bottom: 2px solid #000; padding-bottom: 6px; }
-        .header-box .logo { width: 68px; text-align: center; }
-        .header-box .logo img { width: 58px; height: auto; }
-        .header-box .titles { flex: 1; text-align: center; }
-        .header-box h3 { margin: 0; font-size: 12pt; letter-spacing: 0.4px; }
-        .header-box p { margin: 2px 0 0; font-size: 9.5pt; }
-        table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
-        th, td { border: 1px solid #000; padding: 3px 5px; font-size: 9pt; vertical-align: top; }
-        th { background: #f3f4f6; font-weight: bold; text-align: center; }
-        .no-border td { border: none; padding: 2px 4px; }
-        .sec-title { font-weight: bold; background: #e5e7eb; padding: 4px 6px; border: 1px solid #000; font-size: 9.5pt; margin-top: 8px; }
-        .ttd-grid { width: 100%; margin-top: 16px; border: none; }
-        .ttd-grid td { border: none; width: 50%; text-align: center; vertical-align: top; }
+        @page { size: A4 portrait; margin: 8mm 10mm; }
+        * { box-sizing: border-box; }
+        body { font-family: "Times New Roman", Times, serif; font-size: 8.2pt; color: #000; background: #525659; margin: 0; padding: 15px 0; }
+        .no-print { width: 210mm; margin: 0 auto 10px auto; display: flex; justify-content: flex-end; }
+        .btn-print { background: #1d4ed8; color: #fff; border: none; padding: 7px 14px; font-size: 11px; font-weight: 600; border-radius: 4px; cursor: pointer; }
+        .page-container { width: 210mm; min-height: 297mm; margin: 0 auto; background: #fff; padding: 8mm 10mm; box-shadow: 0 0 10px rgba(0,0,0,0.3); }
+        @media print { body { background: transparent; padding: 0; } .no-print { display: none !important; } .page-container { box-shadow: none; width: 100%; min-height: auto; padding: 0; margin: 0; } }
+        .header-kop { display: flex; align-items: center; border-bottom: 2px solid #000; padding-bottom: 5px; margin-bottom: 6px; }
+        .header-kop .logo { width: 68px; text-align: center; }
+        .header-kop .logo img { width: 58px; height: auto; }
+        .header-kop .titles { flex: 1; text-align: center; }
+        .header-kop .doc-no { font-size: 7.5pt; text-align: right; font-weight: bold; margin-bottom: 2px; }
+        .header-kop .title-1 { font-size: 10pt; font-weight: bold; }
+        .header-kop .title-2 { font-size: 10.5pt; font-weight: bold; margin-top: 2px; }
+        .header-kop .subtitle { font-size: 8.5pt; font-weight: bold; margin-top: 2px; }
+        .table-info { width: 100%; border-collapse: collapse; font-size: 8pt; margin-bottom: 4px; }
+        .table-info td { padding: 1.5px 3px; vertical-align: top; }
+        .table-grid { width: 100%; border-collapse: collapse; font-size: 7.4pt; margin: 4px 0; }
+        .table-grid th, .table-grid td { border: 1px solid #000; padding: 2px 3px; vertical-align: middle; }
+        .table-grid th { background: #f2f2f2; text-align: center; font-weight: bold; }
+        .tc { text-align: center; } .tr { text-align: right; } .tb { font-weight: bold; }
+        .cb { display: inline-block; width: 12px; height: 11px; border: 1px solid #000; text-align: center; line-height: 10px; font-size: 7.5pt; font-weight: bold; margin: 0 3px; vertical-align: middle; }
+        .ttd-table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 8.2pt; }
+        .ttd-table td { width: 50%; text-align: center; vertical-align: top; padding: 4px; }
     </style>
 </head>
 <body>
-    <div class="no-print">
-        <button class="btn-print" onclick="window.print()">Cetak / Simpan PDF</button>
-    </div>
-
-    <div class="header-box">
-        <div class="logo"><img src="<?php echo base_url('assets/img/bpom_logo_excel.png'); ?>" alt="BADAN POM"></div>
-        <div class="titles">
-            <h3>LAMPIRAN CATATAN PENGUJIAN — KROMATOGRAFI CAIR KINERJA TINGGI</h3>
-            <p>Laboratorium Kimia Balai Besar POM di Bandar Lampung (<?php echo html_escape($kode); ?>)</p>
+    <div class="no-print"><button type="button" class="btn-print" onclick="window.print()">Cetak / Simpan PDF</button></div>
+    <div class="page-container">
+        <div class="header-kop">
+            <div class="logo"><img src="<?php echo base_url('assets/img/bpom_logo_excel.png'); ?>" alt="BADAN POM"></div>
+            <div class="titles">
+                <div class="doc-no"><?php echo html_escape($sop_no); ?></div>
+                <div class="title-1">LAMPIRAN CATATAN PENGUJIAN</div>
+                <div class="title-2">KROMATOGRAFI CAIR KINERJA TINGGI</div>
+                <div class="subtitle">Laboratorium Kimia Balai Besar POM di Bandar Lampung</div>
+            </div>
+            <div style="width:68px;"></div>
         </div>
-        <div style="width:68px;"></div>
+
+        <table class="table-info">
+            <tr>
+                <td style="width:18%;">Nama Sampel</td><td style="width:2%;">:</td><td style="width:32%;" class="tb"><?php echo html_escape($nama_sampel); ?></td>
+                <td style="width:16%;">No. Kode Sampel</td><td style="width:2%;">:</td><td style="width:30%;" class="tb"><?php echo html_escape($no_kode); ?></td>
+            </tr>
+            <tr>
+                <td>No. Bets</td><td>:</td><td><?php echo html_escape($no_bets); ?></td>
+                <td>Tanggal Uji</td><td>:</td><td><?php echo html_escape($tgl_uji); ?></td>
+            </tr>
+            <tr>
+                <td>Zat yang diuji</td><td>:</td><td colspan="4" class="tb"><?php echo html_escape($zat_uji_nama); ?></td>
+            </tr>
+        </table>
+
+        <table class="table-info" style="border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 3px 0;">
+            <tr>
+                <td style="width:22%;">Merk Alat</td><td style="width:2%;">:</td><td style="width:30%;"><?php echo html_escape($val('merk_alat', '-')); ?></td>
+                <td style="width:14%;">Detektor</td><td style="width:2%;">:</td><td style="width:30%;"><?php echo html_escape($val('detektor', 'PDA')); ?></td>
+            </tr>
+            <tr>
+                <td>Tipe / seri</td><td>:</td><td colspan="4"><?php echo html_escape($val('tipe_seri', '-')); ?></td>
+            </tr>
+            <tr>
+                <td>Kondisi Analisis</td><td>:</td>
+                <td colspan="4">
+                    <?php echo $cb($is_sesuai); ?> Sesuai prosedur &nbsp;&nbsp;/&nbsp;&nbsp; <?php echo $cb($is_adj); ?> Adjustment
+                </td>
+            </tr>
+            <tr>
+                <td>Kondisi adjustment</td><td>:</td><td colspan="4"><?php echo html_escape($val('kondisi_adjustment', '-')); ?></td>
+            </tr>
+            <tr>
+                <td>Pelarut</td><td>:</td><td><?php echo html_escape($val('pelarut', '-')); ?></td>
+                <td>Suhu</td><td>:</td><td><?php echo $cb($is_kamar); ?> Kamar &nbsp;/&nbsp; <?php echo html_escape($val('suhu_opt', '-')); ?></td>
+            </tr>
+            <tr>
+                <td>Kolom</td><td>:</td><td colspan="4"><?php echo html_escape($val('kolom_dimensi', '-')); ?></td>
+            </tr>
+            <tr>
+                <td>Fase Gerak</td><td>:</td>
+                <td colspan="4">
+                    <?php echo $cb($is_isokrat); ?> Isokratik &nbsp;&nbsp;/&nbsp;&nbsp; <?php echo $cb($is_grad); ?> Gradient : <?php echo html_escape($val('fase_gerak_komposisi', '-')); ?>
+                </td>
+            </tr>
+            <tr>
+                <td>Laju Aliran</td><td>:</td><td colspan="4"><?php echo html_escape($val('laju_alir_umum', '-')); ?> mL/menit</td>
+            </tr>
+            <tr>
+                <td>&lambda; uji</td><td>:</td><td colspan="4"><?php echo html_escape($val('panjang_gelombang', '-')); ?></td>
+            </tr>
+            <tr>
+                <td>Baku pembanding</td><td>:</td>
+                <td colspan="4">
+                    No. Kontrol : <?php echo html_escape($val('no_kontrol_baku', '-')); ?> &nbsp;|&nbsp;
+                    Kadar : <?php echo html_escape($val('kadar_baku', '-')); ?> % &nbsp;|&nbsp;
+                    Susut Pengeringan/Kadar Air : <?php echo html_escape($val('susut_pengeringan', '-')); ?>
+                </td>
+            </tr>
+            <tr>
+                <td>Baku Internal</td><td>:</td><td colspan="4"><?php echo html_escape($val('baku_internal', '-')); ?></td>
+            </tr>
+            <tr>
+                <td>Kromatogram UKS</td><td>:</td><td colspan="4"><?php echo html_escape($val('kromatogram_uks', 'terlampir')); ?></td>
+            </tr>
+            <tr>
+                <td>Kromatogram Baku, Sampel &amp; Spiked</td><td>:</td><td colspan="4"><?php echo html_escape($val('kromatogram_baku_sampel', 'terlampir')); ?></td>
+            </tr>
+            <tr>
+                <td>Regresi Kurva Baku &amp; Perhitungan</td><td>:</td><td colspan="4"><?php echo html_escape($val('regresi_perhitungan', 'terlampir')); ?></td>
+            </tr>
+        </table>
+
+        <table class="table-grid">
+            <thead>
+                <tr>
+                    <th rowspan="3" style="width:18%;">Nama Zat</th>
+                    <th colspan="3">Bobot (mg / g)</th>
+                    <th rowspan="3" style="width:10%;">Faktor Pengenceran</th>
+                    <th rowspan="3" style="width:11%;">Konsentrasi (&mu;g/mL)</th>
+                    <th rowspan="3" style="width:8%;">Vol. Penyuntikan (&mu;L)</th>
+                    <th rowspan="3" style="width:7%;">RT</th>
+                    <th rowspan="3" style="width:9%;">Area</th>
+                    <th rowspan="3" style="width:7%;">&lambda; (nm)</th>
+                </tr>
+                <tr>
+                    <th style="width:7%;">Wadah</th>
+                    <th style="width:7%;">Wadah</th>
+                    <th style="width:7%;">Bobot</th>
+                </tr>
+                <tr>
+                    <th>+ zat</th>
+                    <th>+ sisa</th>
+                    <th>bersih</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td colspan="10" class="tb" style="background:#f9fafb;">Baku Pembanding :</td></tr>
+                <?php if (!empty($rows_baku)): ?>
+                    <?php foreach ($rows_baku as $r): ?>
+                        <tr>
+                            <td><?php echo html_escape($r['nama_zat'] ?? '-'); ?></td>
+                            <td class="tr"><?php echo html_escape($r['wadah_zat'] ?? '-'); ?></td>
+                            <td class="tr"><?php echo html_escape($r['wadah_sisa'] ?? '-'); ?></td>
+                            <td class="tr"><?php echo html_escape($r['bobot_bersih'] ?? ($r['bobot'] ?? '-')); ?></td>
+                            <td class="tc"><?php echo html_escape($r['fp'] ?? '-'); ?></td>
+                            <td class="tr"><?php echo html_escape($r['konsentrasi'] ?? '-'); ?></td>
+                            <td class="tc"><?php echo html_escape($r['vol_suntik'] ?? '20'); ?></td>
+                            <td class="tr"><?php echo html_escape($r['rt'] ?? '-'); ?></td>
+                            <td class="tr"><?php echo html_escape($r['area'] ?? '-'); ?></td>
+                            <td class="tc"><?php echo html_escape($r['lambda'] ?? '-'); ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                <?php else: ?>
+                    <tr><td class="tc">-</td><td class="tc">-</td><td class="tc">-</td><td class="tc">-</td><td class="tc">-</td><td class="tc">-</td><td class="tc">-</td><td class="tc">-</td><td class="tc">-</td><td class="tc">-</td></tr>
+                <?php endif; ?>
+
+                <tr><td colspan="10" class="tb" style="background:#f9fafb;">Zat Uji :</td></tr>
+                <?php if (!empty($rows_uji)): ?>
+                    <?php foreach ($rows_uji as $idx => $r): ?>
+                        <tr>
+                            <td><?php echo html_escape($r['nama_zat'] ?? ('Replikasi ' . ($idx + 1))); ?></td>
+                            <td class="tr"><?php echo html_escape($r['wadah_zat'] ?? '-'); ?></td>
+                            <td class="tr"><?php echo html_escape($r['wadah_sisa'] ?? '-'); ?></td>
+                            <td class="tr"><?php echo html_escape($r['bobot_bersih'] ?? ($r['bobot'] ?? '-')); ?></td>
+                            <td class="tc"><?php echo html_escape($r['fp'] ?? '-'); ?></td>
+                            <td class="tr"><?php echo html_escape($r['konsentrasi'] ?? ($r['kadar_terhitung'] ?? '-')); ?></td>
+                            <td class="tc"><?php echo html_escape($r['vol_suntik'] ?? '20'); ?></td>
+                            <td class="tr"><?php echo html_escape($r['rt'] ?? '-'); ?></td>
+                            <td class="tr"><?php echo html_escape($r['area'] ?? '-'); ?></td>
+                            <td class="tc"><?php echo html_escape($r['lambda'] ?? '-'); ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                <?php else: ?>
+                    <tr><td>1</td><td class="tc">-</td><td class="tc">-</td><td class="tc">-</td><td class="tc">-</td><td class="tc">-</td><td class="tc">-</td><td class="tc">-</td><td class="tc">-</td><td class="tc">-</td></tr>
+                    <tr><td>2</td><td class="tc">-</td><td class="tc">-</td><td class="tc">-</td><td class="tc">-</td><td class="tc">-</td><td class="tc">-</td><td class="tc">-</td><td class="tc">-</td><td class="tc">-</td></tr>
+                <?php endif; ?>
+
+                <tr><td colspan="10" class="tb" style="background:#f9fafb;">Spiked Sample :</td></tr>
+                <?php if (!empty($rows_spk)): ?>
+                    <?php foreach ($rows_spk as $r): ?>
+                        <tr>
+                            <td><?php echo html_escape($r['nama_zat'] ?? '-'); ?></td>
+                            <td class="tr"><?php echo html_escape($r['wadah_zat'] ?? '-'); ?></td>
+                            <td class="tr"><?php echo html_escape($r['wadah_sisa'] ?? '-'); ?></td>
+                            <td class="tr"><?php echo html_escape($r['bobot_bersih'] ?? ($r['bobot'] ?? '-')); ?></td>
+                            <td class="tc"><?php echo html_escape($r['fp'] ?? '-'); ?></td>
+                            <td class="tr"><?php echo html_escape($r['konsentrasi'] ?? '-'); ?></td>
+                            <td class="tc"><?php echo html_escape($r['vol_suntik'] ?? '20'); ?></td>
+                            <td class="tr"><?php echo html_escape($r['rt'] ?? '-'); ?></td>
+                            <td class="tr"><?php echo html_escape($r['area'] ?? '-'); ?></td>
+                            <td class="tc"><?php echo html_escape($r['lambda'] ?? '-'); ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                <?php else: ?>
+                    <tr><td class="tc">-</td><td class="tc">-</td><td class="tc">-</td><td class="tc">-</td><td class="tc">-</td><td class="tc">-</td><td class="tc">-</td><td class="tc">-</td><td class="tc">-</td><td class="tc">-</td></tr>
+                <?php endif; ?>
+            </tbody>
+        </table>
+
+        <table class="table-grid">
+            <tr>
+                <td style="width:26%;" class="tb">Hasil Uji / Kadar</td>
+                <td><?php echo html_escape($val('hasil_uji', $val('kadar_rata_rata', '-'))); ?></td>
+            </tr>
+            <tr>
+                <td class="tb">Pustaka Metode / Persyaratan</td>
+                <td><?php echo html_escape($val('pustaka_metode', '-')); ?></td>
+            </tr>
+            <tr>
+                <td class="tb">Syarat</td>
+                <td><?php echo html_escape($val('syarat_kriteria', '-')); ?></td>
+            </tr>
+            <tr>
+                <td class="tb">Kesimpulan</td>
+                <td class="tb"><?php echo html_escape($hasil['kesimpulan'] ?? 'Belum Disimpulkan'); ?></td>
+            </tr>
+        </table>
+
+        <table class="ttd-table">
+            <tr>
+                <td>
+                    Mengetahui,<br>Penyelia / Pengawas Mutu
+                    <br><br><br><br>
+                    <u><?php echo html_escape($nama_penyelia); ?></u>
+                </td>
+                <td>
+                    Bandar Lampung, <?php echo html_escape($tgl_uji); ?><br>Analis Penguji
+                    <br><br><br><br>
+                    <u><?php echo html_escape($nama_analis); ?></u>
+                </td>
+            </tr>
+        </table>
     </div>
-
-    <table class="no-border">
-        <tr>
-            <td style="width:18%;"><b>Nama Sampel</b></td>
-            <td style="width:35%;">: <?php echo html_escape($sampel['nama_sampel'] ?? '-'); ?></td>
-            <td style="width:18%;"><b>No. Kode Sampel</b></td>
-            <td style="width:29%;">: <?php echo html_escape($sampel['kode_sampel_manual'] ?? '-'); ?></td>
-        </tr>
-        <tr>
-            <td><b>No. Bets</b></td>
-            <td>: <?php echo html_escape($sampel['no_bets'] ?? '-'); ?></td>
-            <td><b>Tanggal Uji</b></td>
-            <td>: <?php echo !empty($sesi['tanggal_mulai']) ? date('d M Y', strtotime($sesi['tanggal_mulai'])) : date('d M Y'); ?></td>
-        </tr>
-        <tr>
-            <td><b>Parameter Uji</b></td>
-            <td>: <?php echo html_escape($hasil['parameter_uji'] ?? ($isPewarna ? 'Pewarna Simultan Kosmetik' : 'Tabir Surya Simultan Kosmetik')); ?></td>
-            <td><b>SOP / Form</b></td>
-            <td>: <?php echo html_escape($hasil['sop_number'] ?? 'POM-06.02/CFM.01/SOP.01/F.01A.12'); ?></td>
-        </tr>
-    </table>
-
-    <div class="sec-title">A. Kondisi Instrumen &amp; Parameter Analisis</div>
-    <table>
-        <tr>
-            <td style="width:22%;"><b>Merk / Tipe Alat</b></td>
-            <td style="width:28%;"><?php echo html_escape(($dh['merk_alat'] ?? '-') . ' / ' . ($dh['tipe_seri'] ?? '-')); ?></td>
-            <td style="width:20%;"><b>Detektor</b></td>
-            <td style="width:30%;"><?php echo html_escape($dh['detektor'] ?? 'PDA'); ?></td>
-        </tr>
-        <tr>
-            <td><b>Pelarut</b></td>
-            <td><?php echo html_escape($dh['pelarut'] ?? '-'); ?></td>
-            <td><b>Suhu / Kolom</b></td>
-            <td><?php echo html_escape(($dh['suhu_opt'] ?? '-') . ' | ' . ($dh['kolom_dimensi'] ?? '-')); ?></td>
-        </tr>
-        <tr>
-            <td><b>Fase Gerak (<?php echo html_escape($dh['tipe_elusi'] ?? '-'); ?>)</b></td>
-            <td><?php echo html_escape($dh['fase_gerak_komposisi'] ?? '-'); ?></td>
-            <td><b>Laju Aliran / λ Uji</b></td>
-            <td><?php echo html_escape(($dh['laju_alir_umum'] ?? '1') . ' mL/menit | ' . ($dh['panjang_gelombang'] ?? '-')); ?></td>
-        </tr>
-    </table>
-
-    <?php if ($isPewarna): ?>
-        <div class="sec-title">B. Baku Pembanding 8 Zat Pewarna Simultan</div>
-        <table>
-            <thead>
-                <tr>
-                    <th>Nama Zat</th><th>No. Kontrol</th><th>Kadar</th><th>W+Z (mg)</th><th>W+S (mg)</th><th>Bobot (mg)</th><th>FP</th><th>Kons. (µg/mL)</th><th>RT</th><th>Area</th><th>λ (nm)</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php foreach (($dh['tabel_baku_pewarna'] ?? array()) as $r): ?>
-                <tr>
-                    <td><?php echo html_escape($r['nama_zat'] ?? ''); ?></td>
-                    <td><?php echo html_escape($r['no_kontrol'] ?? ''); ?></td>
-                    <td><?php echo html_escape($r['kadar_baku'] ?? ''); ?></td>
-                    <td><?php echo html_escape($r['wadah_zat'] ?? ''); ?></td>
-                    <td><?php echo html_escape($r['wadah_sisa'] ?? ''); ?></td>
-                    <td><?php echo html_escape($r['bobot_bersih'] ?? ''); ?></td>
-                    <td><?php echo html_escape($r['faktor_pengenceran'] ?? ''); ?></td>
-                    <td><?php echo html_escape($r['konsentrasi'] ?? ''); ?></td>
-                    <td><?php echo html_escape($r['rt'] ?? ''); ?></td>
-                    <td><?php echo html_escape($r['respon_puncak'] ?? ''); ?></td>
-                    <td><?php echo html_escape($r['lambda_nm'] ?? ''); ?></td>
-                </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table>
-    <?php else: ?>
-        <div class="sec-title">B. Baku Pembanding &amp; Kurva Kalibrasi</div>
-        <table>
-            <thead>
-                <tr>
-                    <th>Nama Zat</th><th>No. Kontrol</th><th>Kb (%)</th><th>SP (%)</th><th>Bobot (mg)</th><th>FP</th><th>Kons. (µg/mL)</th><th>RT</th><th>Area</th><th>λ (nm)</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php foreach (($dh['tabel_baku_tabir_surya'] ?? array()) as $r): ?>
-                <tr>
-                    <td><?php echo html_escape($r['nama_zat'] ?? ''); ?></td>
-                    <td><?php echo html_escape($r['no_kontrol'] ?? ''); ?></td>
-                    <td><?php echo html_escape($r['kadar_baku'] ?? ''); ?></td>
-                    <td><?php echo html_escape($r['susut_pengeringan'] ?? ''); ?></td>
-                    <td><?php echo html_escape($r['bobot_bersih'] ?? ''); ?></td>
-                    <td><?php echo html_escape($r['faktor_pengenceran'] ?? ''); ?></td>
-                    <td><?php echo html_escape($r['konsentrasi'] ?? ''); ?></td>
-                    <td><?php echo html_escape($r['rt'] ?? ''); ?></td>
-                    <td><?php echo html_escape($r['respon_puncak'] ?? ''); ?></td>
-                    <td><?php echo html_escape($r['lambda_nm'] ?? ''); ?></td>
-                </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table>
-        <p style="font-size:9pt; margin:4px 0;"><b>Regresi Linear:</b> Slope (b) = <?php echo html_escape($dh['regresi_slope'] ?? '-'); ?> | Intercept (a) = <?php echo html_escape($dh['regresi_intercept'] ?? '-'); ?> | r = <?php echo html_escape($dh['regresi_r'] ?? '-'); ?></p>
-    <?php endif; ?>
-
-    <div class="sec-title">C. Zat Uji &amp; Hasil Akhir</div>
-    <table>
-        <thead>
-            <tr>
-                <th>Bagian</th><th>W+Z (g)</th><th>W+S (g)</th><th>Bobot (g)</th><th>FP</th><th>RT</th><th>Area</th><th>λ (nm)</th>
-                <?php if (!$isPewarna): ?><th>Kadar (%)</th><?php else: ?><th>Zat Terdeteksi</th><?php endif; ?>
-            </tr>
-        </thead>
-        <tbody>
-            <?php foreach (($dh['tabel_zat_uji'] ?? array()) as $r): ?>
-            <tr>
-                <td><?php echo html_escape($r['replikasi'] ?? ''); ?></td>
-                <td><?php echo html_escape($r['wadah_zat'] ?? ''); ?></td>
-                <td><?php echo html_escape($r['wadah_sisa'] ?? ''); ?></td>
-                <td><?php echo html_escape($r['bobot_bersih'] ?? ''); ?></td>
-                <td><?php echo html_escape($r['faktor_pengenceran'] ?? ''); ?></td>
-                <td><?php echo html_escape($r['rt'] ?? ''); ?></td>
-                <td><?php echo html_escape($r['respon_puncak'] ?? ''); ?></td>
-                <td><?php echo html_escape($r['lambda_nm'] ?? ''); ?></td>
-                <td><?php echo html_escape($isPewarna ? ($r['zat_terdeteksi'] ?? '-') : ($r['kadar_persen'] ?? '-')); ?></td>
-            </tr>
-            <?php endforeach; ?>
-        </tbody>
-    </table>
-
-    <table>
-        <?php if (!$isPewarna): ?>
-        <tr>
-            <td style="width:25%;"><b>Rata-rata Kadar (%)</b></td>
-            <td style="width:25%;"><?php echo html_escape($dh['rata_kadar_sampel'] ?? '-'); ?></td>
-            <td style="width:25%;"><b>RPD / 1/2 CV Horwitz</b></td>
-            <td style="width:25%;"><?php echo html_escape(($dh['nilai_rpd'] ?? '-') . '% / ' . ($dh['syarat_horwitz'] ?? '-') . '%'); ?></td>
-        </tr>
-        <?php else: ?>
-        <tr>
-            <td style="width:25%;"><b>Hasil Identifikasi</b></td>
-            <td colspan="3"><?php echo html_escape($dh['hasil_identifikasi'] ?? '-'); ?></td>
-        </tr>
-        <?php endif; ?>
-        <tr>
-            <td><b>Pustaka Metode</b></td>
-            <td><?php echo html_escape($dh['pustaka_metode'] ?? '-'); ?></td>
-            <td><b>Pustaka Persyaratan</b></td>
-            <td><?php echo html_escape($dh['pustaka_persyaratan'] ?? '-'); ?></td>
-        </tr>
-        <tr>
-            <td><b>Syarat</b></td>
-            <td colspan="3"><?php echo html_escape($dh['syarat_teks'] ?? '-'); ?></td>
-        </tr>
-        <tr>
-            <td><b>Kesimpulan</b></td>
-            <td colspan="3"><b><?php echo html_escape($dh['kesimpulan_akhir'] ?? ($hasil['kesimpulan'] ?? 'Memenuhi Syarat')); ?></b></td>
-        </tr>
-    </table>
-
-    <table class="ttd-grid">
-        <tr>
-            <td>
-                Penguji,<br><br><br>
-                <u><?php echo html_escape($penguji['nama_lengkap'] ?? '-'); ?></u>
-            </td>
-            <td>
-                Diperiksa Penyelia / Verifikator,<br><br><br>
-                <u><?php echo html_escape($verifier['nama_lengkap'] ?? '-'); ?></u>
-            </td>
-        </tr>
-    </table>
 </body>
 </html>

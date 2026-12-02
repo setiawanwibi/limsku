@@ -66,9 +66,9 @@ $nip_penyelia  = $sesi['nip_penyelia'] ?? '';
         <div class="header-kop">
             <div class="logo"><img src="<?php echo base_url('assets/img/bpom_logo_excel.png'); ?>" alt="BADAN POM"></div>
             <div class="titles">
-                <div class="doc-no">POM-06.02/CFM.01/SOP.01/F.01A.13 | Form 7.8/F29</div>
-                <div class="title-1">LAMPIRAN CATATAN PENGUJIAN</div>
-                <div class="title-2">KROMATOGRAFI GAS — METANOL, ETANOL &amp; ISOPROPANOL (KOSMETIK)</div>
+                <div class="doc-no">Form 7.8/F29 | rev (00). 07.05.18</div>
+                <div class="title-1">BALAI BESAR PENGAWAS OBAT DAN MAKANAN DI BANDAR LAMPUNG</div>
+                <div class="title-2">LAMPIRAN CATATAN PENGUJIAN : PERHITUNGAN (GC)</div>
             </div>
             <div style="width:68px;"></div>
         </div>

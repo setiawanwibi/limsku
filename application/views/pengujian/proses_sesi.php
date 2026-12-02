@@ -2112,6 +2112,40 @@
     }
 </style>
 
+<div class="modal fade" id="modalKonfirmasiSubmit" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm" style="max-width: 400px;">
+        <div class="modal-content border-0 shadow-lg rounded-4 p-4 text-center">
+            <div class="mx-auto mb-3 d-flex align-items-center justify-content-center rounded-circle bg-primary bg-opacity-10 text-primary" style="width: 56px; height: 56px;">
+                <i class="bi bi-send-check-fill fs-3"></i>
+            </div>
+            <h5 class="fw-bold text-dark mb-2">Konfirmasi Pengiriman</h5>
+            <p id="modalKonfirmasiSubmitMsg" class="text-muted small mb-4" style="white-space: pre-line;"></p>
+            <div class="d-flex justify-content-center gap-2">
+                <button type="button" class="btn btn-light border rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">Batal</button>
+                <button type="button" id="btnKonfirmasiSubmitOk" class="btn btn-primary rounded-pill px-4 fw-semibold">
+                    <i class="bi bi-check-lg me-1"></i>Ya, Simpan &amp; Kirim
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalValidasiWajib" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm" style="max-width: 420px;">
+        <div class="modal-content border-0 shadow-lg rounded-4 p-4 text-center">
+            <div class="mx-auto mb-3 d-flex align-items-center justify-content-center rounded-circle bg-warning bg-opacity-10 text-warning" style="width: 56px; height: 56px;">
+                <i class="bi bi-exclamation-triangle-fill fs-3"></i>
+            </div>
+            <h5 class="fw-bold text-dark mb-2">Belum Bisa Dikirim ke Penyelia</h5>
+            <p class="text-muted small mb-2">Field wajib berikut belum diisi:</p>
+            <ul id="modalValidasiWajibList" class="text-start small text-dark bg-light rounded-3 p-3 ps-4 mb-4"></ul>
+            <div class="d-flex justify-content-center">
+                <button type="button" class="btn btn-primary rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">OK, Lengkapi</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         // Fungsi untuk memperbarui panel info Alat Laboratorium
@@ -7589,6 +7623,41 @@
             }
         });
 
+        if (window.__confirmedSubmitSesi) {
+            window.__confirmedSubmitSesi = false;
+            return true;
+        }
+
+        var modalEl = document.getElementById('modalKonfirmasiSubmit');
+        var msgEl = document.getElementById('modalKonfirmasiSubmitMsg');
+        var btnOk = document.getElementById('btnKonfirmasiSubmitOk');
+        if (modalEl && msgEl && btnOk && window.bootstrap && bootstrap.Modal) {
+            if (tmsList.length > 0) {
+                msgEl.textContent = 'PERHATIAN - VALIDASI KESIMPULAN SAMPEL:\n\n' +
+                          'Terdapat parameter uji yang dinyatakan TIDAK MEMENUHI SYARAT (TMS):\n' +
+                          '• ' + tmsList.join('\n• ') + '\n\n' +
+                          'Sesuai ketentuan, status sampel pada Catatan Pengujian (CP) akan dinyatakan:\n' +
+                          '"Tidak Memenuhi Syarat (TMS) pada hasil pengujian ' + tmsList.join(', ') + '"\n\n' +
+                          'Apakah Anda yakin ingin menyimpan dan meneruskannya ke Verifikasi Penyelia?';
+            } else {
+                msgEl.textContent = 'Apakah Anda yakin ingin menyimpan seluruh hasil pengujian sesi ini dan meneruskannya ke Verifikasi Penyelia?';
+            }
+            btnOk.onclick = function() {
+                bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+                window.__confirmedSubmitSesi = true;
+                var form = document.getElementById('formProsesSesi');
+                if (form) {
+                    if (typeof form.requestSubmit === 'function') {
+                        form.requestSubmit();
+                    } else {
+                        form.submit();
+                    }
+                }
+            };
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            return false;
+        }
+
         if (tmsList.length > 0) {
             var msg = 'PERHATIAN - VALIDASI KESIMPULAN SAMPEL:\n\n' +
                       'Terdapat parameter uji yang dinyatakan TIDAK MEMENUHI SYARAT (TMS):\n' +
@@ -7606,6 +7675,40 @@
         return confirm('Apakah Anda ingin mengganti pilihan Zat Aktif atau parameter pengujian untuk sesi ini?\n\nSemua data yang telah Anda isi pada parameter yang tetap dipilih akan tersimpan aman dan tidak akan hilang.');
     }
 </script>
+
+<div class="modal fade" id="modalKonfirmasiSubmit" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm" style="max-width: 400px;">
+        <div class="modal-content border-0 shadow-lg rounded-4 p-4 text-center">
+            <div class="mx-auto mb-3 d-flex align-items-center justify-content-center rounded-circle bg-primary bg-opacity-10 text-primary" style="width: 56px; height: 56px;">
+                <i class="bi bi-send-check-fill fs-3"></i>
+            </div>
+            <h5 class="fw-bold text-dark mb-2">Konfirmasi Pengiriman</h5>
+            <p id="modalKonfirmasiSubmitMsg" class="text-muted small mb-4" style="white-space: pre-line;"></p>
+            <div class="d-flex justify-content-center gap-2">
+                <button type="button" class="btn btn-light border rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">Batal</button>
+                <button type="button" id="btnKonfirmasiSubmitOk" class="btn btn-primary rounded-pill px-4 fw-semibold">
+                    <i class="bi bi-check-lg me-1"></i>Ya, Simpan &amp; Kirim
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalValidasiWajib" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm" style="max-width: 420px;">
+        <div class="modal-content border-0 shadow-lg rounded-4 p-4 text-center">
+            <div class="mx-auto mb-3 d-flex align-items-center justify-content-center rounded-circle bg-warning bg-opacity-10 text-warning" style="width: 56px; height: 56px;">
+                <i class="bi bi-exclamation-triangle-fill fs-3"></i>
+            </div>
+            <h5 class="fw-bold text-dark mb-2">Belum Bisa Dikirim ke Penyelia</h5>
+            <p class="text-muted small mb-2">Field wajib berikut belum diisi:</p>
+            <ul id="modalValidasiWajibList" class="text-start small text-dark bg-light rounded-3 p-3 ps-4 mb-4"></ul>
+            <div class="d-flex justify-content-center">
+                <button type="button" class="btn btn-primary rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">OK, Lengkapi</button>
+            </div>
+        </div>
+    </div>
+</div>
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
@@ -7645,10 +7748,24 @@ document.addEventListener('DOMContentLoaded', function() {
                     firstEl.focus();
                 }, 200);
             }
-            var msg = 'Field wajib berikut belum diisi:\n- ' + missing.slice(0, 6).join('\n- ') + (missing.length > 6 ? '\n...dan ' + (missing.length - 6) + ' lainnya' : '');
-            if (window.Swal) {
-                Swal.fire({ icon: 'warning', title: 'Belum Bisa Dikirim ke Penyelia', text: msg });
+            var modalEl = document.getElementById('modalValidasiWajib');
+            var listEl = document.getElementById('modalValidasiWajibList');
+            if (modalEl && listEl && window.bootstrap && bootstrap.Modal) {
+                listEl.innerHTML = '';
+                missing.slice(0, 6).forEach(function(item) {
+                    var li = document.createElement('li');
+                    li.textContent = item;
+                    listEl.appendChild(li);
+                });
+                if (missing.length > 6) {
+                    var liMore = document.createElement('li');
+                    liMore.className = 'text-muted fst-italic';
+                    liMore.textContent = '...dan ' + (missing.length - 6) + ' lainnya';
+                    listEl.appendChild(liMore);
+                }
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
             } else {
+                var msg = 'Field wajib berikut belum diisi:\n- ' + missing.slice(0, 6).join('\n- ') + (missing.length > 6 ? '\n...dan ' + (missing.length - 6) + ' lainnya' : '');
                 alert('Belum Bisa Dikirim ke Penyelia\n\n' + msg);
             }
         }
