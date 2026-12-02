@@ -72,7 +72,8 @@ $nip_penyelia  = $sesi['nip_penyelia'] ?? '';
             <div class="titles">
                 <div class="doc-no">POM-06.02/CFM.01/SOP.01/F.01A.14</div>
                 <div class="title-1">LAMPIRAN CATATAN PENGUJIAN</div>
-                <div class="title-2">SPEKTROFOTOMETRI SERAPAN ATOM (AAS) — KOSMETIK</div>
+                <div class="title-2">SPEKTROFOTOMETRI SERAPAN ATOM (AAS)</div>
+                <div style="font-size:8.5pt;font-weight:bold;margin-top:2px;">Laboratorium Kimia Balai Besar POM di Bandar Lampung</div>
             </div>
             <div style="width:68px;"></div>
         </div>
