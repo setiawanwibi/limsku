@@ -433,9 +433,9 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
             <tr>
                 <th rowspan="2" style="width: 22%;">Nama Zat</th>
                 <th colspan="3" style="width: 27%;">
-                    <?php if ($mode_kadar === 'tablet_cemplung'): ?>
+                    <?php if (!$is_identifikasi && $mode_kadar === 'tablet_cemplung'): ?>
                         Bobot Penimbangan Baku / Sediaan Uji (1 Tablet Utuh)
-                    <?php elseif ($mode_kadar === 'sirup'): ?>
+                    <?php elseif (!$is_identifikasi && $mode_kadar === 'sirup'): ?>
                         Bobot Baku / Volume Pipet Uji (Vu)
                     <?php else: ?>
                         Bobot (g)
@@ -477,40 +477,63 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
                 if (!$is_identifikasi && stripos($kat, 'spiked') !== false) continue;
                 $is_uji = (stripos($kat, 'uji') !== false || stripos($kat, 'sampel') !== false);
 
-                $w_zat = (isset($r['wadah_zat']) && $r['wadah_zat'] !== '') ? (string)$r['wadah_zat'] : '-';
-                $w_sisa = (isset($r['wadah_sisa']) && $r['wadah_sisa'] !== '') ? (string)$r['wadah_sisa'] : '-';
-                
-                $b_bersih = '-';
-                if (isset($r['bobot_bersih']) && $r['bobot_bersih'] !== '') {
-                    $b_bersih = (string)$r['bobot_bersih'];
-                } elseif (isset($r['wadah_zat']) && is_numeric($r['wadah_zat']) && isset($r['wadah_sisa']) && is_numeric($r['wadah_sisa'])) {
-                    $b_bersih = (string)((float)$r['wadah_zat'] - (float)$r['wadah_sisa']);
-                }
-
-                $fp = isset($r['faktor_pengenceran']) && is_numeric($r['faktor_pengenceran']) ? (float)$r['faktor_pengenceran'] : ($r['faktor_pengenceran'] ?? '-');
-                $vol = isset($r['vol_injeksi']) ? $r['vol_injeksi'] : '20';
-                $rt = isset($r['waktu_retensi']) ? $r['waktu_retensi'] : '-';
-                $respon = isset($r['respon_puncak']) && $r['respon_puncak'] !== '' ? (string)$r['respon_puncak'] : '-';
-                $lmbd = isset($r['lambda_nm']) ? $r['lambda_nm'] : ($p['panjang_gelombang'] ?? '-');
-            ?>
-            <tr>
-                <td><strong><?php echo html_escape($kat); ?></strong></td>
-                <?php if ($is_uji && $mode_kadar === 'tablet_cemplung'): ?>
-                    <td colspan="3" class="text-center" style="font-size: 7.2pt; background-color: #fbfbfb;">
-                        <strong>1 Tablet Utuh</strong> (Direct Dissolution)
-                    </td>
-                <?php elseif ($is_uji && $mode_kadar === 'sirup'): ?>
-                    <td colspan="2" class="text-center" style="font-size: 7.2pt; background-color: #fbfbfb;">
-                        Volume Pipet (Vu): <strong><?php echo html_escape(!empty($r['bobot_bersih']) ? $r['bobot_bersih'] : (!empty($r['wadah_zat']) ? $r['wadah_zat'] : ($vol_etiket ?: '5.0'))); ?> mL</strong>
-                    </td>
-                    <td class="text-right text-bold"><?php echo html_escape(!empty($r['bobot_bersih']) ? $r['bobot_bersih'] : (!empty($r['wadah_zat']) ? $r['wadah_zat'] : ($vol_etiket ?: '5.0'))); ?></td>
-                <?php else: ?>
-                    <td class="text-right"><?php echo $w_zat; ?></td>
-                    <td class="text-right"><?php echo $w_sisa; ?></td>
-                    <td class="text-right text-bold"><?php echo $b_bersih; ?></td>
-                <?php endif; ?>
-                <td class="text-center"><?php echo html_escape($fp); ?></td>
-                <td class="text-center"><?php echo html_escape($r['konsentrasi'] ?? '-'); ?></td>
+                $raw_wz = trim((string)($r['wadah_zat'] ?? ''));
+                $raw_ws = trim((string)($r['wadah_sisa'] ?? ''));
+                $raw_bb = trim((string)($r['bobot_bersih'] ?? ''));
+                $is_num_like = function($s) {
+                    if ($s === '' || $s === '-') return false;
+                    return is_numeric(str_replace(',', '.', $s));
+                };
+                $is_text_bobot = ($raw_wz !== '' && $raw_wz !== '-' && !$is_num_like($raw_wz))
+                              || ($raw_bb !== '' && $raw_bb !== '-' && !$is_num_like($raw_bb));
+                $is_spike_row = (stripos($kat, 'spike') !== false);
+
+                $w_zat = ($raw_wz !== '') ? $raw_wz : '-';
+                $w_sisa = ($raw_ws !== '') ? $raw_ws : '-';
+
+                $b_bersih = '-';
+                if ($raw_bb !== '') {
+                    $b_bersih = $raw_bb;
+                } elseif ($is_num_like($raw_wz) && $is_num_like($raw_ws)) {
+                    $b_bersih = (string)((float)str_replace(',', '.', $raw_wz) - (float)str_replace(',', '.', $raw_ws));
+                }
+
+                $fp = isset($r['faktor_pengenceran']) && $r['faktor_pengenceran'] !== ''
+                    ? (is_numeric($r['faktor_pengenceran']) ? (float)$r['faktor_pengenceran'] : $r['faktor_pengenceran'])
+                    : '-';
+                $kons = (isset($r['konsentrasi']) && trim((string)$r['konsentrasi']) !== '') ? (string)$r['konsentrasi'] : '-';
+                $vol = isset($r['vol_injeksi']) && $r['vol_injeksi'] !== '' ? $r['vol_injeksi'] : '20';
+                $rt = isset($r['waktu_retensi']) && $r['waktu_retensi'] !== '' ? $r['waktu_retensi'] : '-';
+                $respon = isset($r['respon_puncak']) && $r['respon_puncak'] !== '' ? (string)$r['respon_puncak'] : '-';
+                $lmbd = isset($r['lambda_nm']) && $r['lambda_nm'] !== '' ? $r['lambda_nm'] : ($p['panjang_gelombang'] ?? '-');
+            ?>
+            <tr>
+                <td><strong><?php echo html_escape($kat); ?></strong></td>
+                <?php if (!$is_identifikasi && $is_uji && $mode_kadar === 'tablet_cemplung'): ?>
+                    <td colspan="3" class="text-center" style="font-size: 7.2pt; background-color: #fbfbfb;">
+                        <strong>1 Tablet Utuh</strong> (Direct Dissolution)
+                    </td>
+                <?php elseif (!$is_identifikasi && $is_uji && $mode_kadar === 'sirup'): ?>
+                    <td colspan="2" class="text-center" style="font-size: 7.2pt; background-color: #fbfbfb;">
+                        <?php if (!empty($r['wadah_zat'])): ?>
+                            <strong><?php echo html_escape((string)$r['wadah_zat']); ?></strong>
+                        <?php else: ?>
+                            Volume Pipet (Vu): <strong><?php echo html_escape(!empty($r['bobot_bersih']) ? $r['bobot_bersih'] : ($vol_etiket ?: '5.0')); ?> mL</strong>
+                        <?php endif; ?>
+                    </td>
+                    <td class="text-right text-bold"><?php echo html_escape(!empty($r['bobot_bersih']) ? $r['bobot_bersih'] : (!empty($r['wadah_zat']) ? $r['wadah_zat'] : ($vol_etiket ?: '5.0'))); ?></td>
+                <?php elseif ($is_text_bobot): ?>
+                    <?php $merged_text = ($raw_wz !== '' && $raw_wz !== '-' && !$is_num_like($raw_wz)) ? $raw_wz : $raw_bb; ?>
+                    <td colspan="3" class="text-center"><?php echo html_escape($merged_text); ?></td>
+                <?php elseif ($is_spike_row && $raw_wz === '' && $raw_ws === '' && $raw_bb === ''): ?>
+                    <td colspan="3" class="text-center">-</td>
+                <?php else: ?>
+                    <td class="text-right"><?php echo html_escape($w_zat); ?></td>
+                    <td class="text-right"><?php echo html_escape($w_sisa); ?></td>
+                    <td class="text-right text-bold"><?php echo html_escape($b_bersih); ?></td>
+                <?php endif; ?>
+                <td class="text-center"><?php echo html_escape($fp); ?></td>
+                <td class="text-center"><?php echo html_escape($kons); ?></td>
                 <td class="text-center"><?php echo html_escape($vol); ?></td>
                 <td class="text-center"><?php echo html_escape($rt); ?></td>
                 <td class="text-right text-bold"><?php echo html_escape($respon); ?></td>
@@ -562,7 +585,7 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
     <!-- RUMUS DAN DETAIL PERHITUNGAN -->
     <div class="rumus-box">
         <strong>Rumus Perhitungan:</strong><br>
-        <?php if ($mode_kadar === 'tablet_cemplung'): ?>
+        <?php if (!$is_identifikasi && $mode_kadar === 'tablet_cemplung'): ?>
             <code>Kadar Rata-rata = (Lu / Lb) &times; Bb &times; (Fu / Fb) &times; (1 / Ke) &times; Kb <?php if (!empty($p['faktor_konversi_bm']) && $p['faktor_konversi_bm'] !== '1.0' && $p['faktor_konversi_bm'] !== '1'): ?>&times; (<?php echo html_escape($p['faktor_konversi_bm']); ?>) <?php endif; ?>&times; 100%</code><br>
             <div style="font-size: 7.2pt; color: #166534; font-weight: 600; margin: 3px 0;">
                 Keterangan Rumus Tablet Cemplung: Pada penetapan kadar sediaan tablet cemplung / effervescent / direct dissolution, pengujian menggunakan 1 tablet utuh yang dilarutkan langsung ke dalam labu ukur tanpa penggerusan 20 tablet dan tanpa penimbangan serbuk sisa (bagian zat uji: wadah zat, wadah sisa, dan bobot uji digabung menjadi 1 tablet utuh).
@@ -570,13 +593,14 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
             <span style="font-size: 6.8pt; color: #555;">
                 Lu = Respon Puncak Uji | Lb = Respon Puncak Baku | Bb = Bobot Baku (mg) | Fu = FP Uji | Fb = FP Baku | Ke = Klaim Etiket (<strong><?php echo html_escape($p['klaim_etiket'] ?? '-'); ?> mg/tablet</strong>) | Kb = Kadar Baku Terkoreksi (<strong><?php echo html_escape($p['baku_kadar_terkoreksi'] ?? '-'); ?>%</strong>)<?php if (!empty($p['faktor_konversi_bm']) && $p['faktor_konversi_bm'] !== '1.0' && $p['faktor_konversi_bm'] !== '1'): ?> | Faktor Koreksi BM/BR = <strong><?php echo html_escape($p['faktor_konversi_bm']); ?></strong><?php endif; ?> [Metode: Tablet Cemplung / Direct Dissolution Utuh]
             </span>
-        <?php elseif ($mode_kadar === 'sirup'): ?>
-            <code>Kadar Rata-rata = (Lu / Lb) &times; (Bb / Vu) &times; (Fu / Fb) &times; (<?php echo $vol_etiket; ?> / Ke) &times; Kb <?php if (!empty($p['faktor_konversi_bm']) && $p['faktor_konversi_bm'] !== '1.0' && $p['faktor_konversi_bm'] !== '1'): ?>&times; (<?php echo html_escape($p['faktor_konversi_bm']); ?>) <?php endif; ?>&times; 100%</code><br>
-            <div style="font-size: 7.2pt; color: #1e40af; font-weight: 600; margin: 3px 0;">
-                Keterangan Rumus Sirup: Pada penetapan kadar sediaan sirup / suspensi / cairan oral, pengujian menggunakan pemipetan volume sampel uji (Vu dalam mL) per takaran saji <?php echo $vol_etiket; ?> mL (bagian wadah zat dan wadah sisa digabung menjadi satu bagian volume uji Vu).
-            </div>
-            <span style="font-size: 6.8pt; color: #555;">
-                Lu = Respon Puncak Uji | Lb = Respon Puncak Baku | Bb = Bobot Baku (mg) | Vu = Volume Pipet Sampel Uji (mL) | Fu = FP Uji | Fb = FP Baku | V_etiket = Takaran Saji (<strong><?php echo $vol_etiket; ?> mL</strong>) | Ke = Klaim Etiket (<strong><?php echo html_escape($p['klaim_etiket'] ?? '-'); ?> mg per <?php echo $vol_etiket; ?> mL</strong>) | Kb = Kadar Baku Terkoreksi (<strong><?php echo html_escape($p['baku_kadar_terkoreksi'] ?? '-'); ?>%</strong>)<?php if (!empty($p['faktor_konversi_bm']) && $p['faktor_konversi_bm'] !== '1.0' && $p['faktor_konversi_bm'] !== '1'): ?> | Faktor Koreksi BM/BR = <strong><?php echo html_escape($p['faktor_konversi_bm']); ?></strong><?php endif; ?> [Metode: Sirup / Cairan Oral]
+        <?php elseif (!$is_identifikasi && $mode_kadar === 'sirup'): ?>
+            <?php $bj_val_cetak = (!empty($p['bobot_jenis']) && (float)str_replace(',', '.', (string)$p['bobot_jenis']) > 0) ? (float)str_replace(',', '.', (string)$p['bobot_jenis']) : 1.0; ?>
+            <code>Kadar Rata-rata = (Lu / Lb) &times; (Bb / Bu) &times; (Fu / Fb) &times; ((<?php echo $vol_etiket; ?><?php if ($bj_val_cetak != 1.0): ?> &times; <?php echo html_escape($p['bobot_jenis']); ?><?php endif; ?>) / Ke) &times; Kb <?php if (!empty($p['faktor_konversi_bm']) && $p['faktor_konversi_bm'] !== '1.0' && $p['faktor_konversi_bm'] !== '1'): ?>&times; (<?php echo html_escape($p['faktor_konversi_bm']); ?>) <?php endif; ?>&times; 100%</code><br>
+            <div style="font-size: 7.2pt; color: #1e40af; font-weight: 600; margin: 3px 0;">
+                Keterangan Rumus Sirup / Suspensi: Pada penetapan kadar sediaan sirup / suspensi / cairan oral, pengujian menggunakan pemipetan/penimbangan sampel uji per takaran saji <?php echo $vol_etiket; ?> mL<?php if ($bj_val_cetak != 1.0): ?> dengan Bobot Jenis (BJ = <?php echo html_escape($p['bobot_jenis']); ?> g/mL)<?php endif; ?> (bagian wadah zat dan wadah sisa digabung).
+            </div>
+            <span style="font-size: 6.8pt; color: #555;">
+                Lu = Respon Puncak Uji | Lb = Respon Puncak Baku | Bb = Bobot Baku (mg) | Bu/Vu = Bobot/Volume Sampel Uji | Fu = FP Uji | Fb = FP Baku | V_etiket = Takaran Saji (<strong><?php echo $vol_etiket; ?> mL</strong>)<?php if ($bj_val_cetak != 1.0): ?> | BJ = <strong><?php echo html_escape($p['bobot_jenis']); ?> g/mL</strong><?php endif; ?> | Ke = Klaim Etiket (<strong><?php echo html_escape($p['klaim_etiket'] ?? '-'); ?> mg per <?php echo $vol_etiket; ?> mL</strong>) | Kb = Kadar Baku Terkoreksi (<strong><?php echo html_escape($p['baku_kadar_terkoreksi'] ?? '-'); ?>%</strong>)<?php if (!empty($p['faktor_konversi_bm']) && $p['faktor_konversi_bm'] !== '1.0' && $p['faktor_konversi_bm'] !== '1'): ?> | Faktor Koreksi BM/BR = <strong><?php echo html_escape($p['faktor_konversi_bm']); ?></strong><?php endif; ?> [Metode: Sirup / Suspensi / Cairan Oral]
             </span>
         <?php else: ?>
             <code>Kadar Rata-rata = (Lu / Lb) &times; (Bb / Bu) &times; (Fu / Fb) &times; (Br / Ke) &times; Kb <?php if (!empty($p['faktor_konversi_bm']) && $p['faktor_konversi_bm'] !== '1.0' && $p['faktor_konversi_bm'] !== '1'): ?>&times; (<?php echo html_escape($p['faktor_konversi_bm']); ?>) <?php endif; ?>&times; 100%</code><br>

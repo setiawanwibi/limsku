@@ -510,7 +510,36 @@ class Model_Metode extends CI_Model
         $this->db->where('m.status', 'Aktif');
         $this->db->order_by('m.bentuk_sediaan', 'ASC');
         $this->db->order_by('m.parameter_uji', 'ASC');
-        return $this->db->get()->result_array();
+        $rows = $this->db->get()->result_array();
+
+        // Tambahkan otomatis parameter uji kritis standar Identifikasi EG & DEG (GC-MS, Suplemen III FI VI) untuk bidang Kimia
+        if ($bidang === 'Kimia') {
+            $has_eg = false;
+            $has_deg = false;
+            foreach ($rows as $r) {
+                $pu = strtolower((string)($r['parameter_uji'] ?? ''));
+                if (strpos($pu, 'etilen glikol') !== false && strpos($pu, 'dietilen') === false) $has_eg = true;
+                if (strpos($pu, 'dietilen glikol') !== false) $has_deg = true;
+            }
+            $extra_codes = array();
+            if (!$has_eg) $extra_codes[] = 'MET-OB-EG-01';
+            if (!$has_deg) $extra_codes[] = 'MET-OB-DEG-01';
+            if (!empty($extra_codes)) {
+                $this->db->select('m.*, tc.nama_kelas_terapi, ft.kode_template, ft.nama_template, ft.kategori as kategori_template, ft.skema_form');
+                $this->db->from($this->tabel . ' m');
+                $this->db->join('therapeutic_classes tc', 'tc.id = m.kelas_terapi_id', 'left');
+                $this->db->join('form_templates ft', 'ft.id = m.template_id', 'left');
+                $this->db->where_in('m.kode_metode', $extra_codes);
+                $this->db->where('m.status', 'Aktif');
+                $this->db->order_by('m.id', 'ASC');
+                $extras = $this->db->get()->result_array();
+                foreach ($extras as $ex) {
+                    $rows[] = $ex;
+                }
+            }
+        }
+
+        return $rows;
     }
 
     /**

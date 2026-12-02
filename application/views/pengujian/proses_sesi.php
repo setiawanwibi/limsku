@@ -996,8 +996,8 @@
                                                     // Field kadar yang wajib disembunyikan pada LCP Identifikasi (Poin 1 & 3)
                                                     $kadar_exclusive_flds = array(
                                                         'metode_perhitungan_kadar', 'volume_takaran_etiket', 'bobot_rata_tablet',
-                                                        'bobot_rata_rata_tablet', 'klaim_etiket', 'faktor_konversi_bm',
-                                                        'baku_kadar', 'baku_sp', 'baku_kadar_terkoreksi', 'kadar_baku_persen',
+                                                        'bobot_rata_rata_tablet', 'klaim_etiket', 'faktor_konversi_bm', 'bobot_jenis',
+                                                        'kadar_baku_persen',
                                                         'internal_kadar', 'internal_sp', 'internal_kadar_terkoreksi',
                                                         'kadar_uji_1', 'kadar_uji_2', 'kadar_rata_rata_persen', 'kadar_rata_rata_mg',
                                                         'kadar_replikasi_1', 'kadar_replikasi_2', 'kadar_rata_persen',
@@ -1039,7 +1039,7 @@
                                                     </div>
 
                                                     <?php if (!empty($sec_desc)): ?>
-                                                        <p class="text-muted small mb-3"><?php echo html_escape($sec_desc); ?></p>
+                                                        <p class="text-muted small mb-3 <?php echo ($is_kadar_sec && !$is_identifikasi) ? 'sec-desc-perhitungan-kadar' : ''; ?>"><?php echo html_escape($sec_desc); ?></p>
                                                     <?php endif; ?>
 
                                                     <?php if (isset($sec['type']) && $sec['type'] === 'reference_guide' && !empty($sec['items'])): ?>
@@ -1078,8 +1078,7 @@
                                                                     // Poin 1 & 3: Skip field kadar sediaan, bobot rata-rata, klaim, faktor koreksi BM, kadar baku internal untuk Identifikasi
                                                                     $kadar_exclusive_flds = array(
                                                                         'metode_perhitungan_kadar', 'volume_takaran_etiket', 'bobot_rata_tablet',
-                                                                        'bobot_rata_rata_tablet', 'klaim_etiket', 'faktor_konversi_bm',
-                                                                        'baku_kadar', 'baku_sp', 'baku_kadar_terkoreksi',
+                                                                        'bobot_rata_rata_tablet', 'klaim_etiket', 'faktor_konversi_bm', 'bobot_jenis',
                                                                         'internal_kadar', 'internal_sp', 'internal_kadar_terkoreksi',
                                                                         'kadar_replikasi_1', 'kadar_replikasi_2', 'kadar_rata_persen',
                                                                         'kadar_rata_mg', 'rpd', 'syarat_horwitz'
@@ -1225,6 +1224,29 @@
                                                                                                 ? $raw_val
                                                                                                 : (isset($fld['default_rows']) ? $fld['default_rows'] : array(array()));
 
+                                                                                            // Khusus tabel_gcms: pastikan baris 'Baku Terkoreksi' selalu ada tepat di bawah 'Baku Pembanding'
+                                                                                            if ($fld_id === 'tabel_gcms' && is_array($existing_rows)) {
+                                                                                                $has_baku_terkoreksi = false;
+                                                                                                foreach ($existing_rows as $er) {
+                                                                                                    if (stripos((string)($er['kategori'] ?? ''), 'baku terkoreksi') !== false) {
+                                                                                                        $has_baku_terkoreksi = true;
+                                                                                                        break;
+                                                                                                    }
+                                                                                                }
+                                                                                                if (!$has_baku_terkoreksi && !empty($existing_rows)) {
+                                                                                                    $new_gcms_rows = array();
+                                                                                                    foreach ($existing_rows as $er) {
+                                                                                                        $new_gcms_rows[] = $er;
+                                                                                                        if (stripos((string)($er['kategori'] ?? ''), 'baku pembanding') !== false) {
+                                                                                                            $bt_row = array_fill_keys(array_keys($er), '');
+                                                                                                            $bt_row['kategori'] = 'Baku Terkoreksi';
+                                                                                                            $new_gcms_rows[] = $bt_row;
+                                                                                                        }
+                                                                                                    }
+                                                                                                    $existing_rows = $new_gcms_rows;
+                                                                                                }
+                                                                                            }
+
                                                                                             // Khusus tabel_penimbangan (Bobot Jenis OB-KIM-12): pastikan minimal 3 baris W0, W1, W2 selalu ada
                                                                                             if ($fld_id === 'tabel_penimbangan' && isset($fld['default_rows']) && count($existing_rows) < count($fld['default_rows'])) {
                                                                                                 foreach ($fld['default_rows'] as $def_idx => $def_r) {
@@ -1236,18 +1258,32 @@
                                                                                             }
                                                                                         }
                                                                                     ?>
+                                                                                    <?php
+                                                                                        $gcms_vertical_merge_cols = array('faktor_pengenceran', 'konsentrasi', 'waktu_retensi', 'area_quantifier', 'area_qualifier_1', 'area_qualifier_2', 'area_qualifier_3', 'rasio_ion_1', 'rasio_ion_2', 'rasio_ion_3', 'rasio_area_internal');
+                                                                                    ?>
                                                                                     <?php foreach ($existing_rows as $r_idx => $row_data): ?>
-                                                                                        <tr>
+                                                                                        <?php
+                                                                                            $row_kat_str = (string)($row_data['kategori'] ?? ($row_data['nama_zat'] ?? ''));
+                                                                                            $is_gcms_tbl = ($fld_id === 'tabel_gcms');
+                                                                                            $is_gcms_spike_row = ($is_gcms_tbl && stripos($row_kat_str, 'spiked') !== false);
+                                                                                            $is_gcms_spike_top = ($is_gcms_spike_row && stripos($row_kat_str, 'uji') !== false);
+                                                                                            $is_gcms_spike_bottom = ($is_gcms_spike_row && stripos($row_kat_str, 'baku') !== false);
+                                                                                        ?>
+                                                                                        <tr <?php echo $is_gcms_spike_row ? 'data-gcms-spike="1"' : ''; ?> <?php echo $is_gcms_tbl ? 'data-gcms-row="1"' : ''; ?>>
                                                                                             <?php foreach ($fld['columns'] as $col): ?>
                                                                                                 <?php
                                                                                                     $c_id = $col['id'];
+                                                                                                    if ($is_gcms_spike_bottom && in_array($c_id, $gcms_vertical_merge_cols, true)) {
+                                                                                                        continue;
+                                                                                                    }
                                                                                                     $c_val = isset($row_data[$c_id]) ? $row_data[$c_id] : '';
-                                                                                                    // Kolom bobot_bersih, konsentrasi, kadar, respon, rata_rata dsb tidak boleh dirender sebagai div readonly mati agar analis leluasa
                                                                                                     $is_forced_editable_col = in_array($c_id, array('bobot_bersih', 'bobot_zat', 'konsentrasi', 'respon_puncak', 'wadah_zat', 'wadah_sisa', 'kadar_mg', 'kadar_persen', 'faktor_pengenceran', 'rata_rata'), true);
                                                                                                     $c_readonly = !empty($col['readonly']) && !$is_forced_editable_col;
-                                                                                                    $c_type = isset($col['type']) && $col['type'] === 'date' ? 'date' : 'text';
+                                                                                                    $is_gcms_bobot_col = ($is_gcms_tbl && in_array($c_id, array('wadah_zat', 'wadah_sisa', 'bobot_bersih'), true));
+                                                                                                    $c_type = ($is_identifikasi || $is_gcms_bobot_col) ? 'text' : (isset($col['type']) && $col['type'] === 'date' ? 'date' : 'text');
+                                                                                                    $td_rowspan_attr = ($is_gcms_spike_top && in_array($c_id, $gcms_vertical_merge_cols, true)) ? 'rowspan="2" style="vertical-align: middle;"' : '';
                                                                                                 ?>
-                                                                                                <td>
+                                                                                                <td data-col-id="<?php echo html_escape($c_id); ?>" <?php echo $td_rowspan_attr; ?>>
                                                                                                     <?php if ($c_readonly && !$is_identifikasi): ?>
                                                                                                         <div class="px-2 py-1 bg-light border rounded text-dark fw-semibold small" style="white-space: normal; word-break: break-word; line-height: 1.35; min-width: 130px;">
                                                                                                             <?php echo html_escape((string)$c_val); ?>
@@ -1258,13 +1294,26 @@
                                                                                                             value="<?php echo html_escape((string)$c_val); ?>"
                                                                                                         >
                                                                                                     <?php else: ?>
-                                                                                                        <input
-                                                                                                            type="<?php echo $is_identifikasi ? 'text' : $c_type; ?>"
-                                                                                                            class="form-control form-control-sm"
-                                                                                                            name="forms[<?php echo $f['id']; ?>][hasil][<?php echo $fld_id; ?>][<?php echo $r_idx; ?>][<?php echo $c_id; ?>]"
-                                                                                                            value="<?php echo html_escape((string)$c_val); ?>"
-                                                                                                            placeholder="<?php echo $is_identifikasi ? 'Input teks/angka...' : ''; ?>"
-                                                                                                        >
+                                                                                                        <?php if ($is_gcms_spike_row && $c_id === 'wadah_zat'): ?>
+                                                                                                            <div class="input-group input-group-sm">
+                                                                                                                <input
+                                                                                                                    type="text"
+                                                                                                                    class="form-control form-control-sm"
+                                                                                                                    name="forms[<?php echo $f['id']; ?>][hasil][<?php echo $fld_id; ?>][<?php echo $r_idx; ?>][<?php echo $c_id; ?>]"
+                                                                                                                    value="<?php echo html_escape((string)$c_val); ?>"
+                                                                                                                    placeholder="Isi teks (atau klik 3 Kolom untuk angka)..."
+                                                                                                                >
+                                                                                                                <button type="button" class="btn btn-outline-secondary btn-toggle-gcms-spike-mode" title="Ubah mode Teks (Merge) / 3 Kolom Angka" style="font-size: 0.7rem; padding: 0 6px;">3 Kolom</button>
+                                                                                                            </div>
+                                                                                                        <?php else: ?>
+                                                                                                            <input
+                                                                                                                type="<?php echo $c_type; ?>"
+                                                                                                                class="form-control form-control-sm"
+                                                                                                                name="forms[<?php echo $f['id']; ?>][hasil][<?php echo $fld_id; ?>][<?php echo $r_idx; ?>][<?php echo $c_id; ?>]"
+                                                                                                                value="<?php echo html_escape((string)$c_val); ?>"
+                                                                                                                placeholder="<?php echo ($is_identifikasi || $is_gcms_bobot_col) ? 'Input teks/angka...' : ''; ?>"
+                                                                                                            >
+                                                                                                        <?php endif; ?>
                                                                                                     <?php endif; ?>
                                                                                                 </td>
                                                                                             <?php endforeach; ?>
@@ -2956,6 +3005,7 @@
 
             // Langkah 1: Kumpulkan seluruh nilai Netto Tahap 1 (n = 10)
             var nettosT1 = [];
+            var nettoMapT1 = {};
             for (var i = 0; i < 10; i++) {
                 var brutoEl = pane.querySelector('input[name*="[tabel_tahap1][' + i + '][bruto]"]');
                 var cangkangEl = pane.querySelector('input[name*="[tabel_tahap1][' + i + '][cangkang]"]');
@@ -2968,46 +3018,61 @@
 
                     if (bruto > 0) {
                         netto = bruto - cangkang;
-                        nettoEl.value = netto.toFixed(2);
+                        if (document.activeElement !== nettoEl) {
+                            nettoEl.value = parseFloat(netto.toPrecision(8)).toString();
+                        }
                     } else if (nettoEl.value.trim() !== '') {
                         netto = parseNum(nettoEl.value);
                     }
                     if (netto > 0) {
                         nettosT1.push(netto);
+                        nettoMapT1[i] = netto;
                     }
                 }
             }
 
-            // Langkah 2: Tentukan Bobot Rata-rata Tablet (mg)
+            // Langkah 2: Tentukan Bobot Rata-rata Tablet (mg) - G14
             // Jika analis menginput manual (misal penimbangan 20 tablet awal), gunakan nilai tersebut.
             // Jika kosong/nol, otomatis hitung dari rata-rata netto tablet yang ada.
             var W_bar = bobotRataInput ? parseNum(bobotRataInput.value) : 0;
             if (W_bar <= 0 && nettosT1.length > 0) {
                 var sumNetto = nettosT1.reduce(function(a, b) { return a + b; }, 0);
                 W_bar = sumNetto / nettosT1.length;
-                if (bobotRataInput && nettosT1.length >= 10) {
+                if (bobotRataInput && nettosT1.length >= 10 && document.activeElement !== bobotRataInput) {
                     bobotRataInput.value = W_bar.toFixed(2);
                 }
             }
 
-            // Langkah 3: Perhitungan Baris Tahap 1 (mg/tab dan Kadar %)
-            // Netto (mg) dan mg/tab (kaps) diinput secara manual.
-            // Kadar (%) dihitung otomatis: mg/tab * Kadar dari hasil uji
+            // Langkah 3: Perhitungan Baris Tahap 1 (mg/tab dan Kadar %) sesuai Rumus Resmi Excel F.01A.02:
+            // H20 (mg/tab) = Netto / Bobot_rata_rata * Kadar_dari_hasil_uji
+            // I20 (%)      = mg/tab / Etiket * 100
             var kadarPersenT1 = [];
             for (var i = 0; i < 10; i++) {
                 var kadarMgEl = pane.querySelector('input[name*="[tabel_tahap1][' + i + '][kadar_mg]"]');
                 var kadarPersenEl = pane.querySelector('input[name*="[tabel_tahap1][' + i + '][kadar_persen]"]');
 
-                if (kadarMgEl) {
-                    var finalMg = kadarMgEl.value.trim() !== '' ? parseNum(kadarMgEl.value) : 0;
-                    var kPctManual = kadarPersenEl && kadarPersenEl.value.trim() !== '' ? parseNum(kadarPersenEl.value) : 0;
-                    var finalPct = 0;
+                if (kadarMgEl || kadarPersenEl) {
+                    var nVal = nettoMapT1[i] || 0;
+                    var finalMg = kadarMgEl && kadarMgEl.value.trim() !== '' ? parseNum(kadarMgEl.value) : 0;
 
-                    if (finalMg > 0 && kadarHasilVal > 0) {
-                        finalPct = finalMg * kadarHasilVal;
-                        if (kadarPersenEl) kadarPersenEl.value = finalPct.toFixed(2);
-                    } else if (kPctManual > 0) {
-                        finalPct = kPctManual;
+                    if (nVal > 0 && W_bar > 0 && kadarHasilVal > 0) {
+                        finalMg = (nVal / W_bar) * kadarHasilVal;
+                        if (kadarMgEl && document.activeElement !== kadarMgEl) {
+                            kadarMgEl.value = finalMg.toFixed(2);
+                        }
+                    }
+
+                    var finalPct = kadarPersenEl && kadarPersenEl.value.trim() !== '' ? parseNum(kadarPersenEl.value) : 0;
+                    if (finalMg > 0 && etiketVal > 0) {
+                        finalPct = (finalMg / etiketVal) * 100;
+                        if (kadarPersenEl && document.activeElement !== kadarPersenEl) {
+                            kadarPersenEl.value = finalPct.toFixed(2);
+                        }
+                    } else if (finalMg > 0 && etiketVal <= 0) {
+                        finalPct = 0;
+                        if (kadarPersenEl && document.activeElement !== kadarPersenEl) {
+                            kadarPersenEl.value = '';
+                        }
                     }
 
                     if (finalPct > 0) {
@@ -3036,25 +3101,50 @@
                 if (rsdT1Input) rsdT1Input.value = rsdT1.toFixed(2);
             }
 
-            // Langkah 6: Baris Tahap 2 (No. 11 - 30) jika diaktifkan
-            // Netto (mg) dan mg/tab (kaps) diinput secara manual.
-            // Kadar (%) dihitung otomatis: mg/tab * Kadar dari hasil uji
+            // Langkah 6: Baris Tahap 2 (No. 11 - 30) jika diaktifkan sesuai Rumus Resmi Excel F.01A.02
             var kadarPersenT2 = [];
             if (isTahap2) {
                 for (var j = 0; j < 20; j++) {
+                    var bruto2El = pane.querySelector('input[name*="[tabel_tahap2][' + j + '][bruto]"]');
+                    var cangkang2El = pane.querySelector('input[name*="[tabel_tahap2][' + j + '][cangkang]"]');
+                    var netto2El = pane.querySelector('input[name*="[tabel_tahap2][' + j + '][netto]"]');
                     var kadarMg2El = pane.querySelector('input[name*="[tabel_tahap2][' + j + '][kadar_mg]"]');
                     var kadarPersen2El = pane.querySelector('input[name*="[tabel_tahap2][' + j + '][kadar_persen]"]');
 
-                    if (kadarMg2El) {
-                        var fMg2 = kadarMg2El.value.trim() !== '' ? parseNum(kadarMg2El.value) : 0;
-                        var kPct2Manual = kadarPersen2El && kadarPersen2El.value.trim() !== '' ? parseNum(kadarPersen2El.value) : 0;
-                        var fPct2 = 0;
+                    var nVal2 = 0;
+                    if (netto2El) {
+                        var b2 = bruto2El ? parseNum(bruto2El.value) : 0;
+                        var c2 = cangkang2El ? parseNum(cangkang2El.value) : 0;
+                        if (b2 > 0) {
+                            nVal2 = b2 - c2;
+                            if (document.activeElement !== netto2El) {
+                                netto2El.value = parseFloat(nVal2.toPrecision(8)).toString();
+                            }
+                        } else if (netto2El.value.trim() !== '') {
+                            nVal2 = parseNum(netto2El.value);
+                        }
+                    }
 
-                        if (fMg2 > 0 && kadarHasilVal > 0) {
-                            fPct2 = fMg2 * kadarHasilVal;
-                            if (kadarPersen2El) kadarPersen2El.value = fPct2.toFixed(2);
-                        } else if (kPct2Manual > 0) {
-                            fPct2 = kPct2Manual;
+                    if (kadarMg2El || kadarPersen2El) {
+                        var fMg2 = kadarMg2El && kadarMg2El.value.trim() !== '' ? parseNum(kadarMg2El.value) : 0;
+                        if (nVal2 > 0 && W_bar > 0 && kadarHasilVal > 0) {
+                            fMg2 = (nVal2 / W_bar) * kadarHasilVal;
+                            if (kadarMg2El && document.activeElement !== kadarMg2El) {
+                                kadarMg2El.value = fMg2.toFixed(2);
+                            }
+                        }
+
+                        var fPct2 = kadarPersen2El && kadarPersen2El.value.trim() !== '' ? parseNum(kadarPersen2El.value) : 0;
+                        if (fMg2 > 0 && etiketVal > 0) {
+                            fPct2 = (fMg2 / etiketVal) * 100;
+                            if (kadarPersen2El && document.activeElement !== kadarPersen2El) {
+                                kadarPersen2El.value = fPct2.toFixed(2);
+                            }
+                        } else if (fMg2 > 0 && etiketVal <= 0) {
+                            fPct2 = 0;
+                            if (kadarPersen2El && document.activeElement !== kadarPersen2El) {
+                                kadarPersen2El.value = '';
+                            }
                         }
 
                         if (fPct2 > 0) {
@@ -3385,25 +3475,36 @@
 
             var wrapVol = pane.querySelector('[data-field-wrapper="volume_takaran_etiket"]');
             var wrapBr = pane.querySelector('[data-field-wrapper="bobot_rata_rata_tablet"], [data-field-wrapper="bobot_rata_tablet"]');
+            var wrapBj = pane.querySelector('[data-field-wrapper="bobot_jenis"]');
             var txtRumus = pane.querySelector('.text-rumus-kadar');
+            var secDescKadar = pane.querySelector('.sec-desc-perhitungan-kadar');
             var labelKe = pane.querySelector('[data-field-wrapper="klaim_etiket"] label');
             var labelKadarMg = pane.querySelector('[data-field-wrapper="kadar_rata_rata_mg"] label, [data-field-wrapper="kadar_rata_mg"] label');
 
             var volInp = pane.querySelector('input[name*="[volume_takaran_etiket]"]');
             var vEt = (volInp && parseFloat(volInp.value) > 0) ? volInp.value : '5.0';
+            var bjInp = pane.querySelector('input[name*="[bobot_jenis]"]');
+            var bjStr = (bjInp && parseNum(bjInp.value) > 0) ? bjInp.value : '1.0';
 
             var tableRows = pane.querySelectorAll('table tbody tr');
 
             if (mode === 'tablet_cemplung') {
                 if (wrapVol) wrapVol.style.display = 'none';
                 if (wrapBr) wrapBr.style.display = 'none';
+                if (wrapBj) wrapBj.style.display = 'none';
                 if (txtRumus) {
                     txtRumus.innerHTML = '<strong>Rumus Aktif (Tablet Cemplung):</strong> Kadar (%) = (A<sub>u</sub> / A<sub>b</sub>) &times; B<sub>b</sub> &times; (F<sub>u</sub> / F<sub>b</sub>) &times; (1 / Ke) &times; K<sub>b</sub> &times; [f<sub>BM</sub>] &times; 100%<div class="mt-1 text-success fw-bold" style="font-size: 0.78rem;"><i class="bi bi-info-circle-fill me-1"></i>Keterangan Rumus Tablet Cemplung: Pada penetapan kadar tablet cemplung / effervescent / direct dissolution, pengujian menggunakan 1 tablet utuh yang dilarutkan langsung secara utuh tanpa penggerusan dan penimbangan serbuk sisa (bagian zat uji: wadah zat, wadah sisa, dan bobot uji digabung menjadi 1 tablet utuh).</div>';
+                }
+                if (secDescKadar) {
+                    secDescKadar.innerHTML = 'Rumus Aktif (Tablet Cemplung): Kadar = (L<sub>u</sub> / L<sub>b</sub>) &times; B<sub>b</sub> &times; (F<sub>u</sub> / F<sub>b</sub>) &times; (1 / Ke) &times; K<sub>b</sub> &times; [f<sub>BM</sub>] &times; 100%. Dilanjutkan RPD dan batas penerimaan Horwitz.';
                 }
                 if (labelKe) labelKe.innerHTML = 'Klaim Etiket per Tablet (Ke) [mg]';
                 if (labelKadarMg) labelKadarMg.innerHTML = 'Kadar Rata-rata per Tablet (mg/tab)';
 
                 tableRows.forEach(function(tr) {
+                    var wzTd = tr.querySelector('td[data-col-id="wadah_zat"]');
+                    var wsTd = tr.querySelector('td[data-col-id="wadah_sisa"]');
+                    if (wzTd && wsTd) { wzTd.colSpan = 1; wsTd.style.display = ''; }
                     var kat = (tr.querySelector('input[name*="[kategori]"], td:first-child input, td:first-child')?.value || tr.querySelector('td:first-child')?.textContent || '').toLowerCase();
                     if (kat.indexOf('uji') !== -1 || kat.indexOf('sampel') !== -1) {
                         var wZat = tr.querySelector('input[name*="[wadah_zat]"]');
@@ -3420,33 +3521,51 @@
             } else if (mode === 'sirup') {
                 if (wrapVol) wrapVol.style.display = '';
                 if (wrapBr) wrapBr.style.display = 'none';
+                if (wrapBj) wrapBj.style.display = '';
                 if (txtRumus) {
-                    txtRumus.innerHTML = '<strong>Rumus Aktif (Sirup/Cairan):</strong> Kadar (%) = (A<sub>u</sub> / A<sub>b</sub>) &times; (B<sub>b</sub> / V<sub>u</sub>) &times; (F<sub>u</sub> / F<sub>b</sub>) &times; (' + vEt + ' / Ke) &times; K<sub>b</sub> &times; [f<sub>BM</sub>] &times; 100%<div class="mt-1 text-primary fw-bold" style="font-size: 0.78rem;"><i class="bi bi-info-circle-fill me-1"></i>Keterangan Rumus Sirup: Pada penetapan kadar sirup / suspensi / cairan oral, pengujian menggunakan pemipetan volume sampel uji (Vu dalam mL) per takaran saji ' + vEt + ' mL (bagian wadah zat dan wadah sisa digabung menjadi satu bagian volume uji Vu).</div>';
+                    txtRumus.innerHTML = '<strong>Rumus Aktif (Sirup/Suspensi):</strong> Kadar (%) = (L<sub>u</sub> / L<sub>b</sub>) &times; (B<sub>b</sub> / B<sub>u</sub>) &times; (F<sub>u</sub> / F<sub>b</sub>) &times; ((' + vEt + ' &times; BJ) / Ke) &times; K<sub>b</sub> &times; [f<sub>BM</sub>] &times; 100%<div class="mt-1 text-primary fw-bold" style="font-size: 0.78rem;"><i class="bi bi-info-circle-fill me-1"></i>Keterangan Rumus Sirup / Suspensi: Penetapan kadar sediaan sirup / suspensi / cairan oral menggunakan takaran saji ' + vEt + ' mL dengan Bobot Jenis (BJ = ' + bjStr + ' g/mL). Sel Wadah + Zat dan Wadah + Sisa pada baris Zat Uji digabung.</div>';
+                }
+                if (secDescKadar) {
+                    secDescKadar.innerHTML = 'Rumus Aktif (Sirup / Suspensi): Kadar = (L<sub>u</sub> / L<sub>b</sub>) &times; (B<sub>b</sub> / B<sub>u</sub>) &times; (F<sub>u</sub> / F<sub>b</sub>) &times; ((' + vEt + ' &times; BJ) / Ke) &times; K<sub>b</sub> &times; [f<sub>BM</sub>] &times; 100%. Dilanjutkan RPD dan batas penerimaan Horwitz.';
                 }
                 if (labelKe) labelKe.innerHTML = 'Klaim Etiket per ' + vEt + ' mL (Ke) [mg]';
                 if (labelKadarMg) labelKadarMg.innerHTML = 'Kadar Rata-rata (mg / ' + vEt + ' mL)';
 
                 tableRows.forEach(function(tr) {
+                    var wzTd = tr.querySelector('td[data-col-id="wadah_zat"]');
+                    var wsTd = tr.querySelector('td[data-col-id="wadah_sisa"]');
                     var kat = (tr.querySelector('input[name*="[kategori]"], td:first-child input, td:first-child')?.value || tr.querySelector('td:first-child')?.textContent || '').toLowerCase();
                     if (kat.indexOf('uji') !== -1 || kat.indexOf('sampel') !== -1) {
+                        if (wzTd && wsTd) {
+                            wzTd.colSpan = 2;
+                            wsTd.style.display = 'none';
+                        }
                         var wZat = tr.querySelector('input[name*="[wadah_zat]"]');
-                        var wSisa = tr.querySelector('input[name*="[wadah_sisa]"]');
                         var bBersih = tr.querySelector('input[name*="[bobot_bersih]"], input[name*="[bobot_zat]"]');
-                        if (wZat) wZat.placeholder = "Vol. Pipet Vu (mL)";
-                        if (wSisa) wSisa.placeholder = "(Digabung)";
-                        if (bBersih) bBersih.placeholder = "Vu (mL)";
+                        if (wZat) wZat.placeholder = "Vol. Pipet / Keterangan Uji (misal: " + vEt + " mL)";
+                        if (bBersih) bBersih.placeholder = "Vu (mL) / Bu (g)";
+                    } else if (wzTd && wsTd) {
+                        wzTd.colSpan = 1;
+                        wsTd.style.display = '';
                     }
                 });
             } else { // tablet_br
                 if (wrapVol) wrapVol.style.display = 'none';
                 if (wrapBr) wrapBr.style.display = '';
+                if (wrapBj) wrapBj.style.display = 'none';
                 if (txtRumus) {
                     txtRumus.innerHTML = '<strong>Rumus Aktif (Tablet BR):</strong> Kadar (%) = (A<sub>u</sub> / A<sub>b</sub>) &times; (B<sub>b</sub> / B<sub>u</sub>) &times; (F<sub>u</sub> / F<sub>b</sub>) &times; (Br / Ke) &times; K<sub>b</sub> &times; [f<sub>BM</sub>] &times; 100%<div class="mt-1 text-secondary fw-bold" style="font-size: 0.78rem;"><i class="bi bi-info-circle-fill me-1"></i>Metode 20 Tablet Digerus: Penimbangan serbuk uji (Wadah+Zat - Wadah+Sisa) dikalikan Bobot Rata-rata 20 Tablet (Br).</div>';
+                }
+                if (secDescKadar) {
+                    secDescKadar.innerHTML = 'Rumus Resmi (Tablet BR): Kadar = (L<sub>u</sub> / L<sub>b</sub>) &times; (B<sub>b</sub> / B<sub>u</sub>) &times; (F<sub>u</sub> / F<sub>b</sub>) &times; (Br / Ke) &times; K<sub>b</sub> &times; [f<sub>BM</sub>] &times; 100%. Dilanjutkan RPD dan batas penerimaan Horwitz.';
                 }
                 if (labelKe) labelKe.innerHTML = 'Klaim Etiket per Tablet (Ke) [mg]';
                 if (labelKadarMg) labelKadarMg.innerHTML = 'Kadar Rata-rata per Tablet (mg/tab)';
 
                 tableRows.forEach(function(tr) {
+                    var wzTd = tr.querySelector('td[data-col-id="wadah_zat"]');
+                    var wsTd = tr.querySelector('td[data-col-id="wadah_sisa"]');
+                    if (wzTd && wsTd) { wzTd.colSpan = 1; wsTd.style.display = ''; }
                     var wZat = tr.querySelector('input[name*="[wadah_zat]"]');
                     var wSisa = tr.querySelector('input[name*="[wadah_sisa]"]');
                     var bBersih = tr.querySelector('input[name*="[bobot_bersih]"], input[name*="[bobot_zat]"]');
@@ -3773,10 +3892,25 @@
 
             if (!vInput || !abInput) return;
 
-            var V = parseFloat(vInput.value) || 0;
-            var Ke = parseFloat(keInput ? keInput.value : 0) || 0;
-            var rawKb = parseFloat(kbInput ? kbInput.value : 100) || 100;
-            var SP = parseFloat(spInput ? spInput.value : 0) || 0;
+            var parseDisNum = function(val, fallback) {
+                if (val === undefined || val === null) return fallback;
+                var s = String(val).trim();
+                if (!s) return fallback;
+                s = s.replace(/,/g, '.');
+                if (/^[0-9\.\s\(\)\+\-\*\/]+$/.test(s) && /[\+\-\*\/]/.test(s)) {
+                    try {
+                        var ev = Function('"use strict"; return (' + s + ');')();
+                        if (typeof ev === 'number' && isFinite(ev)) return ev;
+                    } catch (e) {}
+                }
+                var n = parseFloat(s);
+                return isFinite(n) ? n : fallback;
+            };
+
+            var V = parseDisNum(vInput ? vInput.value : '', 0);
+            var Ke = parseDisNum(keInput ? keInput.value : '', 0);
+            var rawKb = parseDisNum(kbInput ? kbInput.value : '', 100);
+            var SP = parseDisNum(spInput ? spInput.value : '', 0);
             var Kb = (100 - SP) * (rawKb / 100); // Koreksi kemurnian baku: (100 - SP) * (rawKb / 100)
 
             // Poin 5: Tampilkan Kadar Terkoreksi Baku (Kb) secara visual ke input field
@@ -3784,7 +3918,7 @@
                 kbKoreksiInput.value = Kb.toFixed(2);
             }
 
-            var Bb = parseFloat(bbInput ? bbInput.value : 0) || 0;
+            var Bb = parseDisNum(bbInput ? bbInput.value : '', 0);
 
             // Poin 6: Evaluasi ekspresi rumus BM1 / BM2
             var bmRaw = bmInput ? bmInput.value : '1.0';
@@ -3797,7 +3931,7 @@
                 if (previewEl) {
                     var evalValEl = previewEl.querySelector('.bm-eval-val');
                     var strClean = String(bmRaw).trim();
-                    var hasFormula = strClean !== '' && (strClean.indexOf('/') !== -1 || strClean.indexOf('*') !== -1 || strClean.indexOf('(') !== -1 || isNaN(strClean));
+                    var hasFormula = strClean !== '' && (strClean.indexOf('/') !== -1 || strClean.indexOf('*') !== -1 || strClean.indexOf('(') !== -1 || isNaN(strClean.replace(/,/g, '.')));
                     if (hasFormula) {
                         if (evalValEl) evalValEl.textContent = bmFactor.toFixed(4);
                         previewEl.style.display = 'block';
@@ -3807,20 +3941,24 @@
                 }
             }
 
-            var Ab = parseFloat(abInput.value) || 0;
-            var Fb = parseFloat(fbInput ? fbInput.value : 1) || 1;
-            var Fu = parseFloat(fuInput ? fuInput.value : 1) || 1;
+            var Ab = parseDisNum(abInput ? abInput.value : '', 0);
+            var Fb = parseDisNum(fbInput ? fbInput.value : '', 1);
+            var Fu = parseDisNum(fuInput ? fuInput.value : '', 1);
 
             // Hitung Faktor Perkalian Fk
             var Fk = 0;
             var penyebut = Fb * Ab * Ke;
-            if (penyebut > 0) {
+            if (penyebut > 0 && Bb > 0 && V > 0) {
                 // (V * Fu * Bb * (Kb/100 jika persen) * bmFactor * 100%) / (Fb * Ab * Ke)
                 Fk = (V * Fu * Bb * (Kb / 100) * bmFactor * 100) / penyebut;
             }
 
             var fkInput = pane.querySelector('input[name*="[faktor_perkalian_fk]"]');
-            if (fkInput && Fk > 0) fkInput.value = Fk.toFixed(4);
+            if (fkInput && Fk > 0) {
+                fkInput.value = Fk.toFixed(4);
+            } else if (fkInput && Fk <= 0) {
+                Fk = parseDisNum(fkInput.value, 0);
+            }
 
             // Faktor Pengali Tambahan Opsional (Manual / Pengenceran Bertingkat / Koreksi Khusus)
             var fTambahanInput = pane.querySelector('input[name*="[faktor_pengali_tambahan]"]');
@@ -3845,33 +3983,42 @@
                 }
             }
 
-            // Hitung Fk Final = Fk Otomatis * Faktor Pengali Tambahan
+            // Hitung Fk Final = Fk * Faktor Pengali Tambahan (fallback input manual Fk Final jika ada)
             var FkFinal = Fk * fTambahan;
             var fkFinalInput = pane.querySelector('input[name*="[faktor_perkalian_final]"]');
             if (fkFinalInput && FkFinal > 0) {
                 fkFinalInput.value = FkFinal.toFixed(4);
+            } else if (fkFinalInput && FkFinal <= 0) {
+                FkFinal = parseDisNum(fkFinalInput.value, 0);
             }
 
             // Gunakan FkEfektif (FkFinal jika aktif, fallback Fk) untuk seluruh % zat aktif terlarut
             var FkEfektif = (FkFinal > 0) ? FkFinal : Fk;
 
-            // 1. Hitung % Terlarut tiap bejana 1 - 6 (Tahap S1)
-            var terlarutValsS1 = [];
-            for (var b = 0; b < 6; b++) {
-                var auEl = pane.querySelector('input[name*="[tabel_s1][' + b + '][pengukuran_au]"]');
-                var dxEl = pane.querySelector('input[name*="[tabel_s1][' + b + '][persen_terlarut]"]');
-
-                if (auEl) {
-                    var Au = parseFloat(auEl.value) || 0;
+            var calcDisTable = function(tblKey) {
+                var vals = [];
+                var anyAu = pane.querySelector('input[name*="[' + tblKey + ']"]');
+                if (!anyAu) return vals;
+                var tbl = anyAu.closest('table');
+                var trs = tbl ? Array.from(tbl.querySelectorAll('tbody tr')) : [];
+                trs.forEach(function(tr) {
+                    var auEl = tr.querySelector('input[name*="[pengukuran_au]"]');
+                    var dxEl = tr.querySelector('input[name*="[persen_terlarut]"]');
+                    if (!auEl) return;
+                    var Au = parseDisNum(auEl.value, 0);
                     if (Au > 0 && FkEfektif > 0) {
                         var Dx = FkEfektif * Au;
                         if (dxEl) dxEl.value = Dx.toFixed(2);
-                        terlarutValsS1.push(Dx);
-                    } else if (dxEl && parseFloat(dxEl.value)) {
-                        terlarutValsS1.push(parseFloat(dxEl.value));
+                        vals.push(Dx);
+                    } else if (dxEl && parseDisNum(dxEl.value, 0) > 0) {
+                        vals.push(parseDisNum(dxEl.value, 0));
                     }
-                }
-            }
+                });
+                return vals;
+            };
+
+            // 1. Hitung % Terlarut tiap bejana 1 - 6 (Tahap S1)
+            var terlarutValsS1 = calcDisTable('tabel_s1');
 
             // Statistik Tahap S1 (Rata-rata & Nilai Minimum 6 Bejana)
             if (terlarutValsS1.length >= 1) {
@@ -3883,7 +4030,7 @@
                 var minInputS1 = pane.querySelector('input[name*="[nilai_minimum_s1]"]');
 
                 if (rataInputS1) rataInputS1.value = meanS1.toFixed(2);
-                if (minInputS1) minInputS1.value = minValS1.toFixed(2);
+                if (minInputS1) minInputS1.value = parseFloat(minValS1.toPrecision(10)).toString();
             }
 
             // 2. Hitung % Terlarut tiap bejana 7 - 12 (Tahap S2 jika aktif)
@@ -3892,21 +4039,7 @@
             var terlarutValsS2 = [];
 
             if (isAktifS2) {
-                for (var b2 = 0; b2 < 6; b2++) {
-                    var auElS2 = pane.querySelector('input[name*="[tabel_s2][' + b2 + '][pengukuran_au]"]');
-                    var dxElS2 = pane.querySelector('input[name*="[tabel_s2][' + b2 + '][persen_terlarut]"]');
-
-                    if (auElS2) {
-                        var AuS2 = parseFloat(auElS2.value) || 0;
-                        if (AuS2 > 0 && FkEfektif > 0) {
-                            var DxS2 = FkEfektif * AuS2;
-                            if (dxElS2) dxElS2.value = DxS2.toFixed(2);
-                            terlarutValsS2.push(DxS2);
-                        } else if (dxElS2 && parseFloat(dxElS2.value)) {
-                            terlarutValsS2.push(parseFloat(dxElS2.value));
-                        }
-                    }
-                }
+                terlarutValsS2 = calcDisTable('tabel_s2');
 
                 // Statistik Gabungan 12 Unit (S1 + S2)
                 var all12 = terlarutValsS1.concat(terlarutValsS2);
@@ -3915,11 +4048,11 @@
                     var mean12 = sum12 / all12.length;
                     var minVal12 = Math.min.apply(null, all12);
 
-                    var rataInputS2 = pane.querySelector('input[name*="[rata_rata_12_unit]"]');
-                    var minInputS2 = pane.querySelector('input[name*="[nilai_minimum_12_unit]"]');
+                    var rataInputS2 = pane.querySelector('input[name*="[rata_rata_s2]"], input[name*="[rata_rata_12_unit]"]');
+                    var minInputS2 = pane.querySelector('input[name*="[nilai_minimum_s2]"], input[name*="[nilai_minimum_12_unit]"]');
 
                     if (rataInputS2) rataInputS2.value = mean12.toFixed(2);
-                    if (minInputS2) minInputS2.value = minVal12.toFixed(2);
+                    if (minInputS2) minInputS2.value = parseFloat(minVal12.toPrecision(10)).toString();
                 }
             }
 
@@ -3929,21 +4062,7 @@
             var terlarutValsS3 = [];
 
             if (isAktifS3) {
-                for (var b3 = 0; b3 < 12; b3++) {
-                    var auElS3 = pane.querySelector('input[name*="[tabel_s3][' + b3 + '][pengukuran_au]"]');
-                    var dxElS3 = pane.querySelector('input[name*="[tabel_s3][' + b3 + '][persen_terlarut]"]');
-
-                    if (auElS3) {
-                        var AuS3 = parseFloat(auElS3.value) || 0;
-                        if (AuS3 > 0 && FkEfektif > 0) {
-                            var DxS3 = FkEfektif * AuS3;
-                            if (dxElS3) dxElS3.value = DxS3.toFixed(2);
-                            terlarutValsS3.push(DxS3);
-                        } else if (dxElS3 && parseFloat(dxElS3.value)) {
-                            terlarutValsS3.push(parseFloat(dxElS3.value));
-                        }
-                    }
-                }
+                terlarutValsS3 = calcDisTable('tabel_s3');
 
                 // Statistik Gabungan 24 Unit (S1 + S2 + S3)
                 var all24 = terlarutValsS1.concat(terlarutValsS2).concat(terlarutValsS3);
@@ -3952,11 +4071,11 @@
                     var mean24 = sum24 / all24.length;
                     var minVal24 = Math.min.apply(null, all24);
 
-                    var rataInputS3 = pane.querySelector('input[name*="[rata_rata_24_unit]"]');
-                    var minInputS3 = pane.querySelector('input[name*="[nilai_minimum_24_unit]"]');
+                    var rataInputS3 = pane.querySelector('input[name*="[rata_rata_s3]"], input[name*="[rata_rata_24_unit]"]');
+                    var minInputS3 = pane.querySelector('input[name*="[nilai_minimum_s3]"], input[name*="[nilai_minimum_24_unit]"]');
 
                     if (rataInputS3) rataInputS3.value = mean24.toFixed(2);
-                    if (minInputS3) minInputS3.value = minVal24.toFixed(2);
+                    if (minInputS3) minInputS3.value = parseFloat(minVal24.toPrecision(10)).toString();
                 }
             }
 
@@ -3964,9 +4083,9 @@
             evaluasiKesimpulanPane(pane);
         }
 
-        // Listener untuk OB-KIM-06 Disolusi (termasuk tabel S1, S2, S3, kadar baku, susut pengeringan, rumus BM, & faktor pengali tambahan)
+        // Listener untuk OB-KIM-06 Disolusi (termasuk tabel S1, S2, S3, kadar baku, susut pengeringan, rumus BM, Fk manual, & faktor pengali tambahan)
         document.addEventListener('input', function(e) {
-            if (e.target && e.target.matches('input[name*="[tabel_s1]"], input[name*="[tabel_s2]"], input[name*="[tabel_s3]"], input[name*="[volume_media]"], input[name*="[komposisi_etiket]"], input[name*="[kadar_baku]"], input[name*="[susut_pengeringan]"], input[name*="[bobot_baku_mg]"], input[name*="[faktor_konversi_bm]"], input[name*="[faktor_pengali_tambahan]"], input[name*="[hasil_ukur_baku_ab]"], input[name*="[faktor_pengenceran_baku]"], input[name*="[faktor_pengenceran_uji]"]')) {
+            if (e.target && e.target.matches('input[name*="[tabel_s1]"], input[name*="[tabel_s2]"], input[name*="[tabel_s3]"], input[name*="[volume_media]"], input[name*="[komposisi_etiket]"], input[name*="[kadar_baku]"], input[name*="[susut_pengeringan]"], input[name*="[bobot_baku_mg]"], input[name*="[faktor_konversi_bm]"], input[name*="[faktor_perkalian_fk]"], input[name*="[faktor_perkalian_final]"], input[name*="[faktor_pengali_tambahan]"], input[name*="[hasil_ukur_baku_ab]"], input[name*="[faktor_pengenceran_baku]"], input[name*="[faktor_pengenceran_uji]"]')) {
                 hitungDisolusi();
             }
         });
@@ -5436,19 +5555,8 @@
 
         function hitungHPLCPane(pane) {
         if (!pane) return;
-        var pName = (pane.getAttribute('data-parameter') || '').toLowerCase();
-        var tName = (pane.getAttribute('data-nama-template') || '').toLowerCase();
-        if (pName.indexOf('identifikasi') !== -1 || tName.indexOf('identifikasi') !== -1) {
-            return; // Skip hitung kadar untuk LCP Identifikasi
-        }
-            if (!pane) return;
 
-            // 1. Tipe Metode Kadar (Tablet BR / Tablet Cemplung / Sirup)
-            var metodeKadar = getMetodeKadar(pane);
-            var volEtiketInput = pane.querySelector('input[name*="[volume_takaran_etiket]"]');
-            var Vetiket = (volEtiketInput && parseFloat(volEtiketInput.value) > 0) ? parseFloat(volEtiketInput.value) : 5.0;
-
-            // 2. Koreksi Kadar Kemurnian Baku
+            // Koreksi Kadar Kemurnian Baku (selalu dihitung termasuk untuk Identifikasi)
             var bakuKadarInput = pane.querySelector('input[name*="[baku_kadar]"]');
             var bakuSpInput = pane.querySelector('input[name*="[baku_sp]"]');
             var bakuTerkoreksiInput = pane.querySelector('input[name*="[baku_kadar_terkoreksi]"]');
@@ -5464,6 +5572,15 @@
             } else if (bakuTerkoreksiInput && parseNum(bakuTerkoreksiInput.value) > 0) {
                 Kb = parseNum(bakuTerkoreksiInput.value);
             }
+
+            var pName = (pane.getAttribute('data-parameter') || '').toLowerCase();
+            var tName = (pane.getAttribute('data-nama-template') || '').toLowerCase();
+            var isIdent = (pane.getAttribute('data-is-identifikasi') === '1' || pName.indexOf('identifikasi') !== -1 || tName.indexOf('identifikasi') !== -1);
+
+            // 1. Tipe Metode Kadar (Tablet BR / Tablet Cemplung / Sirup)
+            var metodeKadar = isIdent ? 'tablet_br' : getMetodeKadar(pane);
+            var volEtiketInput = pane.querySelector('input[name*="[volume_takaran_etiket]"]');
+            var Vetiket = (volEtiketInput && parseFloat(volEtiketInput.value) > 0) ? parseFloat(volEtiketInput.value) : 5.0;
 
             // 2b. Koreksi Kadar Kemurnian Baku Internal (jika diisi)
             var internalKadarInput = pane.querySelector('input[name*="[internal_kadar]"]');
@@ -5483,7 +5600,7 @@
             var bmFactor = evalMathExpression(bmInput ? bmInput.value : 1.0);
             updateBMPreviewInContainer(pane);
 
-            // 4. Hitung Bobot Bersih Tiap Baris Tabel HPLC (Scoped khusus ke tabel HPLC, bukan tabel gradient)
+            // 4. Hitung Bobot Bersih & Konsentrasi Tiap Baris Tabel HPLC (termasuk Identifikasi KCKT)
             var hplcInput = pane.querySelector('input[name*="[tabel_hplc]"], input[name*="[respon_puncak]"]');
             var hplcTable = hplcInput ? hplcInput.closest('table') : null;
             var rows = hplcTable ? Array.from(hplcTable.querySelectorAll('tbody tr')) : [];
@@ -5495,11 +5612,17 @@
                 hitungBarisHPLC(tr, metodeKadar);
             });
 
-            // 5. Parameter Tambahan: Br (Bobot rata tablet) & Ke (Klaim etiket)
+            if (isIdent) {
+                return; // Skip hitung kadar untuk LCP Identifikasi (bobot bersih & konsentrasi tetap terhitung di atas)
+            }
+
+            // 5. Parameter Tambahan: Br (Bobot rata tablet), Ke (Klaim etiket), & BJ (Bobot Jenis g/mL)
             var brInput = pane.querySelector('input[name*="[bobot_rata_tablet]"], input[name*="[bobot_rata_rata_tablet]"]');
             var keInput = pane.querySelector('input[name*="[klaim_etiket]"]');
+            var bjInput = pane.querySelector('input[name*="[bobot_jenis]"]');
             var Br = parseNum(brInput ? brInput.value : 0);
             var Ke = parseNum(keInput ? keInput.value : 0);
+            var BJ = (bjInput && parseNum(bjInput.value) > 0) ? parseNum(bjInput.value) : 1.0;
 
             // 6. Ambil Data Baku Pembanding & Zat Uji Replikasi 1 & 2 secara dinamis dari tabel HPLC
             var bakuRow = null;
@@ -5529,7 +5652,8 @@
                 else if (rows.length >= 3) uji2Row = rows[2];
             }
 
-            var Bb = 0, Fb = 1, Lb = 0;
+            var bbFieldInput = pane.querySelector('input[name*="[bobot_baku_mg]"]');
+            var Bb = 0, Fb = 1, Lb = 0, BbInMg = false;
             if (bakuRow) {
                 var bbEl = bakuRow.querySelector('input[name*="[bobot_bersih]"]');
                 var fbEl = bakuRow.querySelector('input[name*="[faktor_pengenceran]"]');
@@ -5538,10 +5662,18 @@
                 Fb = parseNum(fbEl ? fbEl.value : 1) || 1;
                 Lb = parseNum(lbEl ? lbEl.value : 0);
             }
+            if (Bb > 0 && bbFieldInput && document.activeElement !== bbFieldInput) {
+                var autoBbMg = (Bb < 2.0) ? (Bb * 1000) : Bb;
+                bbFieldInput.value = parseFloat(autoBbMg.toPrecision(8)).toString();
+            } else if (Bb <= 0 && bbFieldInput && parseNum(bbFieldInput.value) > 0) {
+                Bb = parseNum(bbFieldInput.value);
+                BbInMg = true;
+            }
 
             // 7. Hitung Kadar Uji 1 dan Uji 2 (Presisi unrounded sebenar-benarnya)
-            var k1 = hitungKadarSatuBaris(uji1Row, Lb, Bb, Fb, Br, Ke, Kb, bmFactor, metodeKadar, Vetiket);
-            var k2 = hitungKadarSatuBaris(uji2Row, Lb, Bb, Fb, Br, Ke, Kb, bmFactor, metodeKadar, Vetiket);
+            var BbCalc = BbInMg ? (Bb / 1000) : Bb;
+            var k1 = hitungKadarSatuBaris(uji1Row, Lb, BbCalc, Fb, Br, Ke, Kb, bmFactor, metodeKadar, Vetiket, BJ);
+            var k2 = hitungKadarSatuBaris(uji2Row, Lb, BbCalc, Fb, Br, Ke, Kb, bmFactor, metodeKadar, Vetiket, BJ);
 
             var k1Input = pane.querySelector('input[name*="[kadar_replikasi_1]"], input[name*="[kadar_uji_1]"]');
             var k2Input = pane.querySelector('input[name*="[kadar_replikasi_2]"], input[name*="[kadar_uji_2]"]');
@@ -5580,8 +5712,67 @@
             }
         }
 
+        function isNonNumericText(val) {
+            var s = (val || '').toString().trim();
+            if (!s || s === '-') return false;
+            return !/^-?\d*([.,]\d*)?$/.test(s);
+        }
+
+        function syncHPLCBobotMergeRow(tr, activeInput) {
+            if (!tr) return false;
+            var pane = tr.closest('.form-tab-pane-uji');
+            if (!pane || pane.getAttribute('data-is-identifikasi') !== '1') return false;
+
+            var wzTd = tr.querySelector('td[data-col-id="wadah_zat"]');
+            var wsTd = tr.querySelector('td[data-col-id="wadah_sisa"]');
+            var bbTd = tr.querySelector('td[data-col-id="bobot_bersih"]');
+            if (!wzTd || !wsTd || !bbTd) return false;
+
+            var wzInp = wzTd.querySelector('input');
+            var wsInp = wsTd.querySelector('input');
+            var bbInp = bbTd.querySelector('input');
+            if (!wzInp || !wsInp || !bbInp) return false;
+
+            var wzVal = wzInp.value || '';
+            var wsVal = wsInp.value || '';
+            var bbVal = bbInp.value || '';
+
+            var textSource = null;
+            if (isNonNumericText(wzVal)) textSource = wzVal;
+            else if (isNonNumericText(wsVal)) textSource = wsVal;
+            else if (isNonNumericText(bbVal)) textSource = bbVal;
+
+            if (textSource !== null) {
+                if (activeInput && activeInput !== wzInp && (activeInput === wsInp || activeInput === bbInp)) {
+                    wzInp.value = textSource;
+                    wsInp.value = '';
+                    bbInp.value = '';
+                    wzTd.colSpan = 3;
+                    wsTd.style.display = 'none';
+                    bbTd.style.display = 'none';
+                    wzInp.focus();
+                    var len = wzInp.value.length;
+                    try { wzInp.setSelectionRange(len, len); } catch (err) {}
+                } else {
+                    wzTd.colSpan = 3;
+                    wsTd.style.display = 'none';
+                    bbTd.style.display = 'none';
+                    if (wsInp.value && isNonNumericText(wsInp.value)) wsInp.value = '';
+                    if (bbInp.value && isNonNumericText(bbInp.value)) bbInp.value = '';
+                }
+                return true;
+            } else {
+                wzTd.colSpan = 1;
+                wsTd.style.display = '';
+                bbTd.style.display = '';
+                return false;
+            }
+        }
+
         function hitungBarisHPLC(tr, metodeKadar) {
             if (!tr) return;
+            if (syncHPLCBobotMergeRow(tr)) return;
+
             var wZatInput = tr.querySelector('input[name*="[wadah_zat]"]');
             var wSisaInput = tr.querySelector('input[name*="[wadah_sisa]"]');
             var bBersihInput = tr.querySelector('input[name*="[bobot_bersih]"]');
@@ -5603,8 +5794,8 @@
                 }
             } else if (isUjiRow && mode === 'sirup') {
                 if (wSisaInput) wSisaInput.placeholder = "(Digabung)";
-                if (wZatInput && parseNum(wZatInput.value) > 0) {
-                    if (bBersihInput && (document.activeElement !== bBersihInput || !bBersihInput.value)) {
+                if (wZatInput && !isNonNumericText(wZatInput.value) && parseNum(wZatInput.value) > 0) {
+                    if (bBersihInput && !bBersihInput.dataset.manualEdited && (document.activeElement !== bBersihInput || !bBersihInput.value)) {
                         bBersihInput.value = wZatInput.value;
                     }
                 }
@@ -5630,8 +5821,8 @@
 
             var bBersih = parseNum(bBersihInput ? bBersihInput.value : 0);
 
-            // Hitung dan tampilkan nilai konsentrasi secara otomatis
-            if (cInput && fpInput && bBersih > 0) {
+            // Hitung dan tampilkan nilai konsentrasi secara otomatis (kecuali jika diedit manual penguji)
+            if (cInput && !cInput.dataset.manualEdited && fpInput && bBersih > 0) {
                 var fpVal = parseNum(fpInput.value);
                 if (fpVal > 0 && document.activeElement !== cInput) {
                     var bMg = (bBersih < 2.0) ? (bBersih * 1000) : bBersih;
@@ -5641,11 +5832,12 @@
             }
         }
 
-        function hitungKadarSatuBaris(tr, Lb, Bb, Fb, Br, Ke, Kb, bmFactor, metodeKadar, Vetiket) {
+        function hitungKadarSatuBaris(tr, Lb, Bb, Fb, Br, Ke, Kb, bmFactor, metodeKadar, Vetiket, bobotJenis) {
             if (!tr || Lb <= 0 || Bb <= 0 || Fb <= 0 || Ke <= 0 || Kb <= 0) return 0;
             var fBM = (typeof bmFactor === 'number' && bmFactor > 0) ? bmFactor : 1.0;
             var mode = metodeKadar || 'tablet_br';
             var V_et = (typeof Vetiket === 'number' && Vetiket > 0) ? Vetiket : 5.0;
+            var BJ_val = (typeof bobotJenis === 'number' && bobotJenis > 0) ? bobotJenis : 1.0;
 
             var buEl = tr.querySelector('input[name*="[bobot_bersih]"]');
             var fuEl = tr.querySelector('input[name*="[faktor_pengenceran]"]');
@@ -5666,9 +5858,9 @@
                 // Kadar = (Lu / Lb) * Bb_mg * (Fu / Fb) * (1 / Ke) * (Kb / 100) * FactorBM * 100%
                 kadar = (Lu / Lb) * Bb_mg * (Fu / Fb) * (1.0 / Ke) * (Kb / 100) * fBM * 100;
             } else if (mode === 'sirup') {
-                // Rumus 3: Sirup / Suspensi / Cairan Oral (Volume Vu dalam mL)
+                // Rumus 3: Sirup / Suspensi / Cairan Oral (Vu mL atau Bu gram dengan Bobot Jenis BJ g/mL)
                 if (Bu <= 0) return 0;
-                kadar = (Lu / Lb) * (Bb_mg / Bu) * (Fu / Fb) * (V_et / Ke) * (Kb / 100) * fBM * 100;
+                kadar = (Lu / Lb) * (Bb_mg / Bu) * (Fu / Fb) * ((V_et * BJ_val) / Ke) * (Kb / 100) * fBM * 100;
             } else {
                 // Rumus 1: Tablet / Kapsul BR (Metode 20 Tablet Digerus / Default)
                 if (Bu <= 0 || Br <= 0) return 0;
@@ -5684,17 +5876,28 @@
             if (!e.target || !e.target.name) return;
             var targetName = e.target.name;
 
-            // Jika pengguna mengetik wadah_zat atau wadah_sisa, hitung instan bobot_bersih pada baris tersebut
+            // Jika pengguna mengetik wadah_zat atau wadah_sisa, hitung instan bobot_bersih pada baris tersebut (atau merge 3 kolom jika teks)
             if (targetName.indexOf('[wadah_zat]') !== -1 || targetName.indexOf('[wadah_sisa]') !== -1) {
                 var tr = e.target.closest('tr');
                 if (tr) {
+                    if (syncHPLCBobotMergeRow(tr, e.target)) {
+                        hitungHPLC();
+                        return;
+                    }
                     var bbEl = tr.querySelector('input[name*="[bobot_bersih]"], input[name*="[bobot_zat]"]');
                     var cEl = tr.querySelector('input[name*="[konsentrasi]"]');
                     var fpEl = tr.querySelector('input[name*="[faktor_pengenceran]"]');
                     var wzEl = tr.querySelector('input[name*="[wadah_zat]"]');
                     var wsEl = tr.querySelector('input[name*="[wadah_sisa]"]');
 
-                    if (bbEl) {
+                    var paneRow = tr.closest('.form-tab-pane-uji');
+                    var katTr = (tr.querySelector('input[name*="[kategori]"], td:first-child input, td:first-child')?.value || tr.querySelector('td:first-child')?.textContent || '').toLowerCase();
+                    var isUjiSirup = paneRow && getMetodeKadar(paneRow) === 'sirup' && (katTr.indexOf('uji') !== -1 || katTr.indexOf('sampel') !== -1);
+                    if (isUjiSirup) {
+                        if (bbEl && wzEl && !isNonNumericText(wzEl.value) && parseNum(wzEl.value) > 0 && !bbEl.dataset.manualEdited) {
+                            bbEl.value = wzEl.value;
+                        }
+                    } else if (bbEl) {
                         delete bbEl.dataset.manualEdited;
                         var wzVal = (wzEl && wzEl.value !== '') ? parseNum(wzEl.value) : 0;
                         var wsVal = (wsEl && wsEl.value !== '') ? parseNum(wsEl.value) : 0;
@@ -5722,10 +5925,14 @@
                 return;
             }
 
-            // Jika pengguna mengedit bobot_bersih secara manual
+            // Jika pengguna mengedit bobot_bersih secara manual (atau mengetik teks untuk auto-merge 3 kolom bobot)
             if (targetName.indexOf('[bobot_bersih]') !== -1 || targetName.indexOf('[bobot_zat]') !== -1) {
-                e.target.dataset.manualEdited = "true";
                 var tr = e.target.closest('tr');
+                if (tr && syncHPLCBobotMergeRow(tr, e.target)) {
+                    hitungHPLC();
+                    return;
+                }
+                e.target.dataset.manualEdited = "true";
                 if (tr) {
                     var cEl = tr.querySelector('input[name*="[konsentrasi]"]');
                     if (cEl) delete cEl.dataset.manualEdited;
@@ -5737,7 +5944,11 @@
 
             // Jika pengguna mengedit konsentrasi secara manual
             if (targetName.indexOf('[konsentrasi]') !== -1) {
-                e.target.dataset.manualEdited = "true";
+                if (e.target.value.trim() === '') {
+                    delete e.target.dataset.manualEdited;
+                } else {
+                    e.target.dataset.manualEdited = "true";
+                }
                 return;
             }
 
@@ -5758,6 +5969,7 @@
                 targetName.indexOf('[serapan]') !== -1 ||
                 targetName.indexOf('[baku_kadar]') !== -1 ||
                 targetName.indexOf('[baku_sp]') !== -1 ||
+                targetName.indexOf('[bobot_baku_mg]') !== -1 ||
                 targetName.indexOf('[internal_kadar]') !== -1 ||
                 targetName.indexOf('[internal_sp]') !== -1 ||
                 targetName.indexOf('[kadar_baku_persen]') !== -1 ||
@@ -5765,11 +5977,13 @@
                 targetName.indexOf('[bobot_rata_rata_tablet]') !== -1 ||
                 targetName.indexOf('[klaim_etiket]') !== -1 ||
                 targetName.indexOf('[faktor_konversi_bm]') !== -1 ||
+                targetName.indexOf('[bobot_jenis]') !== -1 ||
                 targetName.indexOf('[volume_takaran_etiket]') !== -1 ||
                 targetName.indexOf('[tabel_hplc]') !== -1 ||
                 targetName.indexOf('[tabel_preparasi]') !== -1 ||
                 targetName.indexOf('[baku_kadar]') !== -1 ||
                 targetName.indexOf('[baku_sp]') !== -1 ||
+                targetName.indexOf('[bobot_baku_mg]') !== -1 ||
                 targetName.indexOf('[tabel_baku_induk_antara]') !== -1 ||
                 targetName.indexOf('[tabel_baku_kerja]') !== -1 ||
                 targetName.indexOf('[tabel_zat_uji]') !== -1 ||
@@ -5796,6 +6010,10 @@
                 targetName.indexOf('[baku_vol_induk]') !== -1 ||
                 targetName.indexOf('[baku_kadar_fraksi]') !== -1 ||
                 targetName.indexOf('[baku_sp_fraksi]') !== -1) {
+                if (targetName.indexOf('[bobot_jenis]') !== -1 || targetName.indexOf('[volume_takaran_etiket]') !== -1) {
+                    var pUji = e.target.closest('.form-tab-pane-uji');
+                    if (pUji && typeof updateMetodeKadarUI === 'function') updateMetodeKadarUI(pUji);
+                }
                 hitungHPLC();
                 hitungSpektrofotometri();
             }
@@ -5855,74 +6073,290 @@
         });
 
         // Auto-Calculator Engine untuk Formulir GC-MS (OB-KIM-09)
-        // Menghitung: Bobot Bersih = Wadah+Zat - Wadah+Sisa
-        // Rasio Ion: R1 = B/A, R2 = C/A, R3 = D/A
-        // Input tetap dapat diedit manual dan tidak dikunci
+        // Mendukung:
+        // 1. Kadar Terkoreksi Baku (Kb) & Baris Baku Terkoreksi (Zat Baku * Kb / 100)
+        // 2. Tabel Regresi Kurva Baku (kadar_ug_ml otomatis dari bobot baku & pengenceran)
+        // 3. Bobot Bersih, Konsentrasi (auto & editable), Rasio Ion 1 & 2 (Qualifier Ion 1 & 2 / Intensitas A)
+        // 4. Spike: default merged text 3 kolom bobot (opsional toggle ke 3 kolom angka) & merge vertikal FP..Rasio Area
+        // 5. Evaluasi Rasio Ion 1 Etilen Glikol & Rasio Ion 1/2/3 otomatis ambil dari tabel atasnya
         // =========================================================================
-        function hitungGCMS() {
-            var gcmsRows = document.querySelectorAll('tr:has(input[name*="[area_quantifier]"])');
-            if (!gcmsRows || gcmsRows.length === 0) {
-                var allA = document.querySelectorAll('input[name*="[area_quantifier]"]');
-                allA.forEach(function(aEl) {
-                    var tr = aEl.closest('tr');
-                    if (tr) hitungBarisGCMS(tr);
-                });
+        function syncGCMSBobotMergeRow(tr, activeInput) {
+            if (!tr || tr.getAttribute('data-gcms-row') !== '1') return false;
+            var wzTd = tr.querySelector('td[data-col-id="wadah_zat"]');
+            var wsTd = tr.querySelector('td[data-col-id="wadah_sisa"]');
+            var bbTd = tr.querySelector('td[data-col-id="bobot_bersih"]');
+            if (!wzTd || !wsTd || !bbTd) return false;
+
+            var wzInp = wzTd.querySelector('input');
+            var wsInp = wsTd.querySelector('input');
+            var bbInp = bbTd.querySelector('input');
+            if (!wzInp || !wsInp || !bbInp) return false;
+
+            var isSpike = tr.getAttribute('data-gcms-spike') === '1';
+            var wzVal = wzInp.value || '';
+            var wsVal = wsInp.value || '';
+            var bbVal = bbInp.value || '';
+
+            var textSource = null;
+            if (isNonNumericText(wzVal)) textSource = wzVal;
+            else if (isNonNumericText(wsVal)) textSource = wsVal;
+            else if (isNonNumericText(bbVal)) textSource = bbVal;
+
+            var hasNumericInSplit = (!isNonNumericText(wsVal) && wsVal.trim() !== '') || (!isNonNumericText(bbVal) && bbVal.trim() !== '');
+            if (isSpike && hasNumericInSplit && textSource === null && tr.dataset.gcmsTextMode !== '1') {
+                tr.dataset.gcmsNumericMode = '1';
+            }
+
+            var shouldMerge = (textSource !== null) || (isSpike && tr.dataset.gcmsNumericMode !== '1');
+            var toggleBtn = wzTd.querySelector('.btn-toggle-gcms-spike-mode');
+
+            if (shouldMerge) {
+                if (activeInput && activeInput !== wzInp && (activeInput === wsInp || activeInput === bbInp) && textSource !== null) {
+                    wzInp.value = textSource;
+                    wsInp.value = '';
+                    bbInp.value = '';
+                    wzTd.colSpan = 3;
+                    wsTd.style.display = 'none';
+                    bbTd.style.display = 'none';
+                    wzInp.focus();
+                    try { wzInp.setSelectionRange(wzInp.value.length, wzInp.value.length); } catch (err) {}
+                } else {
+                    wzTd.colSpan = 3;
+                    wsTd.style.display = 'none';
+                    bbTd.style.display = 'none';
+                    if (wsInp.value && isNonNumericText(wsInp.value)) wsInp.value = '';
+                    if (bbInp.value && isNonNumericText(bbInp.value)) bbInp.value = '';
+                }
+                if (toggleBtn) toggleBtn.textContent = '3 Kolom';
+                return true;
             } else {
-                gcmsRows.forEach(function(row) {
-                    hitungBarisGCMS(row);
-                });
+                wzTd.colSpan = 1;
+                wsTd.style.display = '';
+                bbTd.style.display = '';
+                if (toggleBtn) toggleBtn.textContent = 'Merge Teks';
+                return false;
             }
         }
 
+        function hitungGCMS() {
+            var panes = document.querySelectorAll('.form-tab-pane-uji');
+            panes.forEach(function(pane) {
+                if (pane.querySelector('input[name*="[tabel_gcms]"]') || pane.querySelector('input[name*="[tabel_regresi_kurva_baku]"]')) {
+                    hitungGCMSPane(pane);
+                }
+            });
+        }
+
+        function hitungGCMSPane(pane) {
+            if (!pane) return;
+
+            // 1. Koreksi Kadar Baku (Kb)
+            var bakuKadarInput = pane.querySelector('input[name*="[baku_kadar]"]');
+            var bakuSpInput = pane.querySelector('input[name*="[baku_sp]"]');
+            var bakuTerkoreksiInput = pane.querySelector('input[name*="[baku_kadar_terkoreksi]"]');
+            var Kb = 100.0;
+            if (bakuKadarInput && parseNum(bakuKadarInput.value) > 0) {
+                var rawK = parseNum(bakuKadarInput.value);
+                var spV = bakuSpInput ? parseNum(bakuSpInput.value) : 0;
+                Kb = (100 - spV) * (rawK / 100);
+                if (bakuTerkoreksiInput) {
+                    bakuTerkoreksiInput.value = parseFloat(Kb.toPrecision(8)).toString();
+                }
+            } else if (bakuTerkoreksiInput && parseNum(bakuTerkoreksiInput.value) > 0) {
+                Kb = parseNum(bakuTerkoreksiInput.value);
+            }
+
+            // 2. Hitung tiap baris tabel_gcms
+            var gcmsTblInput = pane.querySelector('input[name*="[tabel_gcms]"]');
+            var gcmsTbl = gcmsTblInput ? gcmsTblInput.closest('table') : null;
+            var gcmsRows = gcmsTbl ? Array.from(gcmsTbl.querySelectorAll('tbody tr')) : [];
+
+            var bakuRow = null, bakuTerkoreksiRow = null, uji1Row = null, uji2Row = null;
+            gcmsRows.forEach(function(tr) {
+                var katEl = tr.querySelector('input[name*="[kategori]"], td:first-child input, td:first-child');
+                var kat = (katEl ? (katEl.value || katEl.textContent || '') : '').toLowerCase();
+                if (kat.indexOf('baku pembanding') !== -1 && !bakuRow) bakuRow = tr;
+                else if (kat.indexOf('baku terkoreksi') !== -1 && !bakuTerkoreksiRow) bakuTerkoreksiRow = tr;
+                else if (kat.indexOf('1. zat uji') !== -1) uji1Row = tr;
+                else if (kat.indexOf('2. zat uji') !== -1) uji2Row = tr;
+
+                hitungBarisGCMS(tr);
+            });
+
+            // 2b. Baris Baku Terkoreksi = Zat Baku Pembanding * Kadar Terkoreksi / 100
+            var bBaku = 0;
+            if (bakuRow) {
+                var bBakuEl = bakuRow.querySelector('input[name*="[bobot_bersih]"]');
+                bBaku = parseNum(bBakuEl ? bBakuEl.value : 0);
+            }
+            if (bakuTerkoreksiRow && bBaku > 0 && Kb > 0) {
+                var btBobotEl = bakuTerkoreksiRow.querySelector('input[name*="[bobot_bersih]"]');
+                if (btBobotEl && document.activeElement !== btBobotEl) {
+                    var bTerkoreksi = bBaku * (Kb / 100);
+                    btBobotEl.value = parseFloat(bTerkoreksi.toPrecision(8)).toString();
+                }
+                hitungBarisGCMS(bakuTerkoreksiRow);
+            }
+
+            // 3. Tabel Regresi Kurva Baku: kolom Kadar (ug/mL) otomatis
+            var regInput = pane.querySelector('input[name*="[tabel_regresi_kurva_baku]"]');
+            var regTbl = regInput ? regInput.closest('table') : null;
+            if (regTbl && bBaku > 0) {
+                var bBakuMg = (bBaku < 2.0) ? (bBaku * 1000) : bBaku;
+                regTbl.querySelectorAll('tbody tr').forEach(function(rTr) {
+                    var vPengEl = rTr.querySelector('input[name*="[vol_pengenceran]"]');
+                    var vPipEl  = rTr.querySelector('input[name*="[vol_pemipetan]"]');
+                    var vLabuEl = rTr.querySelector('input[name*="[vol_labu]"]');
+                    var kUgEl   = rTr.querySelector('input[name*="[kadar_ug_ml]"]');
+                    if (!kUgEl || kUgEl.dataset.manualEdited) return;
+
+                    var vPeng = vPengEl ? parseNum(vPengEl.value) : 50;
+                    var vPip  = vPipEl ? parseNum(vPipEl.value) : 0;
+                    var vLabu = vLabuEl ? parseNum(vLabuEl.value) : 25;
+                    if (vPeng > 0 && vPip > 0 && vLabu > 0 && document.activeElement !== kUgEl) {
+                        var kUg = ((bBakuMg / vPeng) * (vPip / vLabu)) * 1000 * (Kb / 100);
+                        kUgEl.value = parseFloat(kUg.toPrecision(7)).toString();
+                    }
+                });
+            }
+
+            // 4. Evaluasi Keberterimaan Rasio Ion otomatis ambil dari tabel atasnya
+            var getRowRasio = function(tr, field) {
+                if (!tr) return 0;
+                var el = tr.querySelector('input[name*="[' + field + ']"]');
+                return el ? parseNum(el.value) : 0;
+            };
+            var syncRasioBlock = function(prefix, rasioField, tolFrac) {
+                var bVal = getRowRasio(bakuRow, rasioField);
+                var u1Val = getRowRasio(uji1Row, rasioField);
+                var u2Val = getRowRasio(uji2Row, rasioField);
+
+                var bInp = pane.querySelector('input[name*="[' + prefix + '_baku]"]');
+                var u1Inp = pane.querySelector('input[name*="[' + prefix + '_uji1]"]');
+                var u2Inp = pane.querySelector('input[name*="[' + prefix + '_uji2]"]');
+                var rngInp = pane.querySelector('input[name*="[' + prefix + '_rentang_baku]"]');
+                var kesSel = pane.querySelector('select[name*="[' + prefix + '_kesimpulan]"]');
+
+                if (bInp && bVal > 0 && document.activeElement !== bInp) bInp.value = bVal.toFixed(3);
+                if (u1Inp && u1Val > 0 && document.activeElement !== u1Inp) u1Inp.value = u1Val.toFixed(3);
+                if (u2Inp && u2Val > 0 && document.activeElement !== u2Inp) u2Inp.value = u2Val.toFixed(3);
+
+                if (bVal > 0) {
+                    var low = bVal * (1 - tolFrac);
+                    var high = bVal * (1 + tolFrac);
+                    if (rngInp && document.activeElement !== rngInp) {
+                        rngInp.value = low.toFixed(3) + ' - ' + high.toFixed(3);
+                    }
+                    if (kesSel && (u1Val > 0 || u2Val > 0)) {
+                        var ok1 = (u1Val <= 0) || (u1Val >= low && u1Val <= high);
+                        var ok2 = (u2Val <= 0) || (u2Val >= low && u2Val <= high);
+                        kesSel.value = (ok1 && ok2) ? 'MS' : 'TMS';
+                    }
+                }
+            };
+
+            syncRasioBlock('rasio_ion_1_eg', 'rasio_ion_1', 0.15);
+            syncRasioBlock('rasio_ion_1', 'rasio_ion_1', 0.15);
+            syncRasioBlock('rasio_ion_2', 'rasio_ion_2', 0.20);
+            syncRasioBlock('rasio_ion_3', 'rasio_ion_3', 0.20);
+        }
+
         function hitungBarisGCMS(tr) {
-            // Bobot Bersih
+            if (!tr) return;
+            var isMergedText = syncGCMSBobotMergeRow(tr);
+
+            // Bobot Bersih & Konsentrasi (hanya jika bukan mode teks ter-merge)
             var wZatInput = tr.querySelector('input[name*="[wadah_zat]"]');
             var wSisaInput = tr.querySelector('input[name*="[wadah_sisa]"]');
             var bBersihInput = tr.querySelector('input[name*="[bobot_bersih]"]');
+            var fpInput = tr.querySelector('input[name*="[faktor_pengenceran]"]');
+            var cInput = tr.querySelector('input[name*="[konsentrasi]"]');
 
-            if (wZatInput && wSisaInput && bBersihInput) {
-                var wZat = parseFloat(wZatInput.value.replace(',', '.')) || 0;
-                var wSisa = parseFloat(wSisaInput.value.replace(',', '.')) || 0;
-                if (wZat > 0 && wSisa > 0 && wZat >= wSisa) {
-                    bBersihInput.value = (wZat - wSisa).toFixed(4);
+            if (!isMergedText && wZatInput && wSisaInput && bBersihInput) {
+                var wzStr = (wZatInput.value || '').trim();
+                var wsStr = (wSisaInput.value || '').trim();
+                if (wzStr !== '' && !isNonNumericText(wzStr) && !isNonNumericText(wsStr)) {
+                    var wZat = parseNum(wzStr);
+                    var wSisa = wsStr !== '' ? parseNum(wsStr) : 0;
+                    if (wZat > 0 && wZat >= wSisa && document.activeElement !== bBersihInput) {
+                        bBersihInput.value = (wZat - wSisa).toFixed(4);
+                    }
+                }
+            }
+
+            if (cInput && !cInput.dataset.manualEdited && fpInput && bBersihInput && !isMergedText) {
+                var bB = parseNum(bBersihInput.value);
+                var fpV = parseNum(fpInput.value);
+                if (bB > 0 && fpV > 0 && document.activeElement !== cInput) {
+                    var bMg = (bB < 2.0) ? (bB * 1000) : bB;
+                    cInput.value = parseFloat((bMg / fpV).toPrecision(8)).toString();
                 }
             }
 
             // Rasio Ion Sesuai Rumus Penguji:
             // Intensitas (A) = area_qualifier_1
-            // Qualifier (B)  = area_qualifier_2
-            // Qualifier (C)  = area_qualifier_3
-            // Rasio 1 (B/A) = Qualifier (B) / Intensitas (A) * 100
-            // Rasio 2 (C/A) = Qualifier (C) / Intensitas (A) * 100
-            var intAInput = tr.querySelector('input[name*="[area_qualifier_1]"]'); // Intensitas (A)
-            var qualBInput = tr.querySelector('input[name*="[area_qualifier_2]"]'); // Qualifier (B)
-            var qualCInput = tr.querySelector('input[name*="[area_qualifier_3]"]'); // Qualifier (C)
+            // Qualifier Ion 1 (B) = area_qualifier_2
+            // Qualifier Ion 2 (C) = area_qualifier_3
+            // Rasio 1 (B/A) = Qualifier Ion 1 (B) / Intensitas (A) * 100
+            // Rasio 2 (C/A) = Qualifier Ion 2 (C) / Intensitas (A) * 100
+            var intAInput = tr.querySelector('input[name*="[area_qualifier_1]"]');
+            var qualBInput = tr.querySelector('input[name*="[area_qualifier_2]"]');
+            var qualCInput = tr.querySelector('input[name*="[area_qualifier_3]"]');
 
             var r1Input = tr.querySelector('input[name*="[rasio_ion_1]"]');
             var r2Input = tr.querySelector('input[name*="[rasio_ion_2]"]');
-            var r3Input = tr.querySelector('input[name*="[rasio_ion_3]"]');
 
-            var intA = parseFloat(intAInput ? intAInput.value.replace(',', '.') : 0) || 0;
-            var qualB = parseFloat(qualBInput ? qualBInput.value.replace(',', '.') : 0) || 0;
-            var qualC = parseFloat(qualCInput ? qualCInput.value.replace(',', '.') : 0) || 0;
+            var intA = parseNum(intAInput ? intAInput.value : 0);
+            var qualB = parseNum(qualBInput ? qualBInput.value : 0);
+            var qualC = parseNum(qualCInput ? qualCInput.value : 0);
 
             if (intA > 0) {
-                if (r1Input && qualB > 0) r1Input.value = ((qualB / intA) * 100).toFixed(3);
-                if (r2Input && qualC > 0) r2Input.value = ((qualC / intA) * 100).toFixed(3);
+                if (r1Input && qualB > 0 && document.activeElement !== r1Input) r1Input.value = ((qualB / intA) * 100).toFixed(3);
+                if (r2Input && qualC > 0 && document.activeElement !== r2Input) r2Input.value = ((qualC / intA) * 100).toFixed(3);
             }
         }
 
-        // Listener GC-MS input & change secara real-time live
+        // Listener GC-MS input, change & toggle mode Spike
+        document.addEventListener('click', function(e) {
+            var btn = e.target.closest('.btn-toggle-gcms-spike-mode');
+            if (!btn) return;
+            var tr = btn.closest('tr');
+            if (!tr) return;
+            if (tr.dataset.gcmsNumericMode === '1') {
+                tr.dataset.gcmsNumericMode = '0';
+                tr.dataset.gcmsTextMode = '1';
+            } else {
+                tr.dataset.gcmsNumericMode = '1';
+                tr.dataset.gcmsTextMode = '0';
+            }
+            syncGCMSBobotMergeRow(tr);
+        });
+
         document.addEventListener('input', function(e) {
-            if (e.target && e.target.matches('input[name*="[tabel_gcms]"]')) {
+            if (!e.target || !e.target.name) return;
+            var nm = e.target.name;
+            if (nm.indexOf('[tabel_regresi_kurva_baku]') !== -1 && nm.indexOf('[kadar_ug_ml]') !== -1) {
+                if (e.target.value.trim() === '') delete e.target.dataset.manualEdited;
+                else e.target.dataset.manualEdited = 'true';
+                return;
+            }
+            if (nm.indexOf('[tabel_gcms]') !== -1 || nm.indexOf('[tabel_regresi_kurva_baku]') !== -1 || nm.indexOf('[baku_kadar]') !== -1 || nm.indexOf('[baku_sp]') !== -1) {
                 var tr = e.target.closest('tr');
-                if (tr) hitungBarisGCMS(tr);
+                if (tr && nm.indexOf('[tabel_gcms]') !== -1 && (nm.indexOf('[wadah_zat]') !== -1 || nm.indexOf('[wadah_sisa]') !== -1 || nm.indexOf('[bobot_bersih]') !== -1)) {
+                    syncGCMSBobotMergeRow(tr, e.target);
+                }
+                var pane = e.target.closest('.form-tab-pane-uji');
+                if (pane) hitungGCMSPane(pane);
+                else hitungGCMS();
             }
         });
         document.addEventListener('change', function(e) {
-            if (e.target && e.target.matches('input[name*="[tabel_gcms]"]')) {
-                var tr = e.target.closest('tr');
-                if (tr) hitungBarisGCMS(tr);
+            if (!e.target || !e.target.name) return;
+            var nm = e.target.name;
+            if (nm.indexOf('[tabel_gcms]') !== -1 || nm.indexOf('[tabel_regresi_kurva_baku]') !== -1 || nm.indexOf('[baku_kadar]') !== -1 || nm.indexOf('[baku_sp]') !== -1) {
+                var pane = e.target.closest('.form-tab-pane-uji');
+                if (pane) hitungGCMSPane(pane);
+                else hitungGCMS();
             }
         });
 
@@ -7290,6 +7724,51 @@
         document.querySelectorAll('.form-tab-pane-uji').forEach(function(pane) {
             updateTahapVisibility(pane);
             if (typeof updateMetodeKadarUI === 'function') updateMetodeKadarUI(pane);
+        });
+
+        // Pertahankan nilai konsentrasi yang sebelumnya diedit manual & sinkronkan merge baris teks Identifikasi KCKT sebelum kalkulasi awal
+        document.querySelectorAll('.form-tab-pane-uji input[name*="[tabel_hplc]"][name*="[konsentrasi]"]').forEach(function(cEl) {
+            var tr = cEl.closest('tr');
+            if (!tr) return;
+            syncHPLCBobotMergeRow(tr);
+            var cValStr = cEl.value.trim();
+            if (cValStr !== '') {
+                var bBersihEl = tr.querySelector('input[name*="[bobot_bersih]"]');
+                var fpEl = tr.querySelector('input[name*="[faktor_pengenceran]"]');
+                var bVal = parseNum(bBersihEl ? bBersihEl.value : 0);
+                var fpVal = parseNum(fpEl ? fpEl.value : 0);
+                if (bVal > 0 && fpVal > 0) {
+                    var bMg = (bVal < 2.0) ? (bVal * 1000) : bVal;
+                    var autoC = bMg / fpVal;
+                    if (Math.abs(parseNum(cValStr) - autoC) > 1e-6) {
+                        cEl.dataset.manualEdited = "true";
+                    }
+                } else {
+                    cEl.dataset.manualEdited = "true";
+                }
+            }
+        });
+
+        // Pertahankan nilai konsentrasi / kadar_ug_ml yang sebelumnya diedit manual pada GC-MS sebelum kalkulasi awal
+        document.querySelectorAll('.form-tab-pane-uji input[name*="[tabel_gcms]"][name*="[konsentrasi]"]').forEach(function(cEl) {
+            var tr = cEl.closest('tr');
+            if (!tr) return;
+            syncGCMSBobotMergeRow(tr);
+            var cValStr = cEl.value.trim();
+            if (cValStr !== '') {
+                var bEl = tr.querySelector('input[name*="[bobot_bersih]"]');
+                var fpEl = tr.querySelector('input[name*="[faktor_pengenceran]"]');
+                var bVal = parseNum(bEl ? bEl.value : 0);
+                var fpVal = parseNum(fpEl ? fpEl.value : 0);
+                if (bVal > 0 && fpVal > 0) {
+                    var bMg = (bVal < 2.0) ? (bVal * 1000) : bVal;
+                    if (Math.abs(parseNum(cValStr) - (bMg / fpVal)) > 1e-5) {
+                        cEl.dataset.manualEdited = "true";
+                    }
+                } else {
+                    cEl.dataset.manualEdited = "true";
+                }
+            }
         });
 
         // Inisialisasi awal kalkulator otomatis & evaluasi kesimpulan

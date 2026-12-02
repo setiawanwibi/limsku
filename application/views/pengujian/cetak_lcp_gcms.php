@@ -388,8 +388,8 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
                 <th style="width: 7%;">Wadah+zat</th>
                 <th style="width: 7%;">Wadah+sisa</th>
                 <th style="width: 6%;">Zat</th>
-                <th style="width: 7%;">Qualifier (B)</th>
-                <th style="width: 7%;">Qualifier (C)</th>
+                <th style="width: 7%;">Qualifier Ion 1 (B)</th>
+                <th style="width: 7%;">Qualifier Ion 2 (C)</th>
                 <th style="width: 6%;">B/A (%)</th>
                 <th style="width: 6%;">C/A (%)</th>
             </tr>
@@ -398,6 +398,7 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
             <?php
             $rows = !empty($tabel_gcms) ? $tabel_gcms : array(
                 array('kategori' => 'Baku Pembanding'),
+                array('kategori' => 'Baku Terkoreksi'),
                 array('kategori' => 'Baku Internal'),
                 array('kategori' => '1. Zat Uji'),
                 array('kategori' => '   Baku Internal Zat Uji 1'),
@@ -407,16 +408,36 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
                 array('kategori' => 'Spiked Sample: Baku')
             );
 
+            $is_num_gcms = function($s) {
+                $s = trim((string)$s);
+                if ($s === '' || $s === '-') return false;
+                return is_numeric(str_replace(',', '.', $s));
+            };
+
             foreach ($rows as $r):
                 $kat = $r['kategori'] ?? '-';
-                $w_zat = isset($r['wadah_zat']) && is_numeric($r['wadah_zat']) ? number_format((float)$r['wadah_zat'], 4, '.', '') : '-';
-                $w_sisa = isset($r['wadah_sisa']) && is_numeric($r['wadah_sisa']) ? number_format((float)$r['wadah_sisa'], 4, '.', '') : '-';
+                $raw_wz = trim((string)($r['wadah_zat'] ?? ''));
+                $raw_ws = trim((string)($r['wadah_sisa'] ?? ''));
+                $raw_bb = trim((string)($r['bobot_bersih'] ?? ''));
+
+                $is_spike = (stripos($kat, 'spiked') !== false);
+                $is_spike_top = ($is_spike && stripos($kat, 'uji') !== false);
+                $is_spike_bottom = ($is_spike && stripos($kat, 'baku') !== false);
+
+                $is_text_bobot = ($raw_wz !== '' && $raw_wz !== '-' && !$is_num_gcms($raw_wz))
+                              || ($raw_bb !== '' && $raw_bb !== '-' && !$is_num_gcms($raw_bb));
+                $is_spike_merged = ($is_spike && ($is_text_bobot || ($raw_ws === '' && $raw_bb === '')));
+
+                $w_zat = $is_num_gcms($raw_wz) ? number_format((float)str_replace(',', '.', $raw_wz), 4, '.', '') : ($raw_wz !== '' ? $raw_wz : '-');
+                $w_sisa = $is_num_gcms($raw_ws) ? number_format((float)str_replace(',', '.', $raw_ws), 4, '.', '') : ($raw_ws !== '' ? $raw_ws : '-');
                 
                 $b_bersih = '-';
-                if (isset($r['wadah_zat']) && is_numeric($r['wadah_zat']) && isset($r['wadah_sisa']) && is_numeric($r['wadah_sisa'])) {
-                    $b_bersih = number_format((float)$r['wadah_zat'] - (float)$r['wadah_sisa'], 4, '.', '');
-                } elseif (isset($r['bobot_bersih']) && is_numeric($r['bobot_bersih'])) {
-                    $b_bersih = number_format((float)$r['bobot_bersih'], 4, '.', '');
+                if ($is_num_gcms($raw_wz) && $is_num_gcms($raw_ws)) {
+                    $b_bersih = number_format((float)str_replace(',', '.', $raw_wz) - (float)str_replace(',', '.', $raw_ws), 4, '.', '');
+                } elseif ($is_num_gcms($raw_bb)) {
+                    $b_bersih = number_format((float)str_replace(',', '.', $raw_bb), 4, '.', '');
+                } elseif ($raw_bb !== '') {
+                    $b_bersih = $raw_bb;
                 }
 
                 $area_a = isset($r['area_quantifier']) && is_numeric($r['area_quantifier']) ? (float)$r['area_quantifier'] : 0;
@@ -426,22 +447,34 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
 
                 $r1 = ($int_a > 0 && $qual_b > 0) ? number_format(($qual_b / $int_a) * 100, 3, '.', '') : (isset($r['rasio_ion_1']) && is_numeric($r['rasio_ion_1']) ? number_format((float)$r['rasio_ion_1'], 3, '.', '') : '-');
                 $r2 = ($int_a > 0 && $qual_c > 0) ? number_format(($qual_c / $int_a) * 100, 3, '.', '') : (isset($r['rasio_ion_2']) && is_numeric($r['rasio_ion_2']) ? number_format((float)$r['rasio_ion_2'], 3, '.', '') : '-');
+                $rs_attr = $is_spike_top ? ' rowspan="2" style="vertical-align: middle;"' : '';
             ?>
             <tr>
                 <td><strong><?php echo html_escape($kat); ?></strong></td>
-                <td class="text-right"><?php echo $w_zat; ?></td>
-                <td class="text-right"><?php echo $w_sisa; ?></td>
-                <td class="text-right text-bold"><?php echo $b_bersih; ?></td>
-                <td class="text-center"><?php echo html_escape($r['faktor_pengenceran'] ?? '-'); ?></td>
-                <td class="text-center"><?php echo html_escape($r['konsentrasi'] ?? '-'); ?></td>
-                <td class="text-center"><?php echo html_escape($r['waktu_retensi'] ?? '-'); ?></td>
-                <td class="text-right text-bold"><?php echo $area_a > 0 ? number_format($area_a, 0, '.', ',') : '-'; ?></td>
-                <td class="text-right"><?php echo $int_a > 0 ? number_format($int_a, 0, '.', ',') : '-'; ?></td>
-                <td class="text-right"><?php echo $qual_b > 0 ? number_format($qual_b, 0, '.', ',') : '-'; ?></td>
-                <td class="text-right"><?php echo $qual_c > 0 ? number_format($qual_c, 0, '.', ',') : '-'; ?></td>
-                <td class="text-center text-bold"><?php echo $r1; ?></td>
-                <td class="text-center text-bold"><?php echo $r2; ?></td>
-                <td class="text-center"><?php echo html_escape($r['rasio_area_internal'] ?? '-'); ?></td>
+                <?php if ($is_text_bobot || $is_spike_merged): ?>
+                    <?php
+                        $merged_bobot_txt = ($raw_wz !== '' && $raw_wz !== '-' && !$is_num_gcms($raw_wz))
+                            ? $raw_wz
+                            : (($raw_bb !== '' && $raw_bb !== '-' && !$is_num_gcms($raw_bb)) ? $raw_bb : ($raw_wz !== '' ? $raw_wz : '-'));
+                    ?>
+                    <td colspan="3" class="text-center"><?php echo html_escape($merged_bobot_txt); ?></td>
+                <?php else: ?>
+                    <td class="text-right"><?php echo html_escape($w_zat); ?></td>
+                    <td class="text-right"><?php echo html_escape($w_sisa); ?></td>
+                    <td class="text-right text-bold"><?php echo html_escape($b_bersih); ?></td>
+                <?php endif; ?>
+                <?php if (!$is_spike_bottom): ?>
+                <td class="text-center"<?php echo $rs_attr; ?>><?php echo html_escape(!empty($r['faktor_pengenceran']) ? $r['faktor_pengenceran'] : '-'); ?></td>
+                <td class="text-center"<?php echo $rs_attr; ?>><?php echo html_escape(!empty($r['konsentrasi']) ? $r['konsentrasi'] : '-'); ?></td>
+                <td class="text-center"<?php echo $rs_attr; ?>><?php echo html_escape(!empty($r['waktu_retensi']) ? $r['waktu_retensi'] : '-'); ?></td>
+                <td class="text-right text-bold"<?php echo $rs_attr; ?>><?php echo $area_a > 0 ? number_format($area_a, 0, '.', ',') : '-'; ?></td>
+                <td class="text-right"<?php echo $rs_attr; ?>><?php echo $int_a > 0 ? number_format($int_a, 0, '.', ',') : '-'; ?></td>
+                <td class="text-right"<?php echo $rs_attr; ?>><?php echo $qual_b > 0 ? number_format($qual_b, 0, '.', ',') : '-'; ?></td>
+                <td class="text-right"<?php echo $rs_attr; ?>><?php echo $qual_c > 0 ? number_format($qual_c, 0, '.', ',') : '-'; ?></td>
+                <td class="text-center text-bold"<?php echo $rs_attr; ?>><?php echo $r1; ?></td>
+                <td class="text-center text-bold"<?php echo $rs_attr; ?>><?php echo $r2; ?></td>
+                <td class="text-center"<?php echo $rs_attr; ?>><?php echo html_escape(!empty($r['rasio_area_internal']) ? $r['rasio_area_internal'] : '-'); ?></td>
+                <?php endif; ?>
             </tr>
             <?php endforeach; ?>
         </tbody>
@@ -452,20 +485,25 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
         <strong>Evaluasi Rasio Ion:</strong> (Syarat Keberterimaan: &plusmn; 40% atau sesuai tabel acuan)
         <table class="table-data" style="margin-top: 2px;">
             <tr>
-                <td style="width: 33%;">
+                <td style="width: 25%;">
+                    <strong>Rasio Ion 1 Etilen Glikol:</strong><br>
+                    Baku: <?php echo html_escape($p['rasio_ion_1_eg_baku'] ?? '-'); ?> | Uji 1: <?php echo html_escape($p['rasio_ion_1_eg_uji1'] ?? '-'); ?> | Uji 2: <?php echo html_escape($p['rasio_ion_1_eg_uji2'] ?? '-'); ?><br>
+                    Rentang: <?php echo html_escape($p['rasio_ion_1_eg_rentang_baku'] ?? '-'); ?> | Kesimpulan: <strong><?php echo html_escape($p['rasio_ion_1_eg_kesimpulan'] ?? 'MS'); ?></strong>
+                </td>
+                <td style="width: 25%;">
                     <strong>Rasio Ion 1:</strong><br>
-                    Rentang Baku: <?php echo html_escape($p['rasio_ion_1_rentang_baku'] ?? '-'); ?><br>
-                    Kesimpulan: <strong><?php echo html_escape($p['rasio_ion_1_kesimpulan'] ?? 'MS'); ?></strong>
+                    Baku: <?php echo html_escape($p['rasio_ion_1_baku'] ?? '-'); ?> | Uji 1: <?php echo html_escape($p['rasio_ion_1_uji1'] ?? '-'); ?> | Uji 2: <?php echo html_escape($p['rasio_ion_1_uji2'] ?? '-'); ?><br>
+                    Rentang: <?php echo html_escape($p['rasio_ion_1_rentang_baku'] ?? '-'); ?> | Kesimpulan: <strong><?php echo html_escape($p['rasio_ion_1_kesimpulan'] ?? 'MS'); ?></strong>
                 </td>
-                <td style="width: 33%;">
+                <td style="width: 25%;">
                     <strong>Rasio Ion 2:</strong><br>
-                    Rentang Baku: <?php echo html_escape($p['rasio_ion_2_rentang_baku'] ?? '-'); ?><br>
-                    Kesimpulan: <strong><?php echo html_escape($p['rasio_ion_2_kesimpulan'] ?? 'MS'); ?></strong>
+                    Baku: <?php echo html_escape($p['rasio_ion_2_baku'] ?? '-'); ?> | Uji 1: <?php echo html_escape($p['rasio_ion_2_uji1'] ?? '-'); ?> | Uji 2: <?php echo html_escape($p['rasio_ion_2_uji2'] ?? '-'); ?><br>
+                    Rentang: <?php echo html_escape($p['rasio_ion_2_rentang_baku'] ?? '-'); ?> | Kesimpulan: <strong><?php echo html_escape($p['rasio_ion_2_kesimpulan'] ?? 'MS'); ?></strong>
                 </td>
-                <td style="width: 34%;">
+                <td style="width: 25%;">
                     <strong>Rasio Ion 3:</strong><br>
-                    Rentang Baku: <?php echo html_escape($p['rasio_ion_3_rentang_baku'] ?? '-'); ?><br>
-                    Kesimpulan: <strong><?php echo html_escape($p['rasio_ion_3_kesimpulan'] ?? 'MS'); ?></strong>
+                    Baku: <?php echo html_escape($p['rasio_ion_3_baku'] ?? '-'); ?> | Uji 1: <?php echo html_escape($p['rasio_ion_3_uji1'] ?? '-'); ?> | Uji 2: <?php echo html_escape($p['rasio_ion_3_uji2'] ?? '-'); ?><br>
+                    Rentang: <?php echo html_escape($p['rasio_ion_3_rentang_baku'] ?? '-'); ?> | Kesimpulan: <strong><?php echo html_escape($p['rasio_ion_3_kesimpulan'] ?? 'MS'); ?></strong>
                 </td>
             </tr>
         </table>
