@@ -23,7 +23,10 @@ $meta = $sopMap[$kode] ?? array('PENGUJIAN KOSMETIK', 'POM-06.02/CFM.01/SOP.01')
         .no-print { text-align: right; margin-bottom: 10px; }
         .btn-print { background: #1e3a8a; color: #fff; border: none; padding: 6px 14px; border-radius: 4px; cursor: pointer; font-size: 12px; }
         @media print { .no-print { display: none; } body { padding: 0; } }
-        .header-box { text-align: center; margin-bottom: 8px; border-bottom: 2px solid #000; padding-bottom: 6px; }
+        .header-box { display: flex; align-items: center; margin-bottom: 8px; border-bottom: 2px solid #000; padding-bottom: 6px; }
+        .header-box .logo { width: 68px; text-align: center; }
+        .header-box .logo img { width: 58px; height: auto; }
+        .header-box .titles { flex: 1; text-align: center; }
         .header-box h3 { margin: 0; font-size: 12pt; }
         .header-box p { margin: 2px 0 0; font-size: 9.5pt; }
         table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
@@ -38,8 +41,12 @@ $meta = $sopMap[$kode] ?? array('PENGUJIAN KOSMETIK', 'POM-06.02/CFM.01/SOP.01')
 <body>
     <div class="no-print"><button class="btn-print" onclick="window.print()">Cetak / Simpan PDF</button></div>
     <div class="header-box">
-        <h3>LAMPIRAN CATATAN PENGUJIAN — <?php echo html_escape($meta[0]); ?></h3>
-        <p>Laboratorium Kimia Balai Besar POM di Bandar Lampung (<?php echo html_escape($kode . ' • ' . $meta[1]); ?>)</p>
+        <div class="logo"><img src="<?php echo base_url('assets/img/bpom_logo_excel.png'); ?>" alt="BADAN POM"></div>
+        <div class="titles">
+            <h3>LAMPIRAN CATATAN PENGUJIAN — <?php echo html_escape($meta[0]); ?></h3>
+            <p>Laboratorium Kimia Balai Besar POM di Bandar Lampung (<?php echo html_escape($kode . ' • ' . $meta[1]); ?>)</p>
+        </div>
+        <div style="width:68px;"></div>
     </div>
 
     <table class="no-border">

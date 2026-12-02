@@ -675,7 +675,7 @@
     <div class="proses-sesi-card">
         <div class="proses-sesi-body">
 
-            <form id="formProsesSesi" action="<?php echo site_url('pengujian/proses_sesi/' . $sesi['id']); ?>" method="post" enctype="multipart/form-data">
+            <form id="formProsesSesi" action="<?php echo site_url('pengujian/proses_sesi/' . $sesi['id']); ?>" method="post" enctype="multipart/form-data" novalidate>
 
                 <input
                     type="hidden"
@@ -1090,7 +1090,7 @@
                                                                 ?>
                                                                 <?php
                                                                     $fld_id = isset($fld['id']) ? $fld['id'] : '';
-                                                                    if (empty($fld_id)) continue;
+                                                                    if (empty($fld_id) || stripos($fld_id, 'kesimpulan') !== false) continue;
 
                                                                     $fld_label = isset($fld['label']) ? $fld['label'] : ucwords(str_replace('_', ' ', $fld_id));
                                                                     $fld_type = isset($fld['type']) ? $fld['type'] : 'text';
@@ -2443,7 +2443,7 @@
             }
 
             // 2b. KCKT KAFEIN, PEWARNA SIMULTAN & ICP-MS PANGAN — Kesimpulan ditentukan analis berdasarkan batas cemaran/persyaratan PBPOM/SNI
-            if (kodeTpl === 'PANG-KIM-05' || kodeTpl === 'PANG-KIM-06' || kodeTpl === 'PANG-KIM-07' || kodeTpl === 'PANG-KIM-08') {
+            if (kodeTpl === 'PANG-KIM-05' || kodeTpl === 'PANG-KIM-06' || kodeTpl === 'PANG-KIM-07' || kodeTpl === 'PANG-KIM-08' || kodeTpl === 'KOS-KIM-08' || kodeTpl === 'KOS-KIM-09' || kodeTpl === 'KOS-KIM-10') {
                 return;
             }
 
@@ -4054,8 +4054,16 @@
                     hitungKafeinPanganPane(pane);
                     return;
                 }
-                if (kodeTpl === 'PANG-KIM-07' || kodeTpl === 'PANG-KIM-08') {
+                if (kodeTpl === 'PANG-KIM-07' || kodeTpl === 'PANG-KIM-08' || kodeTpl === 'KOS-KIM-10') {
                     hitungIcpMsPanganPane(pane);
+                    return;
+                }
+                if (kodeTpl === 'KOS-KIM-08') {
+                    hitungAasKosmetikPane(pane);
+                    return;
+                }
+                if (kodeTpl === 'KOS-KIM-09') {
+                    hitungGcKosmetikPane(pane);
                     return;
                 }
                 if (kodeTpl === 'PANG-KIM-04') {
@@ -4951,6 +4959,226 @@
                 }
             }
         }
+
+        function hitungAasKosmetikPane(pane) {
+            if (!pane) return;
+            var setVal = function(namePart, val, dec) {
+                var el = pane.querySelector('input[name*="[' + namePart + ']"]');
+                if (!el) return;
+                if (val === '' || val === null || val === undefined || (typeof val === 'number' && !isFinite(val))) {
+                    el.value = '';
+                } else if (typeof val === 'number') {
+                    el.value = (typeof dec === 'number') ? val.toFixed(dec) : String(val);
+                } else {
+                    el.value = val;
+                }
+            };
+
+            var cInduk = evalSafeExpr((pane.querySelector('input[name*="[baku_induk_ugl]"]') || {}).value);
+            if (!isFinite(cInduk)) cInduk = 1000000;
+
+            var pts = [];
+            var kerjaInps = pane.querySelectorAll('input[name*="[tabel_baku_kerja]"]');
+            if (kerjaInps.length > 0) {
+                var tbl = kerjaInps[0].closest('table');
+                Array.from(tbl.querySelectorAll('tbody tr')).forEach(function(tr) {
+                    var fp = evalSafeExpr((tr.querySelector('input[name*="[faktor_pengenceran]"]') || {}).value);
+                    var inpC = tr.querySelector('input[name*="[konsentrasi]"]');
+                    var cVal = NaN;
+                    if (isFinite(fp) && fp > 0) {
+                        cVal = cInduk / fp;
+                        if (inpC) inpC.value = cVal.toFixed(4);
+                    } else if (inpC) {
+                        cVal = evalSafeExpr(inpC.value);
+                    }
+                    var absVal = evalSafeExpr((tr.querySelector('input[name*="[serapan]"]') || {}).value);
+                    if (isFinite(cVal) && isFinite(absVal)) pts.push({ x: cVal, y: absVal });
+                });
+            }
+
+            var slope = NaN, intercept = NaN, rVal = NaN, r2Val = NaN;
+            if (pts.length >= 2) {
+                var n = pts.length, sx = 0, sy = 0;
+                pts.forEach(function(p) { sx += p.x; sy += p.y; });
+                var mx = sx / n, my = sy / n, sxx = 0, syy = 0, sxy = 0;
+                pts.forEach(function(p) { var dx = p.x - mx, dy = p.y - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; });
+                if (sxx > 0) {
+                    slope = sxy / sxx;
+                    intercept = my - slope * mx;
+                    rVal = syy > 0 ? (sxy / Math.sqrt(sxx * syy)) : NaN;
+                    r2Val = isFinite(rVal) ? (rVal * rVal) : NaN;
+                    var sign = slope >= 0 ? ' + ' : ' - ';
+                    setVal('persamaan_regresi', 'y = ' + intercept.toFixed(6) + sign + Math.abs(slope).toFixed(6) + 'x');
+                    setVal('intercept', intercept, 6);
+                    setVal('slope', slope, 6);
+                    setVal('koefisien_korelasi', rVal, 6);
+                }
+            }
+            renderKafeinRegressionSVG(pane, pts, slope, intercept, rVal, r2Val);
+
+            var kadars = [];
+            var ujiInps = pane.querySelectorAll('input[name*="[tabel_zat_uji]"]');
+            if (ujiInps.length > 0) {
+                var tblU = ujiInps[0].closest('table');
+                Array.from(tblU.querySelectorAll('tbody tr')).forEach(function(tr, idx) {
+                    var wz = evalSafeExpr((tr.querySelector('input[name*="[wadah_zat]"]') || {}).value);
+                    var ws = evalSafeExpr((tr.querySelector('input[name*="[wadah_sisa]"]') || {}).value);
+                    var inpBB = tr.querySelector('input[name*="[bobot_bersih]"]');
+                    var w = (isFinite(wz) && isFinite(ws)) ? (wz - ws) : evalSafeExpr(inpBB ? inpBB.value : '');
+                    if (isFinite(wz) && isFinite(ws) && inpBB) inpBB.value = w.toFixed(4);
+
+                    var fu = evalSafeExpr((tr.querySelector('input[name*="[faktor_pengenceran]"]') || {}).value);
+                    var au = evalSafeExpr((tr.querySelector('input[name*="[serapan]"]') || {}).value);
+                    if (isFinite(au) && isFinite(slope) && slope !== 0 && isFinite(intercept) && isFinite(fu) && isFinite(w) && w > 0) {
+                        kadars[idx] = (((au - intercept) / slope) * fu * 0.001) / w;
+                    }
+                });
+            }
+            var k1 = isFinite(kadars[0]) ? kadars[0] : NaN;
+            var k2 = isFinite(kadars[1]) ? kadars[1] : NaN;
+            setVal('kadar_replikasi_1', k1, 4);
+            setVal('kadar_replikasi_2', k2, 4);
+            var kRata = (isFinite(k1) && isFinite(k2)) ? ((k1 + k2) / 2) : (isFinite(k1) ? k1 : k2);
+            setVal('kadar_rata_mg', kRata, 4);
+            if (isFinite(k1) && isFinite(k2) && isFinite(kRata) && kRata !== 0) {
+                setVal('rpd', (Math.abs(k1 - k2) / Math.abs(kRata)) * 100, 2);
+                var cFrac = Math.abs(kRata) / 1000000;
+                if (cFrac > 0) setVal('syarat_horwitz', 0.5 * Math.pow(2, 1 - 0.5 * Math.log10(cFrac)), 2);
+            }
+        }
+
+        function hitungGcKosmetikPane(pane) {
+            if (!pane) return;
+            var setVal = function(namePart, val) {
+                var el = pane.querySelector('input[name*="[' + namePart + ']"]');
+                if (el) el.value = val;
+            };
+            var stats = function(arr) {
+                var n = arr.length;
+                if (n < 2) return null;
+                var mean = arr.reduce(function(a, b) { return a + b; }, 0) / n;
+                var variance = arr.reduce(function(a, b) { return a + Math.pow(b - mean, 2); }, 0) / (n - 1);
+                var sd = Math.sqrt(variance);
+                return { mean: mean, sd: sd, rsd: mean !== 0 ? (sd / mean) * 100 : 0 };
+            };
+
+            // 1. UKS RSD & LoD = 3 * SD
+            var uksInps = pane.querySelectorAll('input[name*="[tabel_uks_gc]"]');
+            if (uksInps.length > 0) {
+                var tblUks = uksInps[0].closest('table');
+                var trsUks = Array.from(tblUks.querySelectorAll('tbody tr'));
+                var biVals = [1,2,3,4,5,6].map(function(i) {
+                    return evalSafeExpr((trsUks[3] && trsUks[3].querySelector('input[name*="[u' + i + ']"]') || {}).value);
+                });
+                for (var r = 0; r < 3; r++) {
+                    if (!trsUks[r]) continue;
+                    var ratios = [];
+                    for (var i = 1; i <= 6; i++) {
+                        var av = evalSafeExpr((trsUks[r].querySelector('input[name*="[u' + i + ']"]') || {}).value);
+                        var bv = biVals[i - 1];
+                        if (isFinite(av) && isFinite(bv) && bv > 0) ratios.push(av / bv);
+                    }
+                    var st = stats(ratios);
+                    var inpRsd = trsUks[r].querySelector('input[name*="[rsd]"]');
+                    var inpLod = trsUks[r].querySelector('input[name*="[lod_uks]"]');
+                    if (st) {
+                        if (inpRsd) inpRsd.value = st.rsd.toFixed(4);
+                        if (inpLod) inpLod.value = (3 * st.sd).toFixed(6);
+                    }
+                }
+            }
+
+            // 2. Kurva Kalibrasi (Metanol, Etanol, Isopropanol)
+            var kurvaInps = pane.querySelectorAll('input[name*="[tabel_kurva_gc]"]');
+            var reg = { metanol: null, etanol: null, isopropanol: null };
+            if (kurvaInps.length > 0) {
+                var tblK = kurvaInps[0].closest('table');
+                var trsK = Array.from(tblK.querySelectorAll('tbody tr'));
+                var getRowVals = function(rowIdx) {
+                    return [1,2,3,4,5].map(function(i) {
+                        return evalSafeExpr((trsK[rowIdx] && trsK[rowIdx].querySelector('input[name*="[t' + i + ']"]') || {}).value);
+                    });
+                };
+                var biKurva = getRowVals(6);
+                var mapAnalit = [
+                    { key: 'metanol', cRow: 0, aRow: 1 },
+                    { key: 'etanol', cRow: 2, aRow: 3 },
+                    { key: 'isopropanol', cRow: 4, aRow: 5 }
+                ];
+                mapAnalit.forEach(function(m) {
+                    var cs = getRowVals(m.cRow);
+                    var areas = getRowVals(m.aRow);
+                    var pts = [];
+                    for (var i = 0; i < 5; i++) {
+                        if (isFinite(cs[i]) && isFinite(areas[i]) && isFinite(biKurva[i]) && biKurva[i] > 0) {
+                            pts.push({ x: cs[i], y: areas[i] / biKurva[i] });
+                        }
+                    }
+                    if (pts.length >= 2) {
+                        var n = pts.length, sx = 0, sy = 0;
+                        pts.forEach(function(p) { sx += p.x; sy += p.y; });
+                        var mx = sx / n, my = sy / n, sxx = 0, syy = 0, sxy = 0;
+                        pts.forEach(function(p) { var dx = p.x - mx, dy = p.y - my; sxx += dx*dx; syy += dy*dy; sxy += dx*dy; });
+                        if (sxx > 0) {
+                            var b = sxy / sxx, a = my - b * mx, rV = syy > 0 ? (sxy / Math.sqrt(sxx * syy)) : NaN;
+                            reg[m.key] = { b: b, a: a, r: rV };
+                            var trA = trsK[m.aRow];
+                            if (trA) {
+                                var ib = trA.querySelector('input[name*="[slope_b]"]');
+                                var ia = trA.querySelector('input[name*="[intercept_a]"]');
+                                var ir = trA.querySelector('input[name*="[r_val]"]');
+                                if (ib) ib.value = b.toFixed(6);
+                                if (ia) ia.value = a.toFixed(6);
+                                if (ir) ir.value = isFinite(rV) ? rV.toFixed(6) : '';
+                            }
+                        }
+                    }
+                });
+            }
+
+            // 3. Zat Uji Duplo & Ratio Metanol
+            var ujiInps = pane.querySelectorAll('input[name*="[tabel_zat_uji]"]');
+            if (ujiInps.length > 0) {
+                var tblU = ujiInps[0].closest('table');
+                var trsU = Array.from(tblU.querySelectorAll('tbody tr'));
+                var resK = { metanol: [], etanol: [], isopropanol: [] };
+                trsU.forEach(function(tr, idx) {
+                    var w = evalSafeExpr((tr.querySelector('input[name*="[bobot_g]"]') || {}).value);
+                    var fu = evalSafeExpr((tr.querySelector('input[name*="[fu]"]') || {}).value);
+                    var bi = evalSafeExpr((tr.querySelector('input[name*="[area_bi]"]') || {}).value);
+                    ['metanol', 'etanol', 'isopropanol'].forEach(function(key) {
+                        var area = evalSafeExpr((tr.querySelector('input[name*="[area_' + key + ']"]') || {}).value);
+                        var rg = reg[key];
+                        if (rg && rg.b !== 0 && isFinite(area) && isFinite(bi) && bi > 0 && isFinite(w) && w > 0 && isFinite(fu)) {
+                            var ratioY = area / bi;
+                            if (ratioY > 0) {
+                                var xi = (ratioY - rg.a) / rg.b;
+                                resK[key][idx] = (xi * fu) / (w * 100);
+                            }
+                        }
+                    });
+                });
+                var avgMap = {};
+                ['metanol', 'etanol', 'isopropanol'].forEach(function(key) {
+                    var k1 = resK[key][0], k2 = resK[key][1];
+                    if (isFinite(k1) && isFinite(k2)) {
+                        var avg = (k1 + k2) / 2;
+                        avgMap[key] = avg;
+                        setVal('kadar_' + key + '_rata', avg.toFixed(4));
+                        setVal('rpd_' + key, avg !== 0 ? (Math.abs(k1 - k2) / Math.abs(avg) * 100).toFixed(2) : '-');
+                    } else if (isFinite(k1)) {
+                        avgMap[key] = k1;
+                        setVal('kadar_' + key + '_rata', k1.toFixed(4));
+                        setVal('rpd_' + key, '-');
+                    } else {
+                        setVal('kadar_' + key + '_rata', 'negatif (di bawah LoD)');
+                        setVal('rpd_' + key, '-');
+                    }
+                });
+                setVal('ratio_metanol_etanol', (isFinite(avgMap.metanol) && isFinite(avgMap.etanol) && avgMap.etanol > 0) ? ((avgMap.metanol / avgMap.etanol) * 100).toFixed(4) + ' %' : '-');
+                setVal('ratio_metanol_isopropanol', (isFinite(avgMap.metanol) && isFinite(avgMap.isopropanol) && avgMap.isopropanol > 0) ? ((avgMap.metanol / avgMap.isopropanol) * 100).toFixed(4) + ' %' : '-');
+            }
+        }
         <?php
             $lod_loq_map = array();
             if ($this->db->table_exists('master_lod_loq_logam')) {
@@ -5781,6 +6009,9 @@
                 targetName.indexOf('[baku_kadar_mgl]') !== -1 ||
                 targetName.indexOf('[blanko_sampel_cps]') !== -1 ||
                 targetName.indexOf('[tabel_spiked_sample]') !== -1 ||
+                targetName.indexOf('[baku_induk_ugl]') !== -1 ||
+                targetName.indexOf('[tabel_uks_gc]') !== -1 ||
+                targetName.indexOf('[tabel_kurva_gc]') !== -1 ||
                 targetName.indexOf('[tabel_baku_tabir_surya]') !== -1 ||
                 targetName.indexOf('[tabel_baku_pewarna]') !== -1 ||
                 targetName.indexOf('[tabel_reaksi_warna]') !== -1 ||
@@ -7374,4 +7605,53 @@
     function konfirmasiGantiZatAktif(targetUrl) {
         return confirm('Apakah Anda ingin mengganti pilihan Zat Aktif atau parameter pengujian untuk sesi ini?\n\nSemua data yang telah Anda isi pada parameter yang tetap dipilih akan tersimpan aman dan tidak akan hilang.');
     }
+</script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var form = document.getElementById('formProsesSesi');
+    if (!form) return;
+    form.addEventListener('submit', function(e) {
+        var missing = [];
+        var firstEl = null;
+        var reqs = form.querySelectorAll('[required]');
+        reqs.forEach(function(el) {
+            var condParent = el.closest('.tahap-conditional-item');
+            if (condParent && condParent.style.display === 'none') return;
+            var val = (el.type === 'checkbox' || el.type === 'radio')
+                ? (form.querySelector('input[name="' + el.name + '"]:checked') ? '1' : '')
+                : (el.value || '').trim();
+            if (!val) {
+                if (!firstEl) firstEl = el;
+                var lbl = el.id ? form.querySelector('label[for="' + el.id + '"]') : null;
+                var text = lbl ? lbl.textContent.replace(/\*/g, '').trim() : (el.getAttribute('placeholder') || el.name);
+                if (missing.indexOf(text) === -1) missing.push(text);
+            }
+        });
+        if (missing.length > 0) {
+            e.preventDefault();
+            if (firstEl) {
+                var pane = firstEl.closest('.tab-pane');
+                if (pane && pane.id) {
+                    var tabBtn = document.querySelector('[data-bs-target="#' + pane.id + '"]');
+                    if (tabBtn && window.bootstrap && bootstrap.Tab) {
+                        bootstrap.Tab.getOrCreateInstance(tabBtn).show();
+                    } else if (tabBtn) {
+                        tabBtn.click();
+                    }
+                }
+                setTimeout(function() {
+                    firstEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    firstEl.focus();
+                }, 200);
+            }
+            var msg = 'Field wajib berikut belum diisi:\n- ' + missing.slice(0, 6).join('\n- ') + (missing.length > 6 ? '\n...dan ' + (missing.length - 6) + ' lainnya' : '');
+            if (window.Swal) {
+                Swal.fire({ icon: 'warning', title: 'Belum Bisa Dikirim ke Penyelia', text: msg });
+            } else {
+                alert('Belum Bisa Dikirim ke Penyelia\n\n' + msg);
+            }
+        }
+    });
+});
 </script>

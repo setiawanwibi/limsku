@@ -558,6 +558,50 @@ class Model_Metode extends CI_Model
     }
 
     /**
+     * Ambil daftar kategori kosmetik unik dari master_metode_kosmetik
+     */
+    public function ambil_daftar_kategori_kosmetik($bidang = 'Kimia')
+    {
+        $this->db->select('TRIM(kategori) as nama_zat_aktif, COUNT(*) as total_parameter, GROUP_CONCAT(DISTINCT NULLIF(TRIM(jenis_pengawasan), "") ORDER BY jenis_pengawasan ASC SEPARATOR ", ") as daftar_sediaan');
+        $this->db->where('bidang', $bidang);
+        $this->db->where('status', 'Aktif');
+        $this->db->where("kategori IS NOT NULL AND TRIM(kategori) != ''", NULL, FALSE);
+        $this->db->group_by('TRIM(kategori)');
+        $this->db->order_by('TRIM(kategori)', 'ASC');
+        return $this->db->get('master_metode_kosmetik')->result_array();
+    }
+
+    /**
+     * Ambil parameter uji kosmetik berdasarkan kategori terpilih
+     */
+    public function ambil_parameter_kosmetik_by_kategori($kategori, $bidang = 'Kimia')
+    {
+        $clean_kat = trim(preg_replace('/\s+/', ' ', (string)$kategori));
+        if (empty($clean_kat)) {
+            return array();
+        }
+        $this->db->select('m.id, m.kode_metode, m.kategori as nama_zat_aktif, m.tipe_produk as bentuk_sediaan, m.jenis_pengawasan as jenis_sediaan, m.parameter_uji, m.kelompok_uji as metode_analisa, "" as persyaratan, "" as pustaka_acuan, m.template_id, ft.kode_template, ft.nama_template, ft.kategori as kategori_template, ft.skema_form');
+        $this->db->from('master_metode_kosmetik m');
+        $this->db->join('form_templates ft', 'ft.id = m.template_id', 'left');
+        $this->db->where('TRIM(m.kategori)', $clean_kat);
+        $this->db->where('m.bidang', $bidang);
+        $this->db->where('m.status', 'Aktif');
+        $this->db->order_by('m.parameter_uji', 'ASC');
+        return $this->db->get()->result_array();
+    }
+
+    /**
+     * Ambil 1 baris master metode kosmetik berdasarkan ID
+     */
+    public function ambil_kosmetik_by_id($id)
+    {
+        $this->db->select('m.*, m.kategori as nama_zat_aktif, m.bidang as bidang_pengujian');
+        $this->db->from('master_metode_kosmetik m');
+        $this->db->where('m.id', (int)$id);
+        return $this->db->get()->row_array();
+    }
+
+    /**
      * Evaluasi Cerdas Rekomendasi Pengujian Mikrobiologi:
      * - Sediaan oral nonsteril non-antibiotik: Wajib/Rekomendasi Paket 3 Parameter (ALT, AKK, E. coli)
      * - Antibiotik Nistatin: Wajib/Rekomendasi Penetapan Potensi (OB-MIK-03)

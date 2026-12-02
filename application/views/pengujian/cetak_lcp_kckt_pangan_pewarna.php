@@ -156,12 +156,16 @@ $nip_penyelia  = $sesi['nip_penyelia'] ?? '';
             .page-container { box-shadow: none; width: 100%; min-height: auto; padding: 0; margin: 0; }
         }
         .header-kop {
-            text-align: center;
+            display: flex;
+            align-items: center;
             border-bottom: 2px solid #000;
-            padding-bottom: 4px;
+            padding-bottom: 5px;
             margin-bottom: 6px;
         }
-        .header-kop .doc-no { font-size: 7.5pt; text-align: right; font-weight: bold; }
+        .header-kop .logo { width: 68px; text-align: center; }
+        .header-kop .logo img { width: 58px; height: auto; }
+        .header-kop .titles { flex: 1; text-align: center; }
+        .header-kop .doc-no { font-size: 7.5pt; text-align: right; font-weight: bold; margin-bottom: 2px; }
         .header-kop .title-1 { font-size: 10pt; font-weight: bold; }
         .header-kop .title-2 { font-size: 10.5pt; font-weight: bold; margin-top: 2px; }
         .table-info { width: 100%; border-collapse: collapse; font-size: 7.5pt; margin-bottom: 5px; }
@@ -189,9 +193,13 @@ $nip_penyelia  = $sesi['nip_penyelia'] ?? '';
 
     <div class="page-container">
         <div class="header-kop">
-            <div class="doc-no">POM-06.02/CFM.01/SOP.01/F.01A.12</div>
-            <div class="title-1">LAMPIRAN CATATAN PENGUJIAN</div>
-            <div class="title-2">KROMATOGRAFI CAIR KINERJA TINGGI (PEWARNA SIMULTAN PANGAN)</div>
+            <div class="logo"><img src="<?php echo base_url('assets/img/bpom_logo_excel.png'); ?>" alt="BADAN POM"></div>
+            <div class="titles">
+                <div class="doc-no">POM-06.02/CFM.01/SOP.01/F.01A.12</div>
+                <div class="title-1">LAMPIRAN CATATAN PENGUJIAN</div>
+                <div class="title-2">KROMATOGRAFI CAIR KINERJA TINGGI (PEWARNA SIMULTAN PANGAN)</div>
+            </div>
+            <div style="width:68px;"></div>
         </div>
 
         <table class="table-info">
@@ -466,7 +474,7 @@ $nip_penyelia  = $sesi['nip_penyelia'] ?? '';
             </tr>
             <tr>
                 <td class="tb">Kesimpulan</td>
-                <td class="tb" style="font-size:8.5pt;"><?php echo html_escape($val('kesimpulan', '-')); ?></td>
+                <td class="tb" style="font-size:8.5pt;"><?php echo html_escape($val('kesimpulan', $hasil['kesimpulan'] ?? '-')); ?></td>
             </tr>
         </table>
 

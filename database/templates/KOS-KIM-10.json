@@ -1,0 +1,507 @@
+{
+    "kode_template": "KOS-KIM-10",
+    "nama_template": "LCP ICP-MS Kosmetik - Cemaran Logam",
+    "kategori": "Kimia",
+    "komoditi": "kosmetik",
+    "skema_form": {
+        "kode_dokumen": "POM-06.02/CFM.01/SOP.01/F.01A.18",
+        "judul": "LAMPIRAN CATATAN PENGUJIAN - ICP MS (CEMARAN LOGAM KOSMETIK)",
+        "sections": [
+            {
+                "id": "kondisi_analisis",
+                "title": "A. Kondisi Analisis & Sistem ICP-MS Kosmetik",
+                "fields": [
+                    {
+                        "id": "alat_merk",
+                        "label": "Merk Alat",
+                        "type": "text",
+                        "required": true,
+                        "placeholder": "Contoh: Thermo-Scientific"
+                    },
+                    {
+                        "id": "alat_tipe",
+                        "label": "Tipe / Seri Alat",
+                        "type": "text",
+                        "required": true,
+                        "placeholder": "Contoh: ICAP RQ"
+                    },
+                    {
+                        "id": "detektor",
+                        "label": "Detektor",
+                        "type": "text",
+                        "required": true,
+                        "placeholder": "Contoh: Quadrapole"
+                    },
+                    {
+                        "id": "mass_analit",
+                        "label": "Mass (m/z)",
+                        "type": "text",
+                        "required": true,
+                        "placeholder": "Contoh: 75"
+                    },
+                    {
+                        "id": "mode_icp",
+                        "label": "Mode",
+                        "type": "text",
+                        "placeholder": "Contoh: KED"
+                    },
+                    {
+                        "id": "gas_mode",
+                        "label": "Gas Mode",
+                        "type": "radio",
+                        "options": [
+                            "Tanpa gas",
+                            "Gas He",
+                            "Gas Argon",
+                            "Gas He & Gas Argon"
+                        ]
+                    },
+                    {
+                        "id": "kondisi_tuning",
+                        "label": "Kondisi Tuning (Hasil Terlampir)",
+                        "type": "radio",
+                        "options": [
+                            "Memenuhi syarat",
+                            "Tidak memenuhi syarat"
+                        ],
+                        "required": true
+                    },
+                    {
+                        "id": "pelarut",
+                        "label": "Pelarut",
+                        "type": "text",
+                        "required": true,
+                        "placeholder": "Contoh: Akuades"
+                    }
+                ]
+            },
+            {
+                "id": "baku_dan_lampiran",
+                "title": "B. Informasi Baku Pembanding & Standar Internal",
+                "fields": [
+                    {
+                        "id": "baku_pembanding",
+                        "label": "Baku Pembanding",
+                        "type": "text",
+                        "required": true,
+                        "placeholder": "Contoh: Arsenic Standard Solution 1000 mg/L"
+                    },
+                    {
+                        "id": "baku_kadar_mgl",
+                        "label": "Konsentrasi Baku Induk (mg/L)",
+                        "type": "number",
+                        "required": true,
+                        "placeholder": "Contoh: 1000"
+                    },
+                    {
+                        "id": "standar_internal",
+                        "label": "Standar Internal (Opsional)",
+                        "type": "text",
+                        "placeholder": "Contoh: -"
+                    },
+                    {
+                        "id": "blanko_baku_cps",
+                        "label": "Blanko Baku (CPS)",
+                        "type": "number",
+                        "placeholder": "Contoh: 0"
+                    },
+                    {
+                        "id": "blanko_sampel_cps",
+                        "label": "Blanko Sampel (CPS)",
+                        "type": "number",
+                        "required": true,
+                        "placeholder": "Contoh: 0"
+                    }
+                ]
+            },
+            {
+                "id": "tabel_baku_kerja_sec",
+                "title": "C. Penyiapan Baku Antara & Deret Baku Kerja (ng/mL)",
+                "fields": [
+                    {
+                        "id": "tabel_baku_induk_antara",
+                        "label": "1. Baku Pembanding & Baku Antara I / II",
+                        "type": "table",
+                        "columns": [
+                            {
+                                "id": "tahap",
+                                "label": "Larutan",
+                                "readonly": true
+                            },
+                            {
+                                "id": "vol_pipet",
+                                "label": "Vol. Pipet (mL)"
+                            },
+                            {
+                                "id": "vol_labu",
+                                "label": "Vol. Labu (mL)"
+                            },
+                            {
+                                "id": "konsentrasi",
+                                "label": "Konsentrasi (ng/mL)"
+                            }
+                        ],
+                        "default_rows": [
+                            {
+                                "tahap": "Baku Pembanding",
+                                "vol_pipet": "",
+                                "vol_labu": "",
+                                "konsentrasi": ""
+                            },
+                            {
+                                "tahap": "Baku Antara I",
+                                "vol_pipet": "",
+                                "vol_labu": "",
+                                "konsentrasi": ""
+                            },
+                            {
+                                "tahap": "Baku Antara II",
+                                "vol_pipet": "",
+                                "vol_labu": "",
+                                "konsentrasi": ""
+                            }
+                        ]
+                    },
+                    {
+                        "id": "tabel_baku_kerja",
+                        "label": "2. Deret Baku Kerja (ng/mL)",
+                        "type": "table",
+                        "columns": [
+                            {
+                                "id": "tahap",
+                                "label": "Titik Baku"
+                            },
+                            {
+                                "id": "vol_pipet",
+                                "label": "Vol. Pipet (mL)"
+                            },
+                            {
+                                "id": "vol_labu",
+                                "label": "Vol. Labu (mL)"
+                            },
+                            {
+                                "id": "konsentrasi",
+                                "label": "Konsentrasi (ng/mL)"
+                            },
+                            {
+                                "id": "intensitas_analit",
+                                "label": "Intensitas Analit (CPS)"
+                            },
+                            {
+                                "id": "intensitas_internal",
+                                "label": "Intensitas SI (CPS)"
+                            },
+                            {
+                                "id": "rasio_intensitas",
+                                "label": "Rasio Intensitas"
+                            }
+                        ],
+                        "default_rows": [
+                            {
+                                "tahap": "Baku 1",
+                                "vol_pipet": "",
+                                "vol_labu": "",
+                                "konsentrasi": "",
+                                "intensitas_analit": "",
+                                "intensitas_internal": "",
+                                "rasio_intensitas": ""
+                            },
+                            {
+                                "tahap": "Baku 2",
+                                "vol_pipet": "",
+                                "vol_labu": "",
+                                "konsentrasi": "",
+                                "intensitas_analit": "",
+                                "intensitas_internal": "",
+                                "rasio_intensitas": ""
+                            },
+                            {
+                                "tahap": "Baku 3",
+                                "vol_pipet": "",
+                                "vol_labu": "",
+                                "konsentrasi": "",
+                                "intensitas_analit": "",
+                                "intensitas_internal": "",
+                                "rasio_intensitas": ""
+                            },
+                            {
+                                "tahap": "Baku 4",
+                                "vol_pipet": "",
+                                "vol_labu": "",
+                                "konsentrasi": "",
+                                "intensitas_analit": "",
+                                "intensitas_internal": "",
+                                "rasio_intensitas": ""
+                            },
+                            {
+                                "tahap": "Baku 5",
+                                "vol_pipet": "",
+                                "vol_labu": "",
+                                "konsentrasi": "",
+                                "intensitas_analit": "",
+                                "intensitas_internal": "",
+                                "rasio_intensitas": ""
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                "id": "tabel_zat_uji_sec",
+                "title": "D. Penimbangan & Pengukuran Zat Uji (Duplo) serta Spiked Sample",
+                "fields": [
+                    {
+                        "id": "tabel_zat_uji",
+                        "label": "1. Data Zat Uji (Uji-01 & Uji-02)",
+                        "type": "table",
+                        "columns": [
+                            {
+                                "id": "replikasi",
+                                "label": "Replikasi",
+                                "readonly": true
+                            },
+                            {
+                                "id": "wadah_zat",
+                                "label": "Wadah + Zat (g)"
+                            },
+                            {
+                                "id": "wadah_sisa",
+                                "label": "Wadah + Sisa (g)"
+                            },
+                            {
+                                "id": "bobot_bersih",
+                                "label": "Bobot Bersih w (g)"
+                            },
+                            {
+                                "id": "vol_labu",
+                                "label": "Faktor Pengenceran (Fp)"
+                            },
+                            {
+                                "id": "konsentrasi_terukur",
+                                "label": "Konsentrasi X (µg/mL)"
+                            },
+                            {
+                                "id": "intensitas_analit",
+                                "label": "Intensitas Analit (CPS)"
+                            }
+                        ],
+                        "default_rows": [
+                            {
+                                "replikasi": "1. Uji-01",
+                                "wadah_zat": "",
+                                "wadah_sisa": "",
+                                "bobot_bersih": "",
+                                "vol_labu": "",
+                                "konsentrasi_terukur": "",
+                                "intensitas_analit": ""
+                            },
+                            {
+                                "replikasi": "2. Uji-02",
+                                "wadah_zat": "",
+                                "wadah_sisa": "",
+                                "bobot_bersih": "",
+                                "vol_labu": "",
+                                "konsentrasi_terukur": "",
+                                "intensitas_analit": ""
+                            }
+                        ]
+                    },
+                    {
+                        "id": "tabel_spiked_sample",
+                        "label": "2. Data Spiked Sample (Opsional)",
+                        "type": "table",
+                        "columns": [
+                            {
+                                "id": "replikasi",
+                                "label": "Replikasi",
+                                "readonly": true
+                            },
+                            {
+                                "id": "wadah_zat",
+                                "label": "Wadah + Zat (g)"
+                            },
+                            {
+                                "id": "wadah_sisa",
+                                "label": "Wadah + Sisa (g)"
+                            },
+                            {
+                                "id": "bobot_bersih",
+                                "label": "Bobot Bersih w (g)"
+                            },
+                            {
+                                "id": "vol_labu",
+                                "label": "Faktor Pengenceran (Fp)"
+                            },
+                            {
+                                "id": "konsentrasi_terukur",
+                                "label": "Konsentrasi X (µg/mL)"
+                            },
+                            {
+                                "id": "intensitas_analit",
+                                "label": "Intensitas Analit (CPS)"
+                            }
+                        ],
+                        "default_rows": [
+                            {
+                                "replikasi": "1. SP-01",
+                                "wadah_zat": "",
+                                "wadah_sisa": "",
+                                "bobot_bersih": "",
+                                "vol_labu": "",
+                                "konsentrasi_terukur": "",
+                                "intensitas_analit": ""
+                            },
+                            {
+                                "replikasi": "2. SP-02",
+                                "wadah_zat": "",
+                                "wadah_sisa": "",
+                                "bobot_bersih": "",
+                                "vol_labu": "",
+                                "konsentrasi_terukur": "",
+                                "intensitas_analit": ""
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                "id": "regresi_kurva_baku",
+                "title": "E. Regresi Linear & Perhitungan LOD / LOQ Kurva Baku",
+                "fields": [
+                    {
+                        "id": "persamaan_regresi",
+                        "label": "Persamaan Regresi Linear (y = bx + a)",
+                        "type": "text",
+                        "readonly": true
+                    },
+                    {
+                        "id": "slope",
+                        "label": "Slope (b)",
+                        "type": "number",
+                        "readonly": true
+                    },
+                    {
+                        "id": "intercept",
+                        "label": "Intercept (a)",
+                        "type": "number",
+                        "readonly": true
+                    },
+                    {
+                        "id": "koefisien_korelasi",
+                        "label": "Koefisien Korelasi (r) — Syarat r >= 0.99000",
+                        "type": "number",
+                        "readonly": true
+                    },
+                    {
+                        "id": "sy_x",
+                        "label": "SD Residual (Sy/x)",
+                        "type": "number",
+                        "readonly": true
+                    },
+                    {
+                        "id": "vx0",
+                        "label": "Vx0 (Syarat <= 0.05)",
+                        "type": "number",
+                        "readonly": true
+                    },
+                    {
+                        "id": "lod_nilai",
+                        "label": "LOD Terhitung",
+                        "type": "number",
+                        "unit": "mg/kg",
+                        "readonly": true
+                    },
+                    {
+                        "id": "loq_nilai",
+                        "label": "LOQ Terhitung",
+                        "type": "number",
+                        "unit": "mg/kg",
+                        "readonly": true
+                    }
+                ]
+            },
+            {
+                "id": "perhitungan_kadar_icpms",
+                "title": "F. Perhitungan Kadar Cemaran Logam & RPD",
+                "fields": [
+                    {
+                        "id": "kadar_replikasi_1",
+                        "label": "Kadar Uji-01",
+                        "type": "number",
+                        "unit": "mg/kg",
+                        "readonly": true
+                    },
+                    {
+                        "id": "kadar_replikasi_2",
+                        "label": "Kadar Uji-02",
+                        "type": "number",
+                        "unit": "mg/kg",
+                        "readonly": true
+                    },
+                    {
+                        "id": "kadar_rata_mg",
+                        "label": "Rata-rata Kadar Cemaran Logam",
+                        "type": "number",
+                        "unit": "mg/kg",
+                        "readonly": true
+                    },
+                    {
+                        "id": "rpd",
+                        "label": "RPD / RSD*",
+                        "type": "number",
+                        "unit": "%",
+                        "readonly": true
+                    },
+                    {
+                        "id": "syarat_horwitz",
+                        "label": "Syarat 1/2 CV Horwitz",
+                        "type": "number",
+                        "unit": "%",
+                        "readonly": true
+                    }
+                ]
+            },
+            {
+                "id": "hasil_kesimpulan",
+                "title": "G. Pustaka, Syarat & Kesimpulan",
+                "fields": [
+                    {
+                        "id": "hasil_uji_kadar_akhir",
+                        "label": "Hasil Uji ± Ketidakpastian + Simple Acceptance/Guard Band*",
+                        "type": "text",
+                        "placeholder": "Contoh: 1.61 mg/kg"
+                    },
+                    {
+                        "id": "pustaka_metode",
+                        "label": "Pustaka Metode",
+                        "type": "text",
+                        "placeholder": "Contoh: ACM 005, 2022"
+                    },
+                    {
+                        "id": "pustaka_persyaratan",
+                        "label": "Pustaka Persyaratan",
+                        "type": "text",
+                        "placeholder": "Contoh: PerBPOM No. 16 Tahun 2024"
+                    },
+                    {
+                        "id": "syarat",
+                        "label": "Syarat (Tolerance Limit / Acceptance Limit)",
+                        "type": "textarea",
+                        "placeholder": "Contoh: Tolerance Limit : Maks. 5 mg/kg"
+                    },
+                    {
+                        "id": "kesimpulan",
+                        "label": "Kesimpulan",
+                        "type": "select",
+                        "options": [
+                            "Memenuhi Syarat",
+                            "Tidak Memenuhi Syarat",
+                            "Tidak Ditentukan"
+                        ],
+                        "required": true
+                    }
+                ]
+            }
+        ]
+    }
+}
