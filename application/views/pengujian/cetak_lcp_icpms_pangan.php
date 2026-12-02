@@ -71,8 +71,11 @@ $nip_penyelia  = $sesi['nip_penyelia'] ?? '';
         .btn-print { background: #1d4ed8; color: #fff; border: none; padding: 7px 14px; font-size: 11px; font-weight: 600; border-radius: 4px; cursor: pointer; }
         .page-container { width: 210mm; min-height: 297mm; margin: 0 auto; background: #fff; padding: 8mm 10mm; box-shadow: 0 0 10px rgba(0,0,0,0.3); }
         @media print { body { background: transparent; padding: 0; } .no-print { display: none !important; } .page-container { box-shadow: none; width: 100%; min-height: auto; padding: 0; margin: 0; } }
-        .header-kop { text-align: center; border-bottom: 2px solid #000; padding-bottom: 4px; margin-bottom: 6px; }
-        .header-kop .doc-no { font-size: 7.5pt; text-align: right; font-weight: bold; }
+        .header-kop { display: flex; align-items: center; border-bottom: 2px solid #000; padding-bottom: 5px; margin-bottom: 6px; }
+        .header-kop .logo { width: 68px; text-align: center; }
+        .header-kop .logo img { width: 58px; height: auto; }
+        .header-kop .titles { flex: 1; text-align: center; }
+        .header-kop .doc-no { font-size: 7.5pt; text-align: right; font-weight: bold; margin-bottom: 2px; }
         .header-kop .title-1 { font-size: 10pt; font-weight: bold; }
         .header-kop .title-2 { font-size: 10.5pt; font-weight: bold; margin-top: 2px; }
         .table-info { width: 100%; border-collapse: collapse; font-size: 7.5pt; margin-bottom: 5px; }
@@ -94,9 +97,13 @@ $nip_penyelia  = $sesi['nip_penyelia'] ?? '';
     <div class="no-print"><button type="button" class="btn-print" onclick="window.print()">Cetak / Simpan PDF</button></div>
     <div class="page-container">
         <div class="header-kop">
-            <div class="doc-no">POM-06.02/CFM.01/SOP.01/F.01A.18</div>
-            <div class="title-1">LAMPIRAN CATATAN PENGUJIAN</div>
-            <div class="title-2">ICP MS — <?php echo html_escape($hasil['nama_template'] ?? 'CEMARAN LOGAM PANGAN'); ?></div>
+            <div class="logo"><img src="<?php echo base_url('assets/img/bpom_logo_excel.png'); ?>" alt="BADAN POM"></div>
+            <div class="titles">
+                <div class="doc-no">POM-06.02/CFM.01/SOP.01/F.01A.18</div>
+                <div class="title-1">LAMPIRAN CATATAN PENGUJIAN</div>
+                <div class="title-2">ICP MS — <?php echo html_escape($hasil['nama_template'] ?? 'CEMARAN LOGAM PANGAN'); ?></div>
+            </div>
+            <div style="width:68px;"></div>
         </div>
 
         <table class="table-info">
@@ -222,7 +229,7 @@ $nip_penyelia  = $sesi['nip_penyelia'] ?? '';
             <tr><td style="width:28%;" class="tb">Hasil Uji ± Ketidakpastian</td><td class="tb"><?php echo html_escape($val('hasil_uji_kadar_akhir', '-')); ?></td></tr>
             <tr><td class="tb">Pustaka Metode / Persyaratan</td><td>Metode: <?php echo html_escape($val('pustaka_metode', '-')); ?> | Persyaratan: <?php echo html_escape($val('pustaka_persyaratan', '-')); ?></td></tr>
             <tr><td class="tb">Syarat</td><td><?php echo nl2br(html_escape($val('syarat', '-'))); ?></td></tr>
-            <tr><td class="tb">Kesimpulan</td><td class="tb" style="font-size:8.5pt;"><?php echo html_escape($val('kesimpulan', '-')); ?></td></tr>
+            <tr><td class="tb">Kesimpulan</td><td class="tb" style="font-size:8.5pt;"><?php echo html_escape($val('kesimpulan', $hasil['kesimpulan'] ?? '-')); ?></td></tr>
         </table>
 
         <table class="ttd-table">
