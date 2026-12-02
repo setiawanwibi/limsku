@@ -185,12 +185,17 @@ class Pengujian extends MY_Controller
         }
 
         $komoditi_sampel = strtolower(trim((string)($sampel['komoditi'] ?? 'obat')));
-        $is_pangan = ($komoditi_sampel === 'pangan');
+        $is_pangan   = ($komoditi_sampel === 'pangan');
+        $is_kosmetik = ($komoditi_sampel === 'kosmetik');
 
-        // Ambil daftar unik Zat Aktif / Kategori Pangan untuk bidang ini
-        $daftar_zat_aktif = $is_pangan
-            ? $this->Model_Metode->ambil_daftar_kategori_pangan($jenis_pengujian)
-            : $this->Model_Metode->ambil_daftar_zat_aktif($jenis_pengujian);
+        // Ambil daftar unik Zat Aktif / Kategori Pangan / Kategori Kosmetik untuk bidang ini
+        if ($is_pangan) {
+            $daftar_zat_aktif = $this->Model_Metode->ambil_daftar_kategori_pangan($jenis_pengujian);
+        } elseif ($is_kosmetik) {
+            $daftar_zat_aktif = $this->Model_Metode->ambil_daftar_kategori_kosmetik($jenis_pengujian);
+        } else {
+            $daftar_zat_aktif = $this->Model_Metode->ambil_daftar_zat_aktif($jenis_pengujian);
+        }
 
         // Ambil zat aktif terpilih dari query string jika ada
         $zat_aktif_terpilih = $this->input->get('zat_aktif', TRUE);
@@ -199,13 +204,17 @@ class Pengujian extends MY_Controller
         $bentuk_sediaan_hint = !empty($sampel['bentuk_sediaan']) ? $sampel['bentuk_sediaan'] : (!empty($sampel['kemasan']) ? $sampel['kemasan'] : ($sampel['nama_sampel'] ?? ''));
 
         if (!empty($zat_aktif_terpilih)) {
-            $parameter_monografi = $is_pangan
-                ? $this->Model_Metode->ambil_parameter_pangan_by_kategori($zat_aktif_terpilih, $jenis_pengujian)
-                : $this->Model_Metode->ambil_parameter_by_zat_aktif($zat_aktif_terpilih, $jenis_pengujian, $bentuk_sediaan_hint);
+            if ($is_pangan) {
+                $parameter_monografi = $this->Model_Metode->ambil_parameter_pangan_by_kategori($zat_aktif_terpilih, $jenis_pengujian);
+            } elseif ($is_kosmetik) {
+                $parameter_monografi = $this->Model_Metode->ambil_parameter_kosmetik_by_kategori($zat_aktif_terpilih, $jenis_pengujian);
+            } else {
+                $parameter_monografi = $this->Model_Metode->ambil_parameter_by_zat_aktif($zat_aktif_terpilih, $jenis_pengujian, $bentuk_sediaan_hint);
+            }
         }
 
         $this->load->model('Model_Template');
-        $filter_komoditi_tpl = $is_pangan ? 'pangan' : 'obat';
+        $filter_komoditi_tpl = $is_pangan ? 'pangan' : ($is_kosmetik ? 'kosmetik' : 'obat');
         $daftar_template_bidang = $this->Model_Template->ambil_semua($jenis_pengujian, 'Aktif', $filter_komoditi_tpl);
 
         // Evaluasi Rekomendasi Pintar (khusus Mikrobiologi: Oral Nonsteril ALT/AKK/E. coli vs Nistatin Potensi vs Antibiotik Lainnya)
@@ -314,12 +323,17 @@ class Pengujian extends MY_Controller
         $valid_items_to_create = array();
 
         $komoditi_sampel = strtolower(trim((string)($sampel['komoditi'] ?? 'obat')));
-        $is_pangan = ($komoditi_sampel === 'pangan');
+        $is_pangan   = ($komoditi_sampel === 'pangan');
+        $is_kosmetik = ($komoditi_sampel === 'kosmetik');
 
         foreach ($selected_methods as $m_id) {
-            $metode_item = $is_pangan
-                ? $this->Model_Metode->ambil_pangan_by_id($m_id)
-                : $this->Model_Metode->ambil_by_id($m_id);
+            if ($is_pangan) {
+                $metode_item = $this->Model_Metode->ambil_pangan_by_id($m_id);
+            } elseif ($is_kosmetik) {
+                $metode_item = $this->Model_Metode->ambil_kosmetik_by_id($m_id);
+            } else {
+                $metode_item = $this->Model_Metode->ambil_by_id($m_id);
+            }
 
             if (!$metode_item) {
                 $this->session->set_flashdata('pesan_gagal', 'Metode tidak ditemukan dalam database.');
@@ -356,7 +370,7 @@ class Pengujian extends MY_Controller
             }
 
             $item_payload = array(
-                'method_id'   => $is_pangan ? NULL : $metode_item['id'],
+                'method_id'   => ($is_pangan || $is_kosmetik) ? NULL : $metode_item['id'],
                 'template_id' => $chosen_template_id
             );
             if ($is_pangan) {
@@ -367,6 +381,16 @@ class Pengujian extends MY_Controller
                         'metode_analisa'     => $metode_item['metode_analisa'] ?? '',
                         'syarat_batas'       => $metode_item['syarat_batas'] ?? '',
                         'referensi_regulasi' => $metode_item['referensi_regulasi'] ?? ''
+                    )
+                ), JSON_UNESCAPED_UNICODE);
+            } elseif ($is_kosmetik) {
+                $item_payload['initial_data'] = json_encode(array(
+                    '_meta_pangan' => array(
+                        'kosmetik_method_id' => (int)$metode_item['id'],
+                        'parameter_uji'      => $metode_item['parameter_uji'] ?? '',
+                        'metode_analisa'     => $metode_item['kelompok_uji'] ?? '',
+                        'syarat_batas'       => '',
+                        'referensi_regulasi' => $metode_item['jenis_pengawasan'] ?? ''
                     )
                 ), JSON_UNESCAPED_UNICODE);
             }
@@ -1997,6 +2021,48 @@ class Pengujian extends MY_Controller
             $this->load->view('pengujian/cetak_lcp_kckt_kosmetik', $pangan_view_data);
             return;
         }
+        // --- KHUSUS FORM LCP KOSMETIK REAKSI WARNA: KOS-KIM-03 ---
+        if (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'KOS-KIM-03') {
+            $this->load->view('pengujian/cetak_lcp_reaksi_warna_kosmetik', $pangan_view_data);
+            return;
+        }
+
+        // --- KHUSUS FORM LCP KOSMETIK TITRIMETRI: KOS-KIM-04 ---
+        if (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'KOS-KIM-04') {
+            $this->load->view('pengujian/cetak_lcp_titrimetri_kosmetik', $pangan_view_data);
+            return;
+        }
+
+        // --- KHUSUS FORM LCP KOSMETIK KLT: KOS-KIM-05 ---
+        if (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'KOS-KIM-05') {
+            $this->load->view('pengujian/cetak_lcp_klt_kosmetik', $pangan_view_data);
+            return;
+        }
+
+        // --- KHUSUS FORM LCP KOSMETIK GC-MS: KOS-KIM-06 & KOS-KIM-07 ---
+        if (!empty($hasil['kode_template']) && in_array(strtoupper($hasil['kode_template']), array('KOS-KIM-06', 'KOS-KIM-07'), TRUE)) {
+            $this->load->view('pengujian/cetak_lcp_gcms_kosmetik', $pangan_view_data);
+            return;
+        }
+
+        // --- KHUSUS FORM LCP KOSMETIK AAS: KOS-KIM-08 ---
+        if (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'KOS-KIM-08') {
+            $this->load->view('pengujian/cetak_lcp_aas_kosmetik', $pangan_view_data);
+            return;
+        }
+
+        // --- KHUSUS FORM LCP KOSMETIK GC: KOS-KIM-09 ---
+        if (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'KOS-KIM-09') {
+            $this->load->view('pengujian/cetak_lcp_gc_kosmetik', $pangan_view_data);
+            return;
+        }
+
+        // --- KHUSUS FORM LCP PANGAN ICP-MS (As & Pb): PANG-KIM-07 & PANG-KIM-08 & KOSMETIK KOS-KIM-10 ---
+        if (!empty($hasil['kode_template']) && in_array(strtoupper($hasil['kode_template']), array('PANG-KIM-07', 'PANG-KIM-08', 'KOS-KIM-10'), TRUE)) {
+            $this->load->view('pengujian/cetak_lcp_icpms_pangan', $pangan_view_data);
+            return;
+        }
+
         if (!empty($hasil['kode_template']) && stripos($hasil['kode_template'], 'KOS-KIM-') === 0) {
             $this->catat_audit('VIEW_LCP_KOSMETIK', 'Pengujian', array(
                 'test_id'    => $test_id,
@@ -2016,12 +2082,6 @@ class Pengujian extends MY_Controller
         // --- KHUSUS FORM LCP PANGAN PEWARNA SIMULTAN: PANG-KIM-06 ---
         if (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'PANG-KIM-06') {
             $this->load->view('pengujian/cetak_lcp_kckt_pangan_pewarna', $pangan_view_data);
-            return;
-        }
-
-        // --- KHUSUS FORM LCP PANGAN ICP-MS (As & Pb): PANG-KIM-07 & PANG-KIM-08 ---
-        if (!empty($hasil['kode_template']) && in_array(strtoupper($hasil['kode_template']), array('PANG-KIM-07', 'PANG-KIM-08'), TRUE)) {
-            $this->load->view('pengujian/cetak_lcp_icpms_pangan', $pangan_view_data);
             return;
         }
 

@@ -1,0 +1,510 @@
+{
+    "kode_template": "KOS-KIM-09",
+    "nama_template": "LCP GC Kosmetik - Metanol, Etanol & Isopropanol",
+    "kategori": "Kimia",
+    "komoditi": "kosmetik",
+    "skema_form": {
+        "kode_dokumen": "POM-06.02/CFM.01/SOP.01/F.01A.13",
+        "judul": "LAMPIRAN CATATAN PENGUJIAN - KROMATOGRAFI GAS (METANOL, ETANOL, ISOPROPANOL)",
+        "sections": [
+            {
+                "id": "kondisi_analisis",
+                "title": "A. Kondisi Analisis & Sistem Kromatografi Gas",
+                "fields": [
+                    {
+                        "id": "alat_merk",
+                        "label": "Merk Alat",
+                        "type": "text",
+                        "required": true,
+                        "placeholder": "Contoh: Agilent"
+                    },
+                    {
+                        "id": "alat_tipe",
+                        "label": "Tipe / Seri Alat",
+                        "type": "text",
+                        "required": true,
+                        "placeholder": "Contoh: 7890A"
+                    },
+                    {
+                        "id": "detektor",
+                        "label": "Detektor",
+                        "type": "text",
+                        "required": true,
+                        "placeholder": "Contoh: FID"
+                    },
+                    {
+                        "id": "kondisi_analisis",
+                        "label": "Kondisi Analisis",
+                        "type": "radio",
+                        "options": [
+                            "Sesuai prosedur",
+                            "Adjusment"
+                        ],
+                        "required": true
+                    },
+                    {
+                        "id": "gas_pembawa",
+                        "label": "Gas Pembawa (Helium/Nitrogen)",
+                        "type": "text",
+                        "placeholder": "Contoh: He 80 kPa"
+                    },
+                    {
+                        "id": "makeup_gas",
+                        "label": "Make up Gas",
+                        "type": "text",
+                        "placeholder": "Contoh: N 50 kPa"
+                    },
+                    {
+                        "id": "pelarut",
+                        "label": "Pelarut",
+                        "type": "text",
+                        "required": true,
+                        "placeholder": "Contoh: Air"
+                    },
+                    {
+                        "id": "suhu_injektor",
+                        "label": "Suhu Injektor",
+                        "type": "text",
+                        "placeholder": "Contoh: 200°C"
+                    },
+                    {
+                        "id": "suhu_detektor",
+                        "label": "Suhu Detektor",
+                        "type": "text",
+                        "placeholder": "Contoh: 220°C"
+                    },
+                    {
+                        "id": "vol_suntik",
+                        "label": "Volume Penyuntikan",
+                        "type": "text",
+                        "placeholder": "Contoh: 1 µL"
+                    },
+                    {
+                        "id": "kolom",
+                        "label": "Kolom",
+                        "type": "text",
+                        "placeholder": "Contoh: HP Plot/Q 20 µm (0,32 mm x 30 m)"
+                    },
+                    {
+                        "id": "laju_aliran",
+                        "label": "Laju Alir / Pressure*",
+                        "type": "text",
+                        "placeholder": "Contoh: 1,5 mL/menit"
+                    },
+                    {
+                        "id": "program_suhu",
+                        "label": "Program Suhu",
+                        "type": "text",
+                        "placeholder": "Contoh: 200°C -> naik 20°C/menit -> 220°C (2 menit)"
+                    },
+                    {
+                        "id": "baku_metanol_info",
+                        "label": "Baku Metanol (No. Kontrol & Kadar)",
+                        "type": "text",
+                        "placeholder": "Contoh: B0123740 (0.9996)"
+                    },
+                    {
+                        "id": "baku_etanol_info",
+                        "label": "Baku Etanol (No. Kontrol & Kadar)",
+                        "type": "text",
+                        "placeholder": "Contoh: B0123739 (0.9993)"
+                    },
+                    {
+                        "id": "baku_isopropanol_info",
+                        "label": "Baku Isopropanol (No. Kontrol & Kadar)",
+                        "type": "text",
+                        "placeholder": "Contoh: BCCK9807 (1.0)"
+                    },
+                    {
+                        "id": "baku_internal_info",
+                        "label": "Baku Internal n-propanol (No. Kontrol & Kadar)",
+                        "type": "text",
+                        "placeholder": "Contoh: K52972497 (1.0)"
+                    }
+                ]
+            },
+            {
+                "id": "uks_gc",
+                "title": "B. Data Uji Kesesuaian Sistem (UKS - 6x Pengulangan)",
+                "fields": [
+                    {
+                        "id": "tabel_uks_gc",
+                        "label": "Area & Waktu Retensi UKS (n = 6)",
+                        "type": "table",
+                        "columns": [
+                            {
+                                "id": "analit",
+                                "label": "Parameter / Analit",
+                                "readonly": true
+                            },
+                            {
+                                "id": "u1",
+                                "label": "1"
+                            },
+                            {
+                                "id": "u2",
+                                "label": "2"
+                            },
+                            {
+                                "id": "u3",
+                                "label": "3"
+                            },
+                            {
+                                "id": "u4",
+                                "label": "4"
+                            },
+                            {
+                                "id": "u5",
+                                "label": "5"
+                            },
+                            {
+                                "id": "u6",
+                                "label": "6"
+                            },
+                            {
+                                "id": "rsd",
+                                "label": "RSD (%)"
+                            },
+                            {
+                                "id": "lod_uks",
+                                "label": "LoD = 3 x SD"
+                            }
+                        ],
+                        "default_rows": [
+                            {
+                                "analit": "Area Metanol",
+                                "u1": "",
+                                "u2": "",
+                                "u3": "",
+                                "u4": "",
+                                "u5": "",
+                                "u6": "",
+                                "rsd": "",
+                                "lod_uks": ""
+                            },
+                            {
+                                "analit": "Area Etanol",
+                                "u1": "",
+                                "u2": "",
+                                "u3": "",
+                                "u4": "",
+                                "u5": "",
+                                "u6": "",
+                                "rsd": "",
+                                "lod_uks": ""
+                            },
+                            {
+                                "analit": "Area Isopropanol",
+                                "u1": "",
+                                "u2": "",
+                                "u3": "",
+                                "u4": "",
+                                "u5": "",
+                                "u6": "",
+                                "rsd": "",
+                                "lod_uks": ""
+                            },
+                            {
+                                "analit": "Area BI (n-propanol)",
+                                "u1": "",
+                                "u2": "",
+                                "u3": "",
+                                "u4": "",
+                                "u5": "",
+                                "u6": "",
+                                "rsd": "",
+                                "lod_uks": ""
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                "id": "kurva_gc",
+                "title": "C. Kurva Kalibrasi 5 Titik (Rasio Area Analit / Area n-propanol)",
+                "fields": [
+                    {
+                        "id": "tabel_kurva_gc",
+                        "label": "Data Kurva Baku (Metanol, Etanol, Isopropanol)",
+                        "type": "table",
+                        "columns": [
+                            {
+                                "id": "analit",
+                                "label": "Analit / Baris",
+                                "readonly": true
+                            },
+                            {
+                                "id": "t1",
+                                "label": "Titik 1"
+                            },
+                            {
+                                "id": "t2",
+                                "label": "Titik 2"
+                            },
+                            {
+                                "id": "t3",
+                                "label": "Titik 3"
+                            },
+                            {
+                                "id": "t4",
+                                "label": "Titik 4"
+                            },
+                            {
+                                "id": "t5",
+                                "label": "Titik 5"
+                            },
+                            {
+                                "id": "slope_b",
+                                "label": "Slope (b)"
+                            },
+                            {
+                                "id": "intercept_a",
+                                "label": "Intercept (a)"
+                            },
+                            {
+                                "id": "r_val",
+                                "label": "r (>= 0.999)"
+                            }
+                        ],
+                        "default_rows": [
+                            {
+                                "analit": "Konsentrasi Metanol (%)",
+                                "t1": "",
+                                "t2": "",
+                                "t3": "",
+                                "t4": "",
+                                "t5": "",
+                                "slope_b": "",
+                                "intercept_a": "",
+                                "r_val": ""
+                            },
+                            {
+                                "analit": "Area Baku Metanol",
+                                "t1": "",
+                                "t2": "",
+                                "t3": "",
+                                "t4": "",
+                                "t5": "",
+                                "slope_b": "",
+                                "intercept_a": "",
+                                "r_val": ""
+                            },
+                            {
+                                "analit": "Konsentrasi Etanol (%)",
+                                "t1": "",
+                                "t2": "",
+                                "t3": "",
+                                "t4": "",
+                                "t5": "",
+                                "slope_b": "",
+                                "intercept_a": "",
+                                "r_val": ""
+                            },
+                            {
+                                "analit": "Area Baku Etanol",
+                                "t1": "",
+                                "t2": "",
+                                "t3": "",
+                                "t4": "",
+                                "t5": "",
+                                "slope_b": "",
+                                "intercept_a": "",
+                                "r_val": ""
+                            },
+                            {
+                                "analit": "Konsentrasi Isopropanol (%)",
+                                "t1": "",
+                                "t2": "",
+                                "t3": "",
+                                "t4": "",
+                                "t5": "",
+                                "slope_b": "",
+                                "intercept_a": "",
+                                "r_val": ""
+                            },
+                            {
+                                "analit": "Area Baku Isopropanol",
+                                "t1": "",
+                                "t2": "",
+                                "t3": "",
+                                "t4": "",
+                                "t5": "",
+                                "slope_b": "",
+                                "intercept_a": "",
+                                "r_val": ""
+                            },
+                            {
+                                "analit": "Area Baku Internal (n-propanol)",
+                                "t1": "",
+                                "t2": "",
+                                "t3": "",
+                                "t4": "",
+                                "t5": "",
+                                "slope_b": "",
+                                "intercept_a": "",
+                                "r_val": ""
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                "id": "zat_uji_gc",
+                "title": "D. Penimbangan & Pengukuran Zat Uji (Duplo 1 & 2)",
+                "fields": [
+                    {
+                        "id": "tabel_zat_uji",
+                        "label": "Data Penimbangan & Area Zat Uji",
+                        "type": "table",
+                        "columns": [
+                            {
+                                "id": "replikasi",
+                                "label": "Replikasi",
+                                "readonly": true
+                            },
+                            {
+                                "id": "bobot_g",
+                                "label": "Bobot Zat w (g/mL)"
+                            },
+                            {
+                                "id": "fu",
+                                "label": "Fu"
+                            },
+                            {
+                                "id": "area_metanol",
+                                "label": "Area Metanol"
+                            },
+                            {
+                                "id": "area_etanol",
+                                "label": "Area Etanol"
+                            },
+                            {
+                                "id": "area_isopropanol",
+                                "label": "Area Isopropanol"
+                            },
+                            {
+                                "id": "area_bi",
+                                "label": "Area n-propanol"
+                            }
+                        ],
+                        "default_rows": [
+                            {
+                                "replikasi": "Uji 1",
+                                "bobot_g": "",
+                                "fu": "",
+                                "area_metanol": "",
+                                "area_etanol": "",
+                                "area_isopropanol": "",
+                                "area_bi": ""
+                            },
+                            {
+                                "replikasi": "Uji 2",
+                                "bobot_g": "",
+                                "fu": "",
+                                "area_metanol": "",
+                                "area_etanol": "",
+                                "area_isopropanol": "",
+                                "area_bi": ""
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                "id": "hasil_perhitungan_gc",
+                "title": "E. Hasil Perhitungan Kadar (%), RPD & Rasio Metanol",
+                "fields": [
+                    {
+                        "id": "kadar_metanol_rata",
+                        "label": "Rata-rata Kadar Metanol (%)",
+                        "type": "text",
+                        "readonly": true
+                    },
+                    {
+                        "id": "rpd_metanol",
+                        "label": "RPD Metanol (%)",
+                        "type": "text",
+                        "readonly": true
+                    },
+                    {
+                        "id": "kadar_etanol_rata",
+                        "label": "Rata-rata Kadar Etanol (%)",
+                        "type": "text",
+                        "readonly": true
+                    },
+                    {
+                        "id": "rpd_etanol",
+                        "label": "RPD Etanol (%)",
+                        "type": "text",
+                        "readonly": true
+                    },
+                    {
+                        "id": "kadar_isopropanol_rata",
+                        "label": "Rata-rata Kadar Isopropanol (%)",
+                        "type": "text",
+                        "readonly": true
+                    },
+                    {
+                        "id": "rpd_isopropanol",
+                        "label": "RPD Isopropanol (%)",
+                        "type": "text",
+                        "readonly": true
+                    },
+                    {
+                        "id": "ratio_metanol_etanol",
+                        "label": "Ratio Metanol terhadap Etanol (Syarat <= 5%)",
+                        "type": "text",
+                        "readonly": true
+                    },
+                    {
+                        "id": "ratio_metanol_isopropanol",
+                        "label": "Ratio Metanol terhadap Isopropanol (Syarat <= 5%)",
+                        "type": "text",
+                        "readonly": true
+                    }
+                ]
+            },
+            {
+                "id": "hasil_kesimpulan",
+                "title": "F. LOD/LOQ, Pustaka & Kesimpulan",
+                "fields": [
+                    {
+                        "id": "lod_loq_ringkasan",
+                        "label": "LOD / LOQ (Miller & IUPAC)",
+                        "type": "textarea",
+                        "placeholder": "Contoh: Metanol LOD: Miller 0,0162% / IUPAC 0,0127% | Etanol LOD: Miller 0,0373% / IUPAC 0,0292% | Isopropanol LOD: Miller 0,0539% / IUPAC 0,0422%"
+                    },
+                    {
+                        "id": "pustaka_metode",
+                        "label": "Pustaka Metode",
+                        "type": "text",
+                        "placeholder": "Contoh: 15/KO/10"
+                    },
+                    {
+                        "id": "pustaka_persyaratan",
+                        "label": "Pustaka Persyaratan",
+                        "type": "text",
+                        "placeholder": "Contoh: PerBPOM No. 25 tahun 2025"
+                    },
+                    {
+                        "id": "syarat",
+                        "label": "Syarat",
+                        "type": "textarea",
+                        "placeholder": "Contoh: Kadar metanol tidak boleh lebih dari 5% dihitung sebagai persentase kadar etanol dan/atau isopropanol"
+                    },
+                    {
+                        "id": "kesimpulan",
+                        "label": "Kesimpulan",
+                        "type": "select",
+                        "options": [
+                            "Memenuhi Syarat",
+                            "Tidak Memenuhi Syarat",
+                            "Tidak Ditentukan"
+                        ],
+                        "required": true
+                    }
+                ]
+            }
+        ]
+    }
+}

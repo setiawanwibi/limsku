@@ -1,0 +1,356 @@
+{
+    "kode_template": "KOS-KIM-08",
+    "nama_template": "LCP AAS Kosmetik - Cemaran Logam",
+    "kategori": "Kimia",
+    "komoditi": "kosmetik",
+    "skema_form": {
+        "kode_dokumen": "POM-06.02/CFM.01/SOP.01/F.01A.14",
+        "judul": "LAMPIRAN CATATAN PENGUJIAN - SPEKTROFOTOMETRI SERAPAN ATOM (AAS)",
+        "sections": [
+            {
+                "id": "kondisi_analisis",
+                "title": "A. Kondisi Analisis & Sistem AAS",
+                "fields": [
+                    {
+                        "id": "alat_merk",
+                        "label": "Merk Alat",
+                        "type": "text",
+                        "required": true,
+                        "placeholder": "Contoh: Shimadzu"
+                    },
+                    {
+                        "id": "alat_tipe",
+                        "label": "Tipe / Seri Alat",
+                        "type": "text",
+                        "required": true,
+                        "placeholder": "Contoh: AA-7800"
+                    },
+                    {
+                        "id": "elemen",
+                        "label": "Elemen",
+                        "type": "text",
+                        "required": true,
+                        "placeholder": "Contoh: Hg"
+                    },
+                    {
+                        "id": "wavelength",
+                        "label": "Wavelength (λ)",
+                        "type": "text",
+                        "required": true,
+                        "placeholder": "Contoh: 253 nm"
+                    },
+                    {
+                        "id": "metode_aas",
+                        "label": "Metode AAS",
+                        "type": "text",
+                        "required": true,
+                        "placeholder": "Contoh: Mercury Vaporizer Unit (MVU)"
+                    },
+                    {
+                        "id": "baku_pembanding",
+                        "label": "Baku Pembanding",
+                        "type": "text",
+                        "required": true,
+                        "placeholder": "Contoh: Mercury Standard Solution 1000 mg/L"
+                    },
+                    {
+                        "id": "pelarut",
+                        "label": "Pelarut",
+                        "type": "text",
+                        "required": true,
+                        "placeholder": "Contoh: Akuades"
+                    },
+                    {
+                        "id": "larutan_pereduksi",
+                        "label": "Larutan Pereduksi",
+                        "type": "text",
+                        "placeholder": "Contoh: SnCl2 10% (sesuai rekomendasi manufaktur)"
+                    },
+                    {
+                        "id": "baku_induk_ugl",
+                        "label": "Konsentrasi Baku Induk (µg/L)",
+                        "type": "number",
+                        "required": true,
+                        "placeholder": "Contoh: 1000000"
+                    },
+                    {
+                        "id": "blanko_baku_abs",
+                        "label": "Serapan Blanko Baku",
+                        "type": "number",
+                        "placeholder": "Contoh: 0"
+                    },
+                    {
+                        "id": "blanko_sampel_abs",
+                        "label": "Serapan Blanko Sampel",
+                        "type": "number",
+                        "placeholder": "Contoh: 0"
+                    }
+                ]
+            },
+            {
+                "id": "tabel_baku_kerja_sec",
+                "title": "B. Deret Baku Kerja (µg/L) & Penimbangan Zat Uji (Duplo)",
+                "fields": [
+                    {
+                        "id": "tabel_baku_kerja",
+                        "label": "1. Deret Baku Kerja — Konsentrasi (µg/L) = Baku Induk / Faktor Pengenceran",
+                        "type": "table",
+                        "columns": [
+                            {
+                                "id": "tahap",
+                                "label": "Titik Baku"
+                            },
+                            {
+                                "id": "faktor_pengenceran",
+                                "label": "Faktor Pengenceran"
+                            },
+                            {
+                                "id": "konsentrasi",
+                                "label": "Konsentrasi (µg/L)"
+                            },
+                            {
+                                "id": "serapan",
+                                "label": "Serapan (Au)"
+                            }
+                        ],
+                        "default_rows": [
+                            {
+                                "tahap": "Baku 1",
+                                "faktor_pengenceran": "",
+                                "konsentrasi": "",
+                                "serapan": ""
+                            },
+                            {
+                                "tahap": "Baku 2",
+                                "faktor_pengenceran": "",
+                                "konsentrasi": "",
+                                "serapan": ""
+                            },
+                            {
+                                "tahap": "Baku 3",
+                                "faktor_pengenceran": "",
+                                "konsentrasi": "",
+                                "serapan": ""
+                            },
+                            {
+                                "tahap": "Baku 4",
+                                "faktor_pengenceran": "",
+                                "konsentrasi": "",
+                                "serapan": ""
+                            },
+                            {
+                                "tahap": "Baku 5",
+                                "faktor_pengenceran": "",
+                                "konsentrasi": "",
+                                "serapan": ""
+                            }
+                        ]
+                    },
+                    {
+                        "id": "tabel_zat_uji",
+                        "label": "2. Penimbangan & Pengukuran Zat Uji (Duplo)",
+                        "type": "table",
+                        "columns": [
+                            {
+                                "id": "replikasi",
+                                "label": "Replikasi",
+                                "readonly": true
+                            },
+                            {
+                                "id": "wadah_zat",
+                                "label": "Wadah + Zat (g)"
+                            },
+                            {
+                                "id": "wadah_sisa",
+                                "label": "Wadah + Sisa (g)"
+                            },
+                            {
+                                "id": "bobot_bersih",
+                                "label": "Bobot Bersih Bu (g)"
+                            },
+                            {
+                                "id": "faktor_pengenceran",
+                                "label": "Faktor Pengenceran Fu"
+                            },
+                            {
+                                "id": "serapan",
+                                "label": "Serapan (Au)"
+                            }
+                        ],
+                        "default_rows": [
+                            {
+                                "replikasi": "1. Uji-01",
+                                "wadah_zat": "",
+                                "wadah_sisa": "",
+                                "bobot_bersih": "",
+                                "faktor_pengenceran": "",
+                                "serapan": ""
+                            },
+                            {
+                                "replikasi": "2. Uji-02",
+                                "wadah_zat": "",
+                                "wadah_sisa": "",
+                                "bobot_bersih": "",
+                                "faktor_pengenceran": "",
+                                "serapan": ""
+                            }
+                        ]
+                    },
+                    {
+                        "id": "tabel_spiked_sample",
+                        "label": "3. Spiked Sample (Opsional)",
+                        "type": "table",
+                        "columns": [
+                            {
+                                "id": "replikasi",
+                                "label": "Keterangan"
+                            },
+                            {
+                                "id": "wadah_zat",
+                                "label": "Wadah + Zat (g)"
+                            },
+                            {
+                                "id": "wadah_sisa",
+                                "label": "Wadah + Sisa (g)"
+                            },
+                            {
+                                "id": "bobot_bersih",
+                                "label": "Bobot Bersih (g)"
+                            },
+                            {
+                                "id": "faktor_pengenceran",
+                                "label": "FP"
+                            },
+                            {
+                                "id": "serapan",
+                                "label": "Serapan"
+                            }
+                        ],
+                        "default_rows": [
+                            {
+                                "replikasi": "Spiked Sample",
+                                "wadah_zat": "",
+                                "wadah_sisa": "",
+                                "bobot_bersih": "",
+                                "faktor_pengenceran": "",
+                                "serapan": ""
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                "id": "regresi_kurva_baku",
+                "title": "C. Regresi Linear & Perhitungan Kadar AAS",
+                "fields": [
+                    {
+                        "id": "persamaan_regresi",
+                        "label": "Persamaan Regresi Linear (y = a + bx)",
+                        "type": "text",
+                        "readonly": true
+                    },
+                    {
+                        "id": "intercept",
+                        "label": "Intercept (a)",
+                        "type": "number",
+                        "readonly": true
+                    },
+                    {
+                        "id": "slope",
+                        "label": "Slope (b)",
+                        "type": "number",
+                        "readonly": true
+                    },
+                    {
+                        "id": "koefisien_korelasi",
+                        "label": "Koefisien Korelasi (r)",
+                        "type": "number",
+                        "readonly": true
+                    },
+                    {
+                        "id": "kadar_replikasi_1",
+                        "label": "Kadar Uji 1",
+                        "type": "number",
+                        "unit": "mg/kg",
+                        "readonly": true
+                    },
+                    {
+                        "id": "kadar_replikasi_2",
+                        "label": "Kadar Uji 2",
+                        "type": "number",
+                        "unit": "mg/kg",
+                        "readonly": true
+                    },
+                    {
+                        "id": "kadar_rata_mg",
+                        "label": "Rata-rata Kadar",
+                        "type": "number",
+                        "unit": "mg/kg",
+                        "readonly": true
+                    },
+                    {
+                        "id": "rpd",
+                        "label": "RPD / RSD*",
+                        "type": "number",
+                        "unit": "%",
+                        "readonly": true
+                    },
+                    {
+                        "id": "syarat_horwitz",
+                        "label": "Syarat 1/2 CV Horwitz",
+                        "type": "number",
+                        "unit": "%",
+                        "readonly": true
+                    }
+                ]
+            },
+            {
+                "id": "hasil_kesimpulan",
+                "title": "D. LOD/LOQ, Pustaka & Kesimpulan",
+                "fields": [
+                    {
+                        "id": "hasil_uji_kadar_akhir",
+                        "label": "Hasil Uji ± Ketidakpastian + Simple Acceptance/Guard Band*",
+                        "type": "text",
+                        "placeholder": "Contoh: Sampel tidak terdeteksi mengandung logam Hg"
+                    },
+                    {
+                        "id": "lod_nilai",
+                        "label": "LOD / LOQ",
+                        "type": "text",
+                        "placeholder": "Contoh: 0.1 µg/g"
+                    },
+                    {
+                        "id": "pustaka_metode",
+                        "label": "Pustaka Metode",
+                        "type": "text",
+                        "placeholder": "Contoh: ACM 005, 2022"
+                    },
+                    {
+                        "id": "pustaka_persyaratan",
+                        "label": "Pustaka Persyaratan",
+                        "type": "text",
+                        "placeholder": "Contoh: PerBPOM No. 16 Tahun 2024"
+                    },
+                    {
+                        "id": "syarat",
+                        "label": "Syarat (Tolerance / Acceptance Limit)",
+                        "type": "textarea",
+                        "placeholder": "Contoh: maks. 1 mg/kg"
+                    },
+                    {
+                        "id": "kesimpulan",
+                        "label": "Kesimpulan",
+                        "type": "select",
+                        "options": [
+                            "Memenuhi Syarat",
+                            "Tidak Memenuhi Syarat",
+                            "Tidak Ditentukan"
+                        ],
+                        "required": true
+                    }
+                ]
+            }
+        ]
+    }
+}
