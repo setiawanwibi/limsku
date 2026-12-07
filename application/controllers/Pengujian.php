@@ -2488,32 +2488,6 @@ class Pengujian extends MY_Controller
     }
 
     /**
-     * Pilih view proses_sesi terpisah per komoditi & bidang (Kimia / Mikrobiologi)
-     */
-    private function _resolve_proses_sesi_view($sesi) {
-        $jenis = strtolower((string)($sesi['jenis_pengujian'] ?? ''));
-        $kom   = strtolower((string)($sesi['komoditi'] ?? ''));
-        $is_mikro = (strpos($jenis, 'mikro') !== false);
-
-        if (strpos($kom, 'kosmetik') !== false) {
-            $slug = $is_mikro ? 'mikro_kosmetik' : 'kosmetik';
-        } elseif (strpos($kom, 'pangan') !== false) {
-            $slug = $is_mikro ? 'mikro_pangan' : 'pangan';
-        } elseif (strpos($kom, 'tradisional') !== false || strpos($kom, 'suplemen') !== false || strpos($kom, 'jamu') !== false || strpos($kom, 'ot') !== false) {
-            $slug = $is_mikro ? 'mikro_ot_suplemen' : 'ot_suplemen';
-        } elseif (strpos($kom, 'obat') !== false) {
-            $slug = $is_mikro ? 'mikro_obat' : 'obat';
-        } else {
-            $slug = $is_mikro ? 'mikro' : '';
-        }
-
-        if ($slug !== '' && file_exists(APPPATH . 'views/pengujian/proses_sesi_' . $slug . '.php')) {
-            return 'pengujian/proses_sesi_' . $slug;
-        }
-        return 'pengujian/proses_sesi';
-    }
-
-    /**
      * Menangani upload berkas lampiran form (file_{form_id}_{field_id}) pada proses & revisi sesi.
      */
     private function _process_uploaded_form_files($session_id, &$forms_input)
