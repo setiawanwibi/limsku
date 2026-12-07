@@ -1329,8 +1329,15 @@
                             </div>
 
                             <div class="col-md-6">
-                                <label for="pangan_kategori" class="form-label">Kategori Pangan BPOM</label>
-                                <input type="text" class="form-control" id="pangan_kategori" name="pangan_kategori" placeholder="Contoh: 11.1.5 Gula kristal putih / 06.7 Tepung / 15.3 Olahan Perikanan">
+                                <label for="pangan_kategori" class="form-label">Indeks &amp; Kategori Pangan BPOM</label>
+                                <input type="text" class="form-control" id="pangan_kategori" name="pangan_kategori" list="datalist_katpang_bpom" placeholder="Ketik indeks katpang / jenis pangan, mis. 14.1.4.1, 14.1.5, 11.1.5...">
+                                <datalist id="datalist_katpang_bpom">
+                                    <?php if (!empty($daftar_indeks_katpang)): ?>
+                                        <?php foreach ($daftar_indeks_katpang as $ik): ?>
+                                            <option value="<?php echo html_escape($ik['nama_zat_aktif']); ?>" label="<?php echo html_escape($ik['kategori_pangan']); ?>">
+                                        <?php endforeach; ?>
+                                    <?php endif; ?>
+                                </datalist>
                             </div>
 
                             <div class="col-md-4">

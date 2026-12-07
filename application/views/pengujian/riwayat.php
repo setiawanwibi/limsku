@@ -434,6 +434,18 @@
         color: #0c5d59;
     }
 
+    .riwayat-action-gabungan {
+        border: 1px solid #0f172a;
+        background: #0f172a;
+        color: #fff;
+    }
+
+    .riwayat-action-gabungan:hover {
+        background: #1e293b;
+        border-color: #1e293b;
+        color: #fff;
+    }
+
     .riwayat-action-lcp {
         border: 1px solid #bce1f5;
         background: #fff;
@@ -1641,6 +1653,16 @@
                                                 </span>
                                             <?php endif; ?>
 
+                                            <a
+                                                href="<?php echo site_url('pengujian/tinjau_laporan_sesi/' . $h['id']); ?>"
+                                                class="riwayat-action-btn riwayat-action-gabungan"
+                                                title="<?php echo ($st === 'Approved / Final') ? 'Lihat & Unduh Gabungan LHU + CP + Seluruh LCP Sesi Ini' : ($is_cp_approved ? 'Lihat & Unduh Gabungan CP + Seluruh LCP Sesi Ini' : 'Lihat & Unduh Gabungan Seluruh LCP Sesi Ini'); ?>"
+                                                target="_blank"
+                                            >
+                                                <i class="bi bi-files me-1"></i>
+                                                Laporan
+                                            </a>
+
                                         <?php else: ?>
                                             <!-- RIWAYAT HASIL UJI & RIWAYAT APPROVAL (DIGABUNG PER KODE SAMPEL, TANPA PDF) -->
                                             <?php
@@ -1813,6 +1835,17 @@
                                                         <i class="bi bi-lock-fill me-1"></i> CP
                                                     </span>
                                                 <?php endif; ?>
+                                            <?php endif; ?>
+
+                                            <?php if (!empty($target_sample_id) && $st !== 'Menunggu Pengujian'): ?>
+                                                <a
+                                                    href="<?php echo site_url('pengujian/tinjau_laporan_sampel/' . $target_sample_id); ?>"
+                                                    class="riwayat-action-btn riwayat-action-gabungan"
+                                                    title="<?php echo $lhu_tersedia ? 'Lihat & Unduh Gabungan LHU + CP + Seluruh LCP Sampel Ini dalam 1 File' : (($cp_kimia_tersedia || $cp_mikro_tersedia || $cp_umum_tersedia) ? 'Lihat & Unduh Gabungan CP + Seluruh LCP Sampel Ini dalam 1 File' : 'Lihat & Unduh Gabungan Seluruh LCP Sampel Ini dalam 1 File'); ?>"
+                                                    target="_blank"
+                                                >
+                                                    <i class="bi bi-files me-1"></i> Laporan
+                                                </a>
                                             <?php endif; ?>
 
                                         <?php endif; ?>

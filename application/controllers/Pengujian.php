@@ -188,9 +188,41 @@ class Pengujian extends MY_Controller
         $is_pangan   = ($komoditi_sampel === 'pangan');
         $is_kosmetik = ($komoditi_sampel === 'kosmetik');
 
-        // Ambil daftar unik Zat Aktif / Kategori Pangan / Kategori Kosmetik untuk bidang ini
+        // Ambil daftar unik Zat Aktif / Subkategori Indeks Katpang Pangan / Kategori Kosmetik untuk bidang ini
+        $pangan_suggested_katpang = '';
         if ($is_pangan) {
             $daftar_zat_aktif = $this->Model_Metode->ambil_daftar_kategori_pangan($jenis_pengujian);
+
+            // Deteksi otomatis saran Indeks Katpang dari atribut kategori sampel yang didaftarkan
+            $raw_kat_sampel = trim((string)($sampel['kategori_sampel'] ?? ''));
+            if ($raw_kat_sampel === '' && !empty($sampel['atribut_spesifik'])) {
+                $sp_attr = json_decode($sampel['atribut_spesifik'], TRUE);
+                if (is_array($sp_attr) && !empty($sp_attr['kategori_pangan'])) {
+                    $raw_kat_sampel = trim((string)$sp_attr['kategori_pangan']);
+                }
+            }
+            if ($raw_kat_sampel !== '' && !empty($daftar_zat_aktif)) {
+                $kat_norm = strtolower(preg_replace('/\s+/', ' ', $raw_kat_sampel));
+                if (preg_match('/^\s*(\d+(?:\.\d+)+)/', $kat_norm, $km)) {
+                    $tok = ltrim($km[1], '0');
+                    $tok_parts = array_map(function ($seg) { return (string)intval($seg); }, explode('.', $km[1]));
+                    $tok_canon = implode('.', $tok_parts);
+                    foreach ($daftar_zat_aktif as $za_item) {
+                        $idx_raw = strtolower(trim((string)($za_item['indeks_katpang'] ?? '')));
+                        if ($idx_raw === '' || $idx_raw === '-') continue;
+                        foreach (explode('/', $idx_raw) as $sub_idx) {
+                            $sub_idx = trim($sub_idx);
+                            if (preg_match('/(\d+(?:\.\d+)*)/', $sub_idx, $im)) {
+                                $ip = implode('.', array_map(function ($seg) { return (string)intval($seg); }, explode('.', $im[1])));
+                                if ($ip === $tok_canon || $ip === $tok) {
+                                    $pangan_suggested_katpang = $za_item['nama_zat_aktif'];
+                                    break 2;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         } elseif ($is_kosmetik) {
             $daftar_zat_aktif = $this->Model_Metode->ambil_daftar_kategori_kosmetik($jenis_pengujian);
         } else {
@@ -242,11 +274,23 @@ class Pengujian extends MY_Controller
                     }
                 }
                 // Jika belum ada zat aktif di URL, gunakan zat aktif dari sesi yang sedang berjalan
-                if (empty($zat_aktif_terpilih) && !empty($existing_items[0]['nama_zat_aktif'])) {
-                    $zat_aktif_terpilih = $existing_items[0]['nama_zat_aktif'];
-                    $parameter_monografi = $this->Model_Metode->ambil_parameter_by_zat_aktif($zat_aktif_terpilih, $jenis_pengujian, $bentuk_sediaan_hint);
-                    if ($jenis_pengujian === 'Mikrobiologi') {
-                        $rekomendasi_mikro = Model_Metode::evaluasi_rekomendasi_mikro($zat_aktif_terpilih, $bentuk_sediaan_hint, $sampel['nama_sampel'] ?? '');
+                if (empty($zat_aktif_terpilih) && !empty($existing_items[0])) {
+                    if ($is_pangan && !empty($existing_items[0]['data_hasil'])) {
+                        $dh0 = json_decode($existing_items[0]['data_hasil'], TRUE);
+                        $pm_id0 = isset($dh0['_meta_pangan']['pangan_method_id']) ? (int)$dh0['_meta_pangan']['pangan_method_id'] : 0;
+                        if ($pm_id0 > 0) {
+                            $pm0 = $this->Model_Metode->ambil_pangan_by_id($pm_id0);
+                            if ($pm0 && !empty($pm0['nama_zat_aktif'])) {
+                                $zat_aktif_terpilih = $pm0['nama_zat_aktif'];
+                                $parameter_monografi = $this->Model_Metode->ambil_parameter_pangan_by_kategori($zat_aktif_terpilih, $jenis_pengujian);
+                            }
+                        }
+                    } elseif (!$is_pangan && !$is_kosmetik && !empty($existing_items[0]['nama_zat_aktif'])) {
+                        $zat_aktif_terpilih = $existing_items[0]['nama_zat_aktif'];
+                        $parameter_monografi = $this->Model_Metode->ambil_parameter_by_zat_aktif($zat_aktif_terpilih, $jenis_pengujian, $bentuk_sediaan_hint);
+                        if ($jenis_pengujian === 'Mikrobiologi') {
+                            $rekomendasi_mikro = Model_Metode::evaluasi_rekomendasi_mikro($zat_aktif_terpilih, $bentuk_sediaan_hint, $sampel['nama_sampel'] ?? '');
+                        }
                     }
                 }
             } else {
@@ -257,10 +301,11 @@ class Pengujian extends MY_Controller
         $this->data['halaman_aktif']          = 'pengujian_antrean';
         $this->data['judul_halaman']          = 'Pilih Zat Aktif & Parameter Monografi (' . $jenis_pengujian . ')';
         
-        $this->data['sampel']                 = $sampel;
-        $this->data['jenis_pengujian']        = $jenis_pengujian;
-        $this->data['daftar_zat_aktif']       = $daftar_zat_aktif;
-        $this->data['zat_aktif_terpilih']     = $zat_aktif_terpilih;
+        $this->data['sampel']                   = $sampel;
+        $this->data['jenis_pengujian']          = $jenis_pengujian;
+        $this->data['daftar_zat_aktif']         = $daftar_zat_aktif;
+        $this->data['zat_aktif_terpilih']       = $zat_aktif_terpilih;
+        $this->data['pangan_suggested_katpang'] = $pangan_suggested_katpang;
         $this->data['parameter_monografi']    = $parameter_monografi;
         $this->data['daftar_template_bidang'] = $daftar_template_bidang;
         $this->data['rekomendasi_mikro']      = $rekomendasi_mikro;
@@ -377,6 +422,9 @@ class Pengujian extends MY_Controller
                 $item_payload['initial_data'] = json_encode(array(
                     '_meta_pangan' => array(
                         'pangan_method_id'   => (int)$metode_item['id'],
+                        'indeks_katpang'     => $metode_item['indeks_katpang'] ?? '',
+                        'kategori_pangan'    => $metode_item['kategori_pangan'] ?? '',
+                        'jenis_pangan'       => $metode_item['jenis_pangan'] ?? '',
                         'parameter_uji'      => $metode_item['parameter_uji'] ?? '',
                         'metode_analisa'     => $metode_item['metode_analisa'] ?? '',
                         'syarat_batas'       => $metode_item['syarat_batas'] ?? '',
@@ -475,39 +523,7 @@ class Pengujian extends MY_Controller
                 $forms_input = array();
             }
 
-            // Tangani upload file pengujian (misal: foto hasil pengamatan reaksi warna)
-            if (!empty($_FILES)) {
-                $upload_dir = FCPATH . 'uploads/pengujian/';
-                if (!is_dir($upload_dir)) {
-                    mkdir($upload_dir, 0777, TRUE);
-                }
-
-                foreach ($_FILES as $file_field => $file_info) {
-                    if (!empty($file_info['name']) && $file_info['error'] === UPLOAD_ERR_OK) {
-                        // Pattern name: file_{form_id}_{field_id}
-                        if (preg_match('/^file_(\d+)_(.+)$/', $file_field, $matches)) {
-                            $f_id = (int)$matches[1];
-                            $fld_id = $matches[2];
-
-                            $ext = strtolower(pathinfo($file_info['name'], PATHINFO_EXTENSION));
-                            $allowed_exts = array('jpg', 'jpeg', 'png', 'gif', 'pdf');
-                            if (in_array($ext, $allowed_exts, TRUE)) {
-                                $new_filename = 'PENGUJIAN_' . $session_id . '_' . $f_id . '_' . $fld_id . '_' . time() . '.' . $ext;
-                                $dest = $upload_dir . $new_filename;
-                                if (move_uploaded_file($file_info['tmp_name'], $dest)) {
-                                    if (!isset($forms_input[$f_id])) {
-                                        $forms_input[$f_id] = array();
-                                    }
-                                    if (!isset($forms_input[$f_id]['hasil'])) {
-                                        $forms_input[$f_id]['hasil'] = array();
-                                    }
-                                    $forms_input[$f_id]['hasil'][$fld_id] = 'uploads/pengujian/' . $new_filename;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            $uploaded_lampiran = $this->_process_uploaded_form_files($session_id, $forms_input);
 
             $aksi_simpan = $this->input->post('aksi_simpan', TRUE);
             $is_draft = ($aksi_simpan === 'draft');
@@ -525,10 +541,11 @@ class Pengujian extends MY_Controller
                         return $this->output
                             ->set_content_type('application/json')
                             ->set_output(json_encode(array(
-                                'status'    => 'success',
-                                'message'   => 'Progres pengujian berhasil disimpan sementara pada ' . date('H:i:s') . ' WIB.',
-                                'waktu'     => date('d/m/Y H:i:s'),
-                                'csrf_hash' => $this->security->get_csrf_hash()
+                                'status'         => 'success',
+                                'message'        => 'Progres pengujian berhasil disimpan sementara pada ' . date('H:i:s') . ' WIB.',
+                                'waktu'          => date('d/m/Y H:i:s'),
+                                'csrf_hash'      => $this->security->get_csrf_hash(),
+                                'lampiran_files' => $uploaded_lampiran
                             )));
                     }
 
@@ -1001,9 +1018,34 @@ class Pengujian extends MY_Controller
             return;
         }
 
+        $view_data = $this->_prepare_lhu_view_data($sample_id, $sampel);
+        if (!$view_data) {
+            $this->session->set_flashdata('pesan_gagal', 'Belum ada sesi pengujian yang tercatat untuk sampel ini.');
+            redirect('pengujian/riwayat');
+            return;
+        }
+
+        $this->catat_audit('VIEW_LHU_FINAL', 'Pengujian', array(
+            'sample_id' => $sample_id
+        ));
+
+        $this->load->view('pengujian/cetak_lhu', $view_data);
+    }
+
+    /**
+     * Menyiapkan data lengkap untuk view cetak LHU resmi (digunakan oleh lhu() & gabungan laporan final).
+     */
+    private function _prepare_lhu_view_data($sample_id, $sampel = NULL)
+    {
+        if (!$sampel) {
+            $sampel = $this->Model_Sampel->ambil_by_id($sample_id);
+        }
+        if (!$sampel) {
+            return NULL;
+        }
+
         $serumpun_ids = $this->Model_Pengujian->ambil_sample_ids_serumpun($sample_id);
 
-        // Ambil seluruh sesi pengujian sampel (Kimia & Mikrobiologi) dari seluruh sampel serumpun
         $this->db->select('ts.*, u.nama_lengkap as nama_penguji, u.nip as nip_penguji, uv.nama_lengkap as nama_verifier, uv.nip as nip_verifier, ua.nama_lengkap as nama_approver, ua.nip as nip_approver');
         $this->db->from('testing_sessions ts');
         $this->db->join('users u', 'u.id = ts.penguji_id', 'left');
@@ -1014,39 +1056,29 @@ class Pengujian extends MY_Controller
         $sesi_list = $this->db->get()->result_array();
 
         if (empty($sesi_list)) {
-            $this->session->set_flashdata('pesan_gagal', 'Belum ada sesi pengujian yang tercatat untuk sampel ini.');
-            redirect('pengujian/riwayat');
+            return NULL;
         }
 
-        // Ambil form hasil per sesi
         foreach ($sesi_list as &$s) {
             $s['forms'] = $this->Model_Pengujian->ambil_hasil_by_session($s['id']);
         }
         unset($s);
 
-        // Resolusi Penandatangan Sesuai Role
         $this->load->model('Model_User_Signature');
 
-        // Penguji
-        $penguji_id = !empty($sesi_list[0]['penguji_id']) ? $sesi_list[0]['penguji_id'] : null;
+        $penguji_id   = !empty($sesi_list[0]['penguji_id']) ? $sesi_list[0]['penguji_id'] : NULL;
         $penguji_info = $penguji_id ? $this->Model_Pengguna->ambil_by_id($penguji_id) : $this->db->get_where('users', ['role_id' => 3, 'status' => 'Aktif'])->row_array();
-        $sig_p = !empty($penguji_info['id']) ? $this->Model_User_Signature->ambil_by_user_id($penguji_info['id']) : null;
+        $sig_p        = !empty($penguji_info['id']) ? $this->Model_User_Signature->ambil_by_user_id($penguji_info['id']) : NULL;
 
-        // Penyelia
-        $verifier_id = !empty($sesi_list[0]['verifier_id']) ? $sesi_list[0]['verifier_id'] : null;
+        $verifier_id   = !empty($sesi_list[0]['verifier_id']) ? $sesi_list[0]['verifier_id'] : NULL;
         $verifier_info = $verifier_id ? $this->Model_Pengguna->ambil_by_id($verifier_id) : $this->db->get_where('users', ['role_id' => 4, 'status' => 'Aktif'])->row_array();
-        $sig_v = !empty($verifier_info['id']) ? $this->Model_User_Signature->ambil_by_user_id($verifier_info['id']) : null;
+        $sig_v         = !empty($verifier_info['id']) ? $this->Model_User_Signature->ambil_by_user_id($verifier_info['id']) : NULL;
 
-        // Manajer Teknis
-        $approver_id = !empty($sesi_list[0]['approver_id']) ? $sesi_list[0]['approver_id'] : (!empty($sampel['updated_by']) ? $sampel['updated_by'] : null);
+        $approver_id   = !empty($sesi_list[0]['approver_id']) ? $sesi_list[0]['approver_id'] : (!empty($sampel['updated_by']) ? $sampel['updated_by'] : NULL);
         $approver_info = $approver_id ? $this->Model_Pengguna->ambil_by_id($approver_id) : $this->db->get_where('users', ['role_id' => 5, 'status' => 'Aktif'])->row_array();
-        $sig_a = !empty($approver_info['id']) ? $this->Model_User_Signature->ambil_by_user_id($approver_info['id']) : null;
+        $sig_a         = !empty($approver_info['id']) ? $this->Model_User_Signature->ambil_by_user_id($approver_info['id']) : NULL;
 
-        $this->catat_audit('VIEW_LHU_FINAL', 'Pengujian', array(
-            'sample_id' => $sample_id
-        ));
-
-        $view_data = array(
+        return array(
             'sampel'             => $sampel,
             'sesi_list'          => $sesi_list,
             'penguji'            => $penguji_info,
@@ -1056,8 +1088,6 @@ class Pengujian extends MY_Controller
             'signature_verifier' => $sig_v,
             'signature_approver' => $sig_a
         );
-
-        $this->load->view('pengujian/cetak_lhu', $view_data);
     }
 
     /**
@@ -1532,32 +1562,15 @@ class Pengujian extends MY_Controller
             redirect('pengujian/riwayat');
         }
 
-        // Resolusi Pengguna & Tanda Tangan Sesuai Role
-        // 1. Role Penguji (role_id = 3)
-        $penguji_id    = !empty($sesi['penguji_id']) ? $sesi['penguji_id'] : (!empty($hasil['penguji_id']) ? $hasil['penguji_id'] : null);
-        $penguji_info  = $penguji_id ? $this->Model_Pengguna->ambil_by_id($penguji_id) : $this->db->get_where('users', ['role_id' => 3, 'status' => 'Aktif'])->row_array();
-        if ($penguji_info && empty($penguji_id)) {
-            $penguji_id = $penguji_info['id'];
-        }
-
-        // 2. Role Penyelia (role_id = 4)
-        $verifier_id   = !empty($sesi['verifier_id']) ? $sesi['verifier_id'] : (!empty($hasil['verifier_id']) ? $hasil['verifier_id'] : null);
-        if (empty($verifier_id) && $is_penyelia) {
-            $verifier_id = $this->session->userdata('user_id');
-        }
-        $verifier_info = $verifier_id ? $this->Model_Pengguna->ambil_by_id($verifier_id) : $this->db->get_where('users', ['role_id' => 4, 'status' => 'Aktif'])->row_array();
-        if ($verifier_info && empty($verifier_id)) {
-            $verifier_id = $verifier_info['id'];
-        }
-
-        // 3. Role Manajer Teknis (role_id = 5)
-        $approver_id   = !empty($sesi['approver_id']) ? $sesi['approver_id'] : (!empty($hasil['approver_id']) ? $hasil['approver_id'] : (!empty($sampel_info['updated_by']) && $sampel_info['status'] === 'Approved / Final' ? $sampel_info['updated_by'] : null));
-        $approver_info = $approver_id ? $this->Model_Pengguna->ambil_by_id($approver_id) : $this->db->get_where('users', ['role_id' => 5, 'status' => 'Aktif'])->row_array();
-
-        $this->load->model('Model_User_Signature');
-        $signature_penguji  = !empty($penguji_info['id']) ? $this->Model_User_Signature->ambil_by_user_id($penguji_info['id']) : null;
-        $signature_verifier = !empty($verifier_info['id']) ? $this->Model_User_Signature->ambil_by_user_id($verifier_info['id']) : null;
-        $signature_approver = !empty($approver_info['id']) ? $this->Model_User_Signature->ambil_by_user_id($approver_info['id']) : null;
+        $actors = $this->_resolve_session_actors_and_signatures($sesi, $sampel_info, $hasil, $is_penyelia);
+        $penguji_id         = $actors['penguji_id'];
+        $penguji_info       = $actors['penguji'];
+        $verifier_id        = $actors['verifier_id'];
+        $verifier_info      = $actors['verifier'];
+        $approver_info      = $actors['approver'];
+        $signature_penguji  = $actors['signature_penguji'];
+        $signature_verifier = $actors['signature_verifier'];
+        $signature_approver = $actors['signature_approver'];
 
         require_once APPPATH . 'libraries/LCP_Mikrobiologi_PDF.php';
         $lcp_gen = new LCP_Mikrobiologi_PDF();
@@ -1595,19 +1608,15 @@ class Pengujian extends MY_Controller
             }
         }
 
-        // Jika form template adalah Cemaran Mikroba Kualitatif (OB-MIK-04), gunakan view LCP presisi
-        $is_kualitatif = (
-            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'OB-MIK-04') ||
-            (!empty($hasil['template_id']) && (int)$hasil['template_id'] === 19) ||
-            (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'Kualitatif') !== false)
-        );
-
-        if ($is_kualitatif) {
-            $this->catat_audit('VIEW_LCP_KUALITATIF', 'Pengujian', array(
-                'test_id'    => $test_id,
-                'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-MIK-04'
-            ));
+        $resolved_lcp = $this->_resolve_lcp_view($hasil);
+        if ($resolved_lcp !== NULL) {
+            if (!empty($resolved_lcp['audit'])) {
+                $this->catat_audit($resolved_lcp['audit'], 'Pengujian', array(
+                    'test_id'    => $test_id,
+                    'session_id' => $session_id,
+                    'template'   => $resolved_lcp['template']
+                ));
+            }
 
             $view_data = array(
                 'hasil'              => $hasil,
@@ -1622,673 +1631,7 @@ class Pengujian extends MY_Controller
                 'metode'             => $hasil
             );
 
-            $this->load->view('pengujian/cetak_lcp_kualitatif', $view_data);
-            return;
-        }
-
-        // Jika form template adalah Uji Angka Lempeng Total (OB-MIK-01 / ALT)
-        $is_alt = (
-            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'OB-MIK-01') ||
-            (!empty($hasil['nama_template']) && (
-                stripos($hasil['nama_template'], 'Angka Lempeng Total') !== false || 
-                stripos($hasil['nama_template'], 'ALT') !== false ||
-                (stripos($hasil['nama_template'], 'Lempeng') !== false && stripos($hasil['nama_template'], 'Potensi') === false)
-            ))
-        );
-
-        if ($is_alt) {
-            $this->catat_audit('VIEW_LCP_ALT', 'Pengujian', array(
-                'test_id'    => $test_id,
-                'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-MIK-01'
-            ));
-
-            $view_data = array(
-                'hasil'              => $hasil,
-                'sampel'             => $sampel_info,
-                'sesi'               => $sesi,
-                'penguji'            => $penguji_info,
-                'verifier'           => $verifier_info,
-                'approver'           => $approver_info,
-                'signature_penguji'  => $signature_penguji,
-                'signature_verifier' => $signature_verifier,
-                'signature_approver' => $signature_approver,
-                'metode'             => $hasil
-            );
-
-            $this->load->view('pengujian/cetak_lcp_alt_farmasi', $view_data);
-            return;
-        }
-
-        // Jika form template adalah Uji Angka Kapang Khamir (OB-MIK-02 / AKK)
-        $is_akk = (
-            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'OB-MIK-02') ||
-            (!empty($hasil['nama_template']) && (
-                stripos($hasil['nama_template'], 'Kapang') !== false || 
-                stripos($hasil['nama_template'], 'AKK') !== false
-            ))
-        );
-
-        if ($is_akk) {
-            $this->catat_audit('VIEW_LCP_AKK', 'Pengujian', array(
-                'test_id'    => $test_id,
-                'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-MIK-02'
-            ));
-
-            $view_data = array(
-                'hasil'              => $hasil,
-                'sampel'             => $sampel_info,
-                'sesi'               => $sesi,
-                'penguji'            => $penguji_info,
-                'verifier'           => $verifier_info,
-                'approver'           => $approver_info,
-                'signature_penguji'  => $signature_penguji,
-                'signature_verifier' => $signature_verifier,
-                'signature_approver' => $signature_approver,
-                'metode'             => $hasil
-            );
-
-            $this->load->view('pengujian/cetak_lcp_akk_farmasi', $view_data);
-            return;
-        }
-
-        // Jika form template adalah Potensi Antibiotika Metode Lempeng-Silinder 5 Dosis (OB-MIK-03)
-        $is_potensi = (
-            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'OB-MIK-03') ||
-            (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'Potensi Antibiotik') !== false)
-        );
-
-        if ($is_potensi) {
-            $this->catat_audit('VIEW_LCP_POTENSI_ANTIBIOTIK', 'Pengujian', array(
-                'test_id'    => $test_id,
-                'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-MIK-03'
-            ));
-
-            $view_data = array(
-                'hasil'              => $hasil,
-                'sampel'             => $sampel_info,
-                'sesi'               => $sesi,
-                'penguji'            => $penguji_info,
-                'verifier'           => $verifier_info,
-                'approver'           => $approver_info,
-                'signature_penguji'  => $signature_penguji,
-                'signature_verifier' => $signature_verifier,
-                'signature_approver' => $signature_approver,
-                'metode'             => $hasil
-            );
-
-            $this->load->view('pengujian/cetak_lcp_potensi_antibiotik', $view_data);
-            return;
-        }
-
-        // Jika form template adalah Uji Endotoksin Bakteri Semi Kuantitatif (OB-MIK-05)
-        $is_endotoksin = (
-            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'OB-MIK-05') ||
-            (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'Endotoksin') !== false)
-        );
-
-        if ($is_endotoksin) {
-            $this->catat_audit('VIEW_LCP_ENDOTOKSIN', 'Pengujian', array(
-                'test_id'    => $test_id,
-                'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-MIK-05'
-            ));
-
-            $view_data = array(
-                'hasil'              => $hasil,
-                'sampel'             => $sampel_info,
-                'sesi'               => $sesi,
-                'penguji'            => $penguji_info,
-                'verifier'           => $verifier_info,
-                'approver'           => $approver_info,
-                'signature_penguji'  => $signature_penguji,
-                'signature_verifier' => $signature_verifier,
-                'signature_approver' => $signature_approver,
-                'metode'             => $hasil
-            );
-
-            $this->load->view('pengujian/cetak_lcp_endotoksin_semi_kuantitatif', $view_data);
-            return;
-        }
-
-        // Jika form template adalah Konfirmasi Kepekaan LAL Semi Kuantitatif (OB-MIK-06)
-        $is_lal = (
-            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'OB-MIK-06') ||
-            (!empty($hasil['nama_template']) && (
-                stripos($hasil['nama_template'], 'Kepekaan LAL') !== false ||
-                stripos($hasil['nama_template'], 'Konfirmasi Kepekaan') !== false
-            ))
-        );
-
-        if ($is_lal) {
-            $this->catat_audit('VIEW_LCP_KEPEKAAN_LAL', 'Pengujian', array(
-                'test_id'    => $test_id,
-                'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-MIK-06'
-            ));
-
-            $view_data = array(
-                'hasil'              => $hasil,
-                'sampel'             => $sampel_info,
-                'sesi'               => $sesi,
-                'penguji'            => $penguji_info,
-                'verifier'           => $verifier_info,
-                'approver'           => $approver_info,
-                'signature_penguji'  => $signature_penguji,
-                'signature_verifier' => $signature_verifier,
-                'signature_approver' => $signature_approver,
-                'metode'             => $hasil
-            );
-
-            $this->load->view('pengujian/cetak_lcp_konfirmasi_kepekaan_lal', $view_data);
-            return;
-        }
-
-        // Jika form template adalah Uji Kimia Reaksi Warna / Pengendapan (OB-KIM-01)
-        $is_reaksi_warna = (
-            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'OB-KIM-01') ||
-            (!empty($hasil['template_id']) && (int)$hasil['template_id'] === 20) ||
-            (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'Reaksi Warna') !== false)
-        );
-
-        if ($is_reaksi_warna) {
-            $this->catat_audit('VIEW_LCP_REAKSI_WARNA', 'Pengujian', array(
-                'test_id'    => $test_id,
-                'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-KIM-01'
-            ));
-
-            $view_data = array(
-                'hasil'              => $hasil,
-                'sampel'             => $sampel_info,
-                'sesi'               => $sesi,
-                'penguji'            => $penguji_info,
-                'verifier'           => $verifier_info,
-                'approver'           => $approver_info,
-                'signature_penguji'  => $signature_penguji,
-                'signature_verifier' => $signature_verifier,
-                'signature_approver' => $signature_approver,
-                'metode'             => $hasil
-            );
-
-            $this->load->view('pengujian/cetak_lcp_reaksi_warna', $view_data);
-            return;
-        }
-
-        // Jika form template adalah Keragaman Bobot (OB-KIM-02)
-        $is_keragaman_bobot = (
-            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'OB-KIM-02') ||
-            (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'Keragaman Bobot') !== false)
-        );
-
-        if ($is_keragaman_bobot) {
-            $this->catat_audit('VIEW_LCP_KERAGAMAN_BOBOT', 'Pengujian', array(
-                'test_id'    => $test_id,
-                'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-KIM-02'
-            ));
-
-            $view_data = array(
-                'hasil'              => $hasil,
-                'sampel'             => $sampel_info,
-                'sesi'               => $sesi,
-                'penguji'            => $penguji_info,
-                'verifier'           => $verifier_info,
-                'approver'           => $approver_info,
-                'signature_penguji'  => $signature_penguji,
-                'signature_verifier' => $signature_verifier,
-                'signature_approver' => $signature_approver,
-                'metode'             => $hasil
-            );
-
-            $this->load->view('pengujian/cetak_lcp_keragaman_bobot', $view_data);
-            return;
-        }
-
-        // Jika form template adalah Keseragaman Kandungan (OB-KIM-03)
-        $is_keseragaman_kandungan = (
-            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'OB-KIM-03') ||
-            (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'Keseragaman Kandungan') !== false)
-        );
-
-        if ($is_keseragaman_kandungan) {
-            $this->catat_audit('VIEW_LCP_KESERAGAMAN_KANDUNGAN', 'Pengujian', array(
-                'test_id'    => $test_id,
-                'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-KIM-03'
-            ));
-
-            $view_data = array(
-                'hasil'              => $hasil,
-                'sampel'             => $sampel_info,
-                'sesi'               => $sesi,
-                'penguji'            => $penguji_info,
-                'verifier'           => $verifier_info,
-                'approver'           => $approver_info,
-                'signature_penguji'  => $signature_penguji,
-                'signature_verifier' => $signature_verifier,
-                'signature_approver' => $signature_approver,
-                'metode'             => $hasil
-            );
-
-            $this->load->view('pengujian/cetak_lcp_keseragaman_kandungan', $view_data);
-            return;
-        }
-
-        // Jika form template adalah Waktu Hancur (OB-KIM-04)
-        $is_waktu_hancur = (
-            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'OB-KIM-04') ||
-            (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'Waktu Hancur') !== false)
-        );
-
-        if ($is_waktu_hancur) {
-            $this->catat_audit('VIEW_LCP_WAKTU_HANCUR', 'Pengujian', array(
-                'test_id'    => $test_id,
-                'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-KIM-04'
-            ));
-
-            $view_data = array(
-                'hasil'              => $hasil,
-                'sampel'             => $sampel_info,
-                'sesi'               => $sesi,
-                'penguji'            => $penguji_info,
-                'verifier'           => $verifier_info,
-                'approver'           => $approver_info,
-                'signature_penguji'  => $signature_penguji,
-                'signature_verifier' => $signature_verifier,
-                'signature_approver' => $signature_approver,
-                'metode'             => $hasil
-            );
-
-            $this->load->view('pengujian/cetak_lcp_waktu_hancur', $view_data);
-            return;
-        }
-
-        // Jika form template adalah Spektrofotometri (OB-KIM-05)
-        $is_spektrofotometri = (
-            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'OB-KIM-05') ||
-            (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'Spektrofotometri') !== false)
-        );
-
-        if ($is_spektrofotometri) {
-            $this->catat_audit('VIEW_LCP_SPEKTROFOTOMETRI', 'Pengujian', array(
-                'test_id'    => $test_id,
-                'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-KIM-05'
-            ));
-
-            $view_data = array(
-                'hasil'              => $hasil,
-                'sampel'             => $sampel_info,
-                'sesi'               => $sesi,
-                'penguji'            => $penguji_info,
-                'verifier'           => $verifier_info,
-                'approver'           => $approver_info,
-                'signature_penguji'  => $signature_penguji,
-                'signature_verifier' => $signature_verifier,
-                'signature_approver' => $signature_approver,
-                'metode'             => $hasil
-            );
-
-            $this->load->view('pengujian/cetak_lcp_spektrofotometri', $view_data);
-            return;
-        }
-
-        // Jika form template adalah Disolusi (OB-KIM-06)
-        $is_disolusi = (
-            (!empty($hasil['kode_template']) && $hasil['kode_template'] === 'OB-KIM-06') ||
-            (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'Disolusi') !== false)
-        );
-
-        if ($is_disolusi) {
-            $this->catat_audit('VIEW_LCP_DISOLUSI', 'Pengujian', array(
-                'test_id'    => $test_id,
-                'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-KIM-06'
-            ));
-
-            $view_data = array(
-                'hasil'              => $hasil,
-                'sampel'             => $sampel_info,
-                'sesi'               => $sesi,
-                'penguji'            => $penguji_info,
-                'verifier'           => $verifier_info,
-                'approver'           => $approver_info,
-                'signature_penguji'  => $signature_penguji,
-                'signature_verifier' => $signature_verifier,
-                'signature_approver' => $signature_approver,
-                'metode'             => $hasil
-            );
-
-            $this->load->view('pengujian/cetak_lcp_disolusi', $view_data);
-            return;
-        }
-
-        // --- KHUSUS FORM LCP OB-KIM-07: KROMATOGRAFI LAPIS TIPIS ---
-        if (
-            (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'OB-KIM-07') ||
-            (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'kromatografi lapis tipis') !== false) ||
-            (!empty($hasil['nama_pengujian']) && stripos($hasil['nama_pengujian'], 'kromatografi lapis tipis') !== false) ||
-            (!empty($hasil['nama_pengujian']) && stripos($hasil['nama_pengujian'], 'klt') !== false) ||
-            (!empty($hasil['sop_number']) && stripos($hasil['sop_number'], 'F.01A.10') !== false)
-        ) {
-            $this->catat_audit('VIEW_LCP_KLT', 'Pengujian', array(
-                'test_id'    => $test_id,
-                'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-KIM-07'
-            ));
-
-            $view_data = array(
-                'hasil'              => $hasil,
-                'sampel'             => $sampel_info,
-                'sesi'               => $sesi,
-                'penguji'            => $penguji_info,
-                'verifier'           => $verifier_info,
-                'approver'           => $approver_info,
-                'signature_penguji'  => $signature_penguji,
-                'signature_verifier' => $signature_verifier,
-                'signature_approver' => $signature_approver,
-                'metode'             => $hasil
-            );
-
-            $this->load->view('pengujian/cetak_lcp_klt', $view_data);
-            return;
-        }
-
-        $pangan_view_data = array(
-            'hasil'              => $hasil,
-            'sampel'             => $sampel_info,
-            'sesi'               => $sesi,
-            'penguji'            => $penguji_info,
-            'verifier'           => $verifier_info,
-            'approver'           => $approver_info,
-            'signature_penguji'  => $signature_penguji,
-            'signature_verifier' => $signature_verifier,
-            'signature_approver' => $signature_approver,
-            'metode'             => $hasil
-        );
-
-        // --- KHUSUS FORM LCP KOSMETIK (KOS-KIM-01..07) ---
-        if (!empty($hasil['kode_template']) && in_array(strtoupper($hasil['kode_template']), array('KOS-KIM-01', 'KOS-KIM-02'), TRUE)) {
-            $this->catat_audit('VIEW_LCP_KCKT_KOSMETIK', 'Pengujian', array(
-                'test_id'    => $test_id,
-                'session_id' => $session_id,
-                'template'   => $hasil['kode_template']
-            ));
-            $this->load->view('pengujian/cetak_lcp_kckt_kosmetik', $pangan_view_data);
-            return;
-        }
-        // --- KHUSUS FORM LCP KOSMETIK REAKSI WARNA: KOS-KIM-03 ---
-        if (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'KOS-KIM-03') {
-            $this->load->view('pengujian/cetak_lcp_reaksi_warna_kosmetik', $pangan_view_data);
-            return;
-        }
-
-        // --- KHUSUS FORM LCP KOSMETIK TITRIMETRI: KOS-KIM-04 ---
-        if (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'KOS-KIM-04') {
-            $this->load->view('pengujian/cetak_lcp_titrimetri_kosmetik', $pangan_view_data);
-            return;
-        }
-
-        // --- KHUSUS FORM LCP KOSMETIK KLT: KOS-KIM-05 ---
-        if (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'KOS-KIM-05') {
-            $this->load->view('pengujian/cetak_lcp_klt_kosmetik', $pangan_view_data);
-            return;
-        }
-
-        // --- KHUSUS FORM LCP KOSMETIK GC-MS: KOS-KIM-06 & KOS-KIM-07 ---
-        if (!empty($hasil['kode_template']) && in_array(strtoupper($hasil['kode_template']), array('KOS-KIM-06', 'KOS-KIM-07'), TRUE)) {
-            $this->load->view('pengujian/cetak_lcp_gcms_kosmetik', $pangan_view_data);
-            return;
-        }
-
-        // --- KHUSUS FORM LCP KOSMETIK AAS: KOS-KIM-08 ---
-        if (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'KOS-KIM-08') {
-            $this->load->view('pengujian/cetak_lcp_aas_kosmetik', $pangan_view_data);
-            return;
-        }
-
-        // --- KHUSUS FORM LCP KOSMETIK GC: KOS-KIM-09 ---
-        if (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'KOS-KIM-09') {
-            $this->load->view('pengujian/cetak_lcp_gc_kosmetik', $pangan_view_data);
-            return;
-        }
-
-        // --- KHUSUS FORM LCP PANGAN ICP-MS (As & Pb): PANG-KIM-07 & PANG-KIM-08 & KOSMETIK KOS-KIM-10 ---
-        if (!empty($hasil['kode_template']) && in_array(strtoupper($hasil['kode_template']), array('PANG-KIM-07', 'PANG-KIM-08', 'KOS-KIM-10'), TRUE)) {
-            $this->load->view('pengujian/cetak_lcp_icpms_pangan', $pangan_view_data);
-            return;
-        }
-
-        if (!empty($hasil['kode_template']) && stripos($hasil['kode_template'], 'KOS-KIM-') === 0) {
-            $this->catat_audit('VIEW_LCP_KOSMETIK', 'Pengujian', array(
-                'test_id'    => $test_id,
-                'session_id' => $session_id,
-                'template'   => $hasil['kode_template']
-            ));
-            $this->load->view('pengujian/cetak_lcp_kosmetik_lainnya', $pangan_view_data);
-            return;
-        }
-
-        // --- KHUSUS FORM LCP PANGAN KAFEIN: PANG-KIM-05 ---
-        if (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'PANG-KIM-05') {
-            $this->load->view('pengujian/cetak_lcp_kckt_pangan_kafein', $pangan_view_data);
-            return;
-        }
-
-        // --- KHUSUS FORM LCP PANGAN PEWARNA SIMULTAN: PANG-KIM-06 ---
-        if (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'PANG-KIM-06') {
-            $this->load->view('pengujian/cetak_lcp_kckt_pangan_pewarna', $pangan_view_data);
-            return;
-        }
-
-        // --- KHUSUS FORM LCP PANGAN AAS (PANG-KIM-04: CEMARAN LOGAM As, Cd, Hg, Pb, Sn) ---
-        if (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'PANG-KIM-04') {
-            $this->catat_audit('VIEW_LCP_AAS_PANGAN', 'Pengujian', array(
-                'test_id'    => $test_id,
-                'session_id' => $session_id,
-                'template'   => $hasil['kode_template']
-            ));
-
-            $view_data = array(
-                'hasil'              => $hasil,
-                'sampel'             => $sampel_info,
-                'sesi'               => $sesi,
-                'penguji'            => $penguji_info,
-                'verifier'           => $verifier_info,
-                'approver'           => $approver_info,
-                'signature_penguji'  => $signature_penguji,
-                'signature_verifier' => $signature_verifier,
-                'signature_approver' => $signature_approver,
-                'metode'             => $hasil
-            );
-
-            $this->load->view('pengujian/cetak_lcp_aas_pangan', $view_data);
-            return;
-        }
-
-        // --- KHUSUS FORM LCP PANGAN HPLC / KCKT (PANG-KIM-01: PEMANIS SIMULTAN 16/PA/13) ---
-        if (!empty($hasil['kode_template']) && stripos($hasil['kode_template'], 'PANG-KIM-') === 0) {
-            $this->catat_audit('VIEW_LCP_KCKT_PANGAN', 'Pengujian', array(
-                'test_id'    => $test_id,
-                'session_id' => $session_id,
-                'template'   => $hasil['kode_template']
-            ));
-
-            $view_data = array(
-                'hasil'              => $hasil,
-                'sampel'             => $sampel_info,
-                'sesi'               => $sesi,
-                'penguji'            => $penguji_info,
-                'verifier'           => $verifier_info,
-                'approver'           => $approver_info,
-                'signature_penguji'  => $signature_penguji,
-                'signature_verifier' => $signature_verifier,
-                'signature_approver' => $signature_approver,
-                'metode'             => $hasil
-            );
-
-            $this->load->view('pengujian/cetak_lcp_kckt_pangan', $view_data);
-            return;
-        }
-
-        // --- KHUSUS FORM LCP OB-KIM-08: KROMATOGRAFI CAIR KINERJA TINGGI (HPLC / KCKT) ---
-        if (
-            (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'OB-KIM-08') ||
-            (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'kromatografi cair kinerja tinggi') !== false) ||
-            (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'hplc') !== false) ||
-            (!empty($hasil['nama_pengujian']) && stripos($hasil['nama_pengujian'], 'kckt') !== false) ||
-            (!empty($hasil['nama_pengujian']) && stripos($hasil['nama_pengujian'], 'hplc') !== false) ||
-            (!empty($hasil['sop_number']) && stripos($hasil['sop_number'], 'F.01A.12') !== false)
-        ) {
-            $this->catat_audit('VIEW_LCP_KCKT', 'Pengujian', array(
-                'test_id'    => $test_id,
-                'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-KIM-08'
-            ));
-
-            $view_data = array(
-                'hasil'              => $hasil,
-                'sampel'             => $sampel_info,
-                'sesi'               => $sesi,
-                'penguji'            => $penguji_info,
-                'verifier'           => $verifier_info,
-                'approver'           => $approver_info,
-                'signature_penguji'  => $signature_penguji,
-                'signature_verifier' => $signature_verifier,
-                'signature_approver' => $signature_approver,
-                'metode'             => $hasil
-            );
-
-            $this->load->view('pengujian/cetak_lcp_kckt', $view_data);
-            return;
-        }
-
-        // --- KHUSUS FORM LCP OB-KIM-09: KROMATOGRAFI GAS SPEKTROMETRI MASSA (GC-MS) ---
-        if (
-            (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'OB-KIM-09') ||
-            (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'kromatografi gas') !== false) ||
-            (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'gc-ms') !== false) ||
-            (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'gcms') !== false) ||
-            (!empty($hasil['nama_pengujian']) && stripos($hasil['nama_pengujian'], 'gc-ms') !== false) ||
-            (!empty($hasil['nama_pengujian']) && stripos($hasil['nama_pengujian'], 'gcms') !== false) ||
-            (!empty($hasil['sop_number']) && stripos($hasil['sop_number'], 'F.01A.17') !== false)
-        ) {
-            $this->catat_audit('VIEW_LCP_GCMS', 'Pengujian', array(
-                'test_id'    => $test_id,
-                'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-KIM-09'
-            ));
-
-            $view_data = array(
-                'hasil'              => $hasil,
-                'sampel'             => $sampel_info,
-                'sesi'               => $sesi,
-                'penguji'            => $penguji_info,
-                'verifier'           => $verifier_info,
-                'approver'           => $approver_info,
-                'signature_penguji'  => $signature_penguji,
-                'signature_verifier' => $signature_verifier,
-                'signature_approver' => $signature_approver,
-                'metode'             => $hasil
-            );
-
-            $this->load->view('pengujian/cetak_lcp_gcms', $view_data);
-            return;
-        }
-
-        // --- KHUSUS FORM LCP OB-KIM-10: PEMERIAN (ORGANOLEPTIS) ---
-        if (
-            (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'OB-KIM-10') ||
-            (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'pemerian') !== false) ||
-            (!empty($hasil['nama_pengujian']) && stripos($hasil['nama_pengujian'], 'pemerian') !== false) ||
-            (!empty($hasil['nama_pengujian']) && stripos($hasil['nama_pengujian'], 'organoleptis') !== false) ||
-            (!empty($hasil['sop_number']) && stripos($hasil['sop_number'], 'F.01A.25') !== false)
-        ) {
-            $this->catat_audit('VIEW_LCP_PEMERIAN', 'Pengujian', array(
-                'test_id'    => $test_id,
-                'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-KIM-10'
-            ));
-
-            $view_data = array(
-                'hasil'              => $hasil,
-                'sampel'             => $sampel_info,
-                'sesi'               => $sesi,
-                'penguji'            => $penguji_info,
-                'verifier'           => $verifier_info,
-                'approver'           => $approver_info,
-                'signature_penguji'  => $signature_penguji,
-                'signature_verifier' => $signature_verifier,
-                'signature_approver' => $signature_approver,
-                'metode'             => $hasil
-            );
-
-            $this->load->view('pengujian/cetak_lcp_pemerian', $view_data);
-            return;
-        }
-
-        // --- KHUSUS FORM LCP OB-KIM-11: PENETAPAN pH ---
-        if (
-            (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'OB-KIM-11') ||
-            (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'ph') !== false) ||
-            (!empty($hasil['nama_pengujian']) && (stripos($hasil['nama_pengujian'], 'penetapan ph') !== false || strtolower(trim($hasil['nama_pengujian'])) === 'ph')) ||
-            (!empty($hasil['sop_number']) && stripos($hasil['sop_number'], 'F.01A.27') !== false)
-        ) {
-            $this->catat_audit('VIEW_LCP_PH', 'Pengujian', array(
-                'test_id'    => $test_id,
-                'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-KIM-11'
-            ));
-
-            $view_data = array(
-                'hasil'              => $hasil,
-                'sampel'             => $sampel_info,
-                'sesi'               => $sesi,
-                'penguji'            => $penguji_info,
-                'verifier'           => $verifier_info,
-                'approver'           => $approver_info,
-                'signature_penguji'  => $signature_penguji,
-                'signature_verifier' => $signature_verifier,
-                'signature_approver' => $signature_approver,
-                'metode'             => $hasil
-            );
-
-            $this->load->view('pengujian/cetak_lcp_ph', $view_data);
-            return;
-        }
-
-        // --- KHUSUS FORM LCP OB-KIM-12: PENETAPAN BOBOT JENIS ---
-        if (
-            (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'OB-KIM-12') ||
-            (!empty($hasil['nama_template']) && stripos($hasil['nama_template'], 'bobot jenis') !== false) ||
-            (!empty($hasil['nama_pengujian']) && stripos($hasil['nama_pengujian'], 'bobot jenis') !== false) ||
-            (!empty($hasil['nama_pengujian']) && stripos($hasil['nama_pengujian'], 'bj') !== false) ||
-            (!empty($hasil['sop_number']) && stripos($hasil['sop_number'], 'F.01A.28') !== false)
-        ) {
-            $this->catat_audit('VIEW_LCP_BOBOT_JENIS', 'Pengujian', array(
-                'test_id'    => $test_id,
-                'session_id' => $session_id,
-                'template'   => !empty($hasil['kode_template']) ? $hasil['kode_template'] : 'OB-KIM-12'
-            ));
-
-            $view_data = array(
-                'hasil'              => $hasil,
-                'sampel'             => $sampel_info,
-                'sesi'               => $sesi,
-                'penguji'            => $penguji_info,
-                'verifier'           => $verifier_info,
-                'approver'           => $approver_info,
-                'signature_penguji'  => $signature_penguji,
-                'signature_verifier' => $signature_verifier,
-                'signature_approver' => $signature_approver,
-                'metode'             => $hasil
-            );
-
-            $this->load->view('pengujian/cetak_lcp_bobot_jenis', $view_data);
+            $this->load->view($resolved_lcp['view'], $view_data);
             return;
         }
 
@@ -2327,6 +1670,476 @@ class Pengujian extends MY_Controller
         header('Content-Length: ' . filesize($pdf_path));
         readfile($pdf_path);
         exit;
+    }
+
+    /**
+     * Tinjau Laporan Gabungan per Sesi Pengujian
+     * - Sebelum ACC Penyelia: gabungan seluruh LCP parameter uji pada sesi (urut tr.id ASC).
+     * - Setelah ACC Penyelia (Menunggu Approval / Approved / Final): CP sesi + seluruh LCP parameter uji.
+     *
+     * @param int $session_id
+     */
+    public function tinjau_laporan_sesi($session_id = NULL)
+    {
+        $this->cek_hak_akses('laporan_view');
+
+        $session_id = (int)$session_id;
+        if ($session_id <= 0) {
+            show_404();
+        }
+
+        $sesi = $this->Model_Pengujian->ambil_sesi_by_id($session_id);
+        if (!$sesi) {
+            show_404();
+        }
+
+        $is_penyelia = $this->Model_Hak_Akses->memiliki_akses($this->session->userdata('role_id'), 'pengujian_verify');
+        $is_penguji  = $this->Model_Hak_Akses->memiliki_akses($this->session->userdata('role_id'), 'pengujian_input');
+        $is_admin    = ($this->session->userdata('role_id') == 1);
+
+        $allowed_statuses = array('Menunggu Approval', 'Approved / Final', 'Menunggu Verifikasi');
+        if ($is_penguji || $is_penyelia || $is_admin) {
+            $allowed_statuses = array_merge($allowed_statuses, array('Sedang Diuji', 'Ditolak', 'Ditolak Penyelia', 'Ditolak MT'));
+        }
+        if (!in_array($sesi['status'], $allowed_statuses, TRUE)) {
+            $this->session->set_flashdata('pesan_gagal', 'Laporan gabungan belum dapat diakses untuk status sesi saat ini.');
+            redirect('pengujian/detail_sesi/' . $session_id);
+        }
+
+        $sampel_info = $this->Model_Sampel->ambil_by_id($sesi['sample_id']);
+        if (!$sampel_info) {
+            $this->session->set_flashdata('pesan_gagal', 'Data sampel terkait tidak ditemukan.');
+            redirect('pengujian/riwayat');
+        }
+
+        $forms = $this->Model_Pengujian->ambil_hasil_by_session($session_id);
+        $this->load->library('Report_Merger');
+
+        $dokumen_list = array();
+        $slot_counter = 0;
+
+        // Jika sudah disahkan MT (Approved / Final), LHU diletakkan paling pertama sebelum CP & LCP
+        $is_approved_mt = (($sampel_info['status'] ?? '') === 'Approved / Final' || ($sesi['status'] ?? '') === 'Approved / Final');
+        if ($is_approved_mt) {
+            $this->_append_lhu_merged_doc($sesi['sample_id'], $sampel_info, $dokumen_list, $slot_counter);
+        }
+
+        $this->_append_session_merged_docs($sesi, $sampel_info, $forms, $dokumen_list, $slot_counter, $is_penyelia);
+
+        if (empty($dokumen_list)) {
+            $this->session->set_flashdata('pesan_gagal', 'Belum ada dokumen LCP yang terisi untuk digabungkan pada sesi ini.');
+            redirect('pengujian/detail_sesi/' . $session_id);
+        }
+
+        $is_acc = in_array($sesi['status'], array('Menunggu Approval', 'Approved / Final'), TRUE);
+        if ($is_approved_mt) {
+            $keterangan_urutan = 'Laporan Final (Disahkan MT): Laporan Hasil Uji (LHU), Catatan Pengujian (CP), diikuti seluruh Lembar Catatan Pengujian (LCP).';
+        } elseif ($is_acc) {
+            $keterangan_urutan = 'Sesi telah diverifikasi Penyelia: Catatan Pengujian (CP) diikuti seluruh Lembar Catatan Pengujian (LCP).';
+        } else {
+            $keterangan_urutan = 'Gabungan seluruh Lembar Catatan Pengujian (LCP) sesuai urutan parameter (CP ditambahkan otomatis setelah ACC Penyelia).';
+        }
+
+        $this->catat_audit('VIEW_TINJAU_LAPORAN_SESI', 'Pengujian', array(
+            'session_id'   => $session_id,
+            'sample_id'    => $sesi['sample_id'],
+            'jumlah_doc'   => count($dokumen_list),
+            'termasuk_lhu' => $is_approved_mt,
+            'termasuk_cp'  => $is_acc
+        ));
+
+        $this->load->view('pengujian/cetak_laporan_gabungan', array(
+            'sampel'            => $sampel_info,
+            'dokumen_list'      => $dokumen_list,
+            'keterangan_urutan' => $keterangan_urutan
+        ));
+    }
+
+    /**
+     * Tinjau Laporan Gabungan Tingkat Sampel (Lintas Sesi Kimia & Mikrobiologi)
+     * Digunakan pada Antrean/Tinjauan MT maupun Riwayat Gabungan Sampel.
+     *
+     * @param int $sample_id
+     */
+    public function tinjau_laporan_sampel($sample_id = NULL)
+    {
+        $this->cek_hak_akses('laporan_view');
+
+        $sample_id = (int)$sample_id;
+        if ($sample_id <= 0) {
+            show_404();
+        }
+
+        $tinjauan = $this->Model_Pengujian->ambil_tinjauan_lhu_sampel($sample_id);
+        if (!$tinjauan || empty($tinjauan['sampel'])) {
+            show_404();
+        }
+
+        $sampel_info = $tinjauan['sampel'];
+        $sesi_list   = !empty($tinjauan['sesi_list']) ? $tinjauan['sesi_list'] : array();
+
+        if (empty($sesi_list)) {
+            $this->session->set_flashdata('pesan_gagal', 'Belum ada sesi pengujian yang tercatat untuk sampel ini.');
+            redirect('pengujian/tinjauan_lhu/' . $sample_id);
+        }
+
+        $is_penyelia = $this->Model_Hak_Akses->memiliki_akses($this->session->userdata('role_id'), 'pengujian_verify');
+        $is_penguji  = $this->Model_Hak_Akses->memiliki_akses($this->session->userdata('role_id'), 'pengujian_input');
+        $is_admin    = ($this->session->userdata('role_id') == 1);
+
+        $allowed_statuses = array('Menunggu Approval', 'Approved / Final', 'Menunggu Verifikasi');
+        if ($is_penguji || $is_penyelia || $is_admin) {
+            $allowed_statuses = array_merge($allowed_statuses, array('Sedang Diuji', 'Ditolak', 'Ditolak Penyelia', 'Ditolak MT'));
+        }
+
+        // Urutkan sesi: Kimia lebih dahulu, lalu Mikrobiologi, lalu sisanya (id ASC)
+        usort($sesi_list, function($a, $b) {
+            $rank = function($s) {
+                $j = strtolower(trim((string)($s['jenis_pengujian'] ?? '')));
+                if ($j === 'kimia') return 1;
+                if ($j === 'mikrobiologi') return 2;
+                return 3;
+            };
+            $ra = $rank($a);
+            $rb = $rank($b);
+            if ($ra !== $rb) return $ra - $rb;
+            return ((int)($a['id'] ?? 0)) - ((int)($b['id'] ?? 0));
+        });
+
+        $this->load->library('Report_Merger');
+        $dokumen_list   = array();
+        $slot_counter   = 0;
+        $ada_cp         = FALSE;
+        $is_approved_mt = (($sampel_info['status'] ?? '') === 'Approved / Final');
+
+        // Jika sudah disahkan MT (Approved / Final), LHU diletakkan paling pertama sebelum CP & LCP
+        if ($is_approved_mt) {
+            $this->_append_lhu_merged_doc($sample_id, $sampel_info, $dokumen_list, $slot_counter);
+        }
+
+        foreach ($sesi_list as $s_item) {
+            if (!in_array($s_item['status'], $allowed_statuses, TRUE)) {
+                continue;
+            }
+            $s_forms = !empty($s_item['forms']) ? $s_item['forms'] : $this->Model_Pengujian->ambil_hasil_by_session($s_item['id']);
+            if (in_array($s_item['status'], array('Menunggu Approval', 'Approved / Final'), TRUE)) {
+                $ada_cp = TRUE;
+            }
+            $this->_append_session_merged_docs($s_item, $sampel_info, $s_forms, $dokumen_list, $slot_counter, $is_penyelia);
+        }
+
+        if (empty($dokumen_list)) {
+            $this->session->set_flashdata('pesan_gagal', 'Belum ada dokumen CP/LCP yang tersedia untuk digabungkan pada sampel ini.');
+            redirect('pengujian/tinjauan_lhu/' . $sample_id);
+        }
+
+        if ($is_approved_mt) {
+            $keterangan_urutan = 'Urutan laporan final: Laporan Hasil Uji (LHU), Catatan Pengujian (CP), diikuti seluruh Lembar Catatan Pengujian (LCP) sesuai sesi.';
+        } elseif ($ada_cp) {
+            $keterangan_urutan = 'Urutan laporan gabungan: Catatan Pengujian (CP) diikuti seluruh Lembar Catatan Pengujian (LCP) sesuai sesi.';
+        } else {
+            $keterangan_urutan = 'Gabungan seluruh Lembar Catatan Pengujian (LCP) sesuai urutan parameter (CP ditambahkan otomatis setelah ACC Penyelia).';
+        }
+
+        $this->catat_audit('VIEW_TINJAU_LAPORAN_SAMPEL', 'Pengujian', array(
+            'sample_id'    => $sample_id,
+            'jumlah_doc'   => count($dokumen_list),
+            'termasuk_lhu' => $is_approved_mt,
+            'termasuk_cp'  => $ada_cp
+        ));
+
+        $this->load->view('pengujian/cetak_laporan_gabungan', array(
+            'sampel'            => $sampel_info,
+            'dokumen_list'      => $dokumen_list,
+            'keterangan_urutan' => $keterangan_urutan
+        ));
+    }
+
+    /**
+     * Merender & menambahkan LHU Final (posisi pertama saat status Approved / Final) ke daftar dokumen gabungan.
+     */
+    private function _append_lhu_merged_doc($sample_id, $sampel_info, &$dokumen_list, &$slot_counter)
+    {
+        $lhu_data = $this->_prepare_lhu_view_data($sample_id, $sampel_info);
+        if (!$lhu_data) {
+            return;
+        }
+        $raw_lhu = $this->load->view('pengujian/cetak_lhu', $lhu_data, TRUE);
+        $slot_id = 'doc-slot-' . (++$slot_counter);
+        $scoped  = $this->report_merger->scope_document($raw_lhu, $slot_id);
+        $scoped['slot_id']       = $slot_id;
+        $scoped['jenis_doc']     = 'LHU';
+        $scoped['judul']         = 'Laporan Hasil Uji (LHU) Resmi';
+        $scoped['label_singkat'] = 'LHU Final';
+        $dokumen_list[]          = $scoped;
+    }
+
+    /**
+     * Merender & menambahkan CP (jika sudah ACC Penyelia) + seluruh LCP satu sesi ke daftar dokumen gabungan.
+     */
+    private function _append_session_merged_docs($sesi, $sampel_info, $forms, &$dokumen_list, &$slot_counter, $is_penyelia = FALSE)
+    {
+        if (empty($forms) || !is_array($forms)) {
+            return;
+        }
+
+        $status_sesi = trim((string)($sesi['status'] ?? ''));
+        $jenis_sesi  = !empty($sesi['jenis_pengujian']) ? trim($sesi['jenis_pengujian']) : 'Kimia';
+
+        // Filter LCP yang layak tampil: di draft (Sedang Diuji), hanya sertakan form yang sudah memiliki data_hasil
+        $include_forms = array();
+        foreach ($forms as $f) {
+            if (!empty($f['data_hasil']) || in_array($status_sesi, array('Menunggu Verifikasi', 'Menunggu Approval', 'Approved / Final'), TRUE)) {
+                $include_forms[] = $f;
+            }
+        }
+        if (empty($include_forms)) {
+            return;
+        }
+
+        $eval_kes           = $this->Model_Pengujian->evaluasi_kesimpulan_sesi($forms);
+        $sesi['kesimpulan'] = $eval_kes['kesimpulan'];
+
+        $actors = $this->_resolve_session_actors_and_signatures($sesi, $sampel_info, $include_forms[0], $is_penyelia);
+
+        // 1. Jika sudah di-ACC Penyelia (Menunggu Approval / Approved / Final), sertakan CP paling depan
+        if (in_array($status_sesi, array('Menunggu Approval', 'Approved / Final'), TRUE)) {
+            $cp_view = ($jenis_sesi === 'Kimia') ? 'pengujian/cetak_cp_kimia' : 'pengujian/cetak_cp_mikro';
+            $cp_data = array(
+                'sesi'               => $sesi,
+                'sampel'             => $sampel_info,
+                'forms'              => $forms,
+                'penguji'            => $actors['penguji'],
+                'verifier'           => $actors['verifier'],
+                'approver'           => $actors['approver'],
+                'signature_penguji'  => $actors['signature_penguji'],
+                'signature_verifier' => $actors['signature_verifier'],
+                'signature_approver' => $actors['signature_approver'],
+            );
+            $raw_cp = $this->load->view($cp_view, $cp_data, TRUE);
+            $slot_id = 'doc-slot-' . (++$slot_counter);
+            $scoped  = $this->report_merger->scope_document($raw_cp, $slot_id);
+            $scoped['slot_id']       = $slot_id;
+            $scoped['jenis_doc']     = 'CP';
+            $scoped['judul']         = 'Catatan Pengujian (CP) ' . $jenis_sesi . ' — Sesi #' . $sesi['id'];
+            $scoped['label_singkat'] = 'CP ' . $jenis_sesi;
+            $dokumen_list[]          = $scoped;
+        }
+
+        // 2. Tambahkan seluruh LCP parameter uji sesi sesuai urutan
+        foreach ($include_forms as $idx => $f) {
+            $resolved_lcp = $this->_resolve_lcp_view($f);
+            $lcp_view     = $resolved_lcp ? $resolved_lcp['view'] : 'pengujian/cetak_lcp_generic';
+            $lcp_data     = array(
+                'hasil'              => $f,
+                'sampel'             => $sampel_info,
+                'sesi'               => $sesi,
+                'penguji'            => $actors['penguji'],
+                'verifier'           => $actors['verifier'],
+                'approver'           => $actors['approver'],
+                'signature_penguji'  => $actors['signature_penguji'],
+                'signature_verifier' => $actors['signature_verifier'],
+                'signature_approver' => $actors['signature_approver'],
+                'metode'             => $f
+            );
+            $raw_lcp = $this->load->view($lcp_view, $lcp_data, TRUE);
+            $slot_id = 'doc-slot-' . (++$slot_counter);
+            $scoped  = $this->report_merger->scope_document($raw_lcp, $slot_id);
+            $param_nama = !empty($f['parameter_uji'])
+                ? $f['parameter_uji']
+                : (!empty($f['nama_template']) ? $f['nama_template'] : 'Parameter ' . ($idx + 1));
+            $short_param = (mb_strlen($param_nama) > 32) ? (mb_substr($param_nama, 0, 29) . '...') : $param_nama;
+            $scoped['slot_id']       = $slot_id;
+            $scoped['jenis_doc']     = 'LCP';
+            $scoped['judul']         = 'LCP ' . $param_nama . ' (' . $jenis_sesi . ')';
+            $scoped['label_singkat'] = 'LCP: ' . $short_param;
+            $dokumen_list[]          = $scoped;
+        }
+    }
+
+    /**
+     * Resolusi aktor (Penguji, Penyelia, MT) beserta tanda tangan digitalnya untuk sesi/form.
+     */
+    private function _resolve_session_actors_and_signatures($sesi, $sampel_info, $hasil = NULL, $is_penyelia = FALSE)
+    {
+        $penguji_id   = !empty($sesi['penguji_id']) ? $sesi['penguji_id'] : (!empty($hasil['penguji_id']) ? $hasil['penguji_id'] : NULL);
+        $penguji_info = $penguji_id ? $this->Model_Pengguna->ambil_by_id($penguji_id) : $this->db->get_where('users', ['role_id' => 3, 'status' => 'Aktif'])->row_array();
+        if ($penguji_info && empty($penguji_id)) {
+            $penguji_id = $penguji_info['id'];
+        }
+
+        $verifier_id = !empty($sesi['verifier_id']) ? $sesi['verifier_id'] : (!empty($hasil['verifier_id']) ? $hasil['verifier_id'] : NULL);
+        if (empty($verifier_id) && $is_penyelia) {
+            $verifier_id = $this->session->userdata('user_id');
+        }
+        $verifier_info = $verifier_id ? $this->Model_Pengguna->ambil_by_id($verifier_id) : $this->db->get_where('users', ['role_id' => 4, 'status' => 'Aktif'])->row_array();
+        if ($verifier_info && empty($verifier_id)) {
+            $verifier_id = $verifier_info['id'];
+        }
+
+        $approver_id   = !empty($sesi['approver_id']) ? $sesi['approver_id'] : (!empty($hasil['approver_id']) ? $hasil['approver_id'] : (!empty($sampel_info['updated_by']) && ($sampel_info['status'] ?? '') === 'Approved / Final' ? $sampel_info['updated_by'] : NULL));
+        $approver_info = $approver_id ? $this->Model_Pengguna->ambil_by_id($approver_id) : $this->db->get_where('users', ['role_id' => 5, 'status' => 'Aktif'])->row_array();
+        if ($approver_info && empty($approver_id)) {
+            $approver_id = $approver_info['id'];
+        }
+
+        $this->load->model('Model_User_Signature');
+        return array(
+            'penguji_id'         => $penguji_id,
+            'penguji'            => $penguji_info,
+            'verifier_id'        => $verifier_id,
+            'verifier'           => $verifier_info,
+            'approver_id'        => $approver_id,
+            'approver'           => $approver_info,
+            'signature_penguji'  => !empty($penguji_info['id']) ? $this->Model_User_Signature->ambil_by_user_id($penguji_info['id']) : NULL,
+            'signature_verifier' => !empty($verifier_info['id']) ? $this->Model_User_Signature->ambil_by_user_id($verifier_info['id']) : NULL,
+            'signature_approver' => !empty($approver_info['id']) ? $this->Model_User_Signature->ambil_by_user_id($approver_info['id']) : NULL,
+        );
+    }
+
+    /**
+     * Memetakan row hasil uji ke nama view cetak LCP HTML & metadata auditnya (NULL jika memakai fallback FPDF).
+     */
+    private function _resolve_lcp_view($hasil)
+    {
+        $kode = strtoupper(trim((string)($hasil['kode_template'] ?? '')));
+        $nama_tpl = (string)($hasil['nama_template'] ?? '');
+        $nama_uji = (string)($hasil['nama_pengujian'] ?? '');
+        $sop      = (string)($hasil['sop_number'] ?? '');
+
+        if (in_array($kode, array('OB-MIK-04', 'MIK-04'), TRUE) || (!empty($hasil['template_id']) && (int)$hasil['template_id'] === 19) || stripos($nama_tpl, 'Kualitatif') !== FALSE) {
+            return array('view' => 'pengujian/cetak_lcp_kualitatif', 'audit' => 'VIEW_LCP_KUALITATIF', 'template' => $kode ?: 'OB-MIK-04');
+        }
+        if (in_array($kode, array('OB-MIK-01', 'MIK-01'), TRUE) || stripos($nama_tpl, 'Angka Lempeng Total') !== FALSE || stripos($nama_tpl, 'ALT') !== FALSE || (stripos($nama_tpl, 'Lempeng') !== FALSE && stripos($nama_tpl, 'Potensi') === FALSE)) {
+            return array('view' => 'pengujian/cetak_lcp_alt_farmasi', 'audit' => 'VIEW_LCP_ALT', 'template' => $kode ?: 'OB-MIK-01');
+        }
+        if (in_array($kode, array('OB-MIK-02', 'MIK-02'), TRUE) || stripos($nama_tpl, 'Kapang') !== FALSE || stripos($nama_tpl, 'AKK') !== FALSE) {
+            return array('view' => 'pengujian/cetak_lcp_akk_farmasi', 'audit' => 'VIEW_LCP_AKK', 'template' => $kode ?: 'OB-MIK-02');
+        }
+        if (in_array($kode, array('OB-MIK-03', 'MIK-03'), TRUE) || stripos($nama_tpl, 'Potensi Antibiotik') !== FALSE) {
+            return array('view' => 'pengujian/cetak_lcp_potensi_antibiotik', 'audit' => 'VIEW_LCP_POTENSI_ANTIBIOTIK', 'template' => $kode ?: 'OB-MIK-03');
+        }
+        if (in_array($kode, array('OB-MIK-05', 'MIK-05'), TRUE) || stripos($nama_tpl, 'Endotoksin') !== FALSE) {
+            return array('view' => 'pengujian/cetak_lcp_endotoksin_semi_kuantitatif', 'audit' => 'VIEW_LCP_ENDOTOKSIN', 'template' => $kode ?: 'OB-MIK-05');
+        }
+        if (in_array($kode, array('OB-MIK-06', 'MIK-06'), TRUE) || stripos($nama_tpl, 'Kepekaan LAL') !== FALSE || stripos($nama_tpl, 'Konfirmasi Kepekaan') !== FALSE) {
+            return array('view' => 'pengujian/cetak_lcp_konfirmasi_kepekaan_lal', 'audit' => 'VIEW_LCP_KEPEKAAN_LAL', 'template' => $kode ?: 'OB-MIK-06');
+        }
+        if (in_array($kode, array('OB-KIM-01', 'KIM-01'), TRUE) || (!empty($hasil['template_id']) && (int)$hasil['template_id'] === 20) || stripos($nama_tpl, 'Reaksi Warna') !== FALSE) {
+            return array('view' => 'pengujian/cetak_lcp_reaksi_warna', 'audit' => 'VIEW_LCP_REAKSI_WARNA', 'template' => $kode ?: 'OB-KIM-01');
+        }
+        if (in_array($kode, array('OB-KIM-02', 'KIM-02'), TRUE) || stripos($nama_tpl, 'Keragaman Bobot') !== FALSE) {
+            return array('view' => 'pengujian/cetak_lcp_keragaman_bobot', 'audit' => 'VIEW_LCP_KERAGAMAN_BOBOT', 'template' => $kode ?: 'OB-KIM-02');
+        }
+        if (in_array($kode, array('OB-KIM-03', 'KIM-03'), TRUE) || stripos($nama_tpl, 'Keseragaman Kandungan') !== FALSE) {
+            return array('view' => 'pengujian/cetak_lcp_keseragaman_kandungan', 'audit' => 'VIEW_LCP_KESERAGAMAN_KANDUNGAN', 'template' => $kode ?: 'OB-KIM-03');
+        }
+        if (in_array($kode, array('OB-KIM-04', 'KIM-04'), TRUE) || stripos($nama_tpl, 'Waktu Hancur') !== FALSE) {
+            return array('view' => 'pengujian/cetak_lcp_waktu_hancur', 'audit' => 'VIEW_LCP_WAKTU_HANCUR', 'template' => $kode ?: 'OB-KIM-04');
+        }
+        if (in_array($kode, array('OB-KIM-05', 'KIM-05'), TRUE) || stripos($nama_tpl, 'Spektrofotometri') !== FALSE) {
+            return array('view' => 'pengujian/cetak_lcp_spektrofotometri', 'audit' => 'VIEW_LCP_SPEKTROFOTOMETRI', 'template' => $kode ?: 'OB-KIM-05');
+        }
+        if (in_array($kode, array('OB-KIM-06', 'KIM-06'), TRUE) || stripos($nama_tpl, 'Disolusi') !== FALSE) {
+            return array('view' => 'pengujian/cetak_lcp_disolusi', 'audit' => 'VIEW_LCP_DISOLUSI', 'template' => $kode ?: 'OB-KIM-06');
+        }
+        if (in_array($kode, array('OB-KIM-07', 'KIM-07'), TRUE) || stripos($nama_tpl, 'kromatografi lapis tipis') !== FALSE || stripos($nama_uji, 'kromatografi lapis tipis') !== FALSE || stripos($nama_uji, 'klt') !== FALSE || stripos($sop, 'F.01A.10') !== FALSE) {
+            return array('view' => 'pengujian/cetak_lcp_klt', 'audit' => 'VIEW_LCP_KLT', 'template' => $kode ?: 'OB-KIM-07');
+        }
+        if (in_array($kode, array('KOS-KIM-01', 'KOS-KIM-02'), TRUE)) {
+            return array('view' => 'pengujian/cetak_lcp_kckt_kosmetik', 'audit' => 'VIEW_LCP_KCKT_KOSMETIK', 'template' => $kode);
+        }
+        if ($kode === 'KOS-KIM-03') {
+            return array('view' => 'pengujian/cetak_lcp_reaksi_warna_kosmetik', 'audit' => '', 'template' => $kode);
+        }
+        if ($kode === 'KOS-KIM-04') {
+            return array('view' => 'pengujian/cetak_lcp_titrimetri_kosmetik', 'audit' => '', 'template' => $kode);
+        }
+        if ($kode === 'KOS-KIM-05') {
+            return array('view' => 'pengujian/cetak_lcp_klt_kosmetik', 'audit' => '', 'template' => $kode);
+        }
+        if (in_array($kode, array('KOS-KIM-06', 'KOS-KIM-07'), TRUE)) {
+            return array('view' => 'pengujian/cetak_lcp_gcms_kosmetik', 'audit' => '', 'template' => $kode);
+        }
+        if ($kode === 'KOS-KIM-08') {
+            return array('view' => 'pengujian/cetak_lcp_aas_kosmetik', 'audit' => '', 'template' => $kode);
+        }
+        if ($kode === 'KOS-KIM-09') {
+            return array('view' => 'pengujian/cetak_lcp_gc_kosmetik', 'audit' => '', 'template' => $kode);
+        }
+        if (in_array($kode, array('PANG-KIM-07', 'PANG-KIM-08', 'KOS-KIM-10'), TRUE)) {
+            return array('view' => 'pengujian/cetak_lcp_icpms_pangan', 'audit' => '', 'template' => $kode);
+        }
+        if (stripos($kode, 'KOS-KIM-') === 0) {
+            return array('view' => 'pengujian/cetak_lcp_kosmetik_lainnya', 'audit' => 'VIEW_LCP_KOSMETIK', 'template' => $kode);
+        }
+        if ($kode === 'PANG-KIM-05') {
+            return array('view' => 'pengujian/cetak_lcp_kckt_pangan_kafein', 'audit' => '', 'template' => $kode);
+        }
+        if ($kode === 'PANG-KIM-06') {
+            return array('view' => 'pengujian/cetak_lcp_kckt_pangan_pewarna', 'audit' => '', 'template' => $kode);
+        }
+        if ($kode === 'PANG-KIM-04') {
+            return array('view' => 'pengujian/cetak_lcp_aas_pangan', 'audit' => 'VIEW_LCP_AAS_PANGAN', 'template' => $kode);
+        }
+        if (stripos($kode, 'PANG-KIM-') === 0) {
+            return array('view' => 'pengujian/cetak_lcp_kckt_pangan', 'audit' => 'VIEW_LCP_KCKT_PANGAN', 'template' => $kode);
+        }
+        if (in_array($kode, array('OB-KIM-08', 'KIM-08'), TRUE) || stripos($nama_tpl, 'kromatografi cair kinerja tinggi') !== FALSE || stripos($nama_tpl, 'hplc') !== FALSE || stripos($nama_uji, 'kckt') !== FALSE || stripos($nama_uji, 'hplc') !== FALSE || stripos($sop, 'F.01A.12') !== FALSE) {
+            return array('view' => 'pengujian/cetak_lcp_kckt', 'audit' => 'VIEW_LCP_KCKT', 'template' => $kode ?: 'OB-KIM-08');
+        }
+        if (in_array($kode, array('OB-KIM-09', 'KIM-09'), TRUE) || stripos($nama_tpl, 'kromatografi gas') !== FALSE || stripos($nama_tpl, 'gc-ms') !== FALSE || stripos($nama_tpl, 'gcms') !== FALSE || stripos($nama_uji, 'gc-ms') !== FALSE || stripos($nama_uji, 'gcms') !== FALSE || stripos($sop, 'F.01A.17') !== FALSE) {
+            return array('view' => 'pengujian/cetak_lcp_gcms', 'audit' => 'VIEW_LCP_GCMS', 'template' => $kode ?: 'OB-KIM-09');
+        }
+        if (in_array($kode, array('OB-KIM-10', 'KIM-10'), TRUE) || stripos($nama_tpl, 'pemerian') !== FALSE || stripos($nama_uji, 'pemerian') !== FALSE || stripos($nama_uji, 'organoleptis') !== FALSE || stripos($sop, 'F.01A.25') !== FALSE) {
+            return array('view' => 'pengujian/cetak_lcp_pemerian', 'audit' => 'VIEW_LCP_PEMERIAN', 'template' => $kode ?: 'OB-KIM-10');
+        }
+        if (in_array($kode, array('OB-KIM-11', 'KIM-11'), TRUE) || stripos($nama_tpl, 'ph') !== FALSE || stripos($nama_uji, 'penetapan ph') !== FALSE || strtolower(trim($nama_uji)) === 'ph' || stripos($sop, 'F.01A.27') !== FALSE) {
+            return array('view' => 'pengujian/cetak_lcp_ph', 'audit' => 'VIEW_LCP_PH', 'template' => $kode ?: 'OB-KIM-11');
+        }
+        if (in_array($kode, array('OB-KIM-12', 'KIM-12'), TRUE) || stripos($nama_tpl, 'bobot jenis') !== FALSE || stripos($nama_uji, 'bobot jenis') !== FALSE || stripos($nama_uji, 'bj') !== FALSE || stripos($sop, 'F.01A.28') !== FALSE) {
+            return array('view' => 'pengujian/cetak_lcp_bobot_jenis', 'audit' => 'VIEW_LCP_BOBOT_JENIS', 'template' => $kode ?: 'OB-KIM-12');
+        }
+
+        // Deteksi otomatis dari struktur key payload data_hasil (ketika template_id = 0 / NULL di test_results)
+        if (!empty($hasil['data_hasil'])) {
+            $dh = is_array($hasil['data_hasil']) ? $hasil['data_hasil'] : json_decode($hasil['data_hasil'], TRUE);
+            $pv = (is_array($dh) && isset($dh['parameter_values']) && is_array($dh['parameter_values']))
+                ? array_merge($dh, $dh['parameter_values'])
+                : (is_array($dh) ? $dh : array());
+
+            if (!empty($pv)) {
+                if (isset($pv['hasil_akk_angka']) || isset($pv['perhitungan_akk_rumus_atas']) || isset($pv['spike_candida_jumlah']) || isset($pv['mikroba_candida']) || isset($pv['mikroba_aspergillus'])) {
+                    return array('view' => 'pengujian/cetak_lcp_akk_farmasi', 'audit' => 'VIEW_LCP_AKK', 'template' => 'OB-MIK-02');
+                }
+                if (isset($pv['hasil_alt_angka']) || isset($pv['perhitungan_alt_rumus_atas']) || isset($pv['spike_staphylococcus_jumlah']) || isset($pv['mikroba_bacillus']) || isset($pv['tabel_koloni'])) {
+                    return array('view' => 'pengujian/cetak_lcp_alt_farmasi', 'audit' => 'VIEW_LCP_ALT', 'template' => 'OB-MIK-01');
+                }
+                if (isset($pv['tabel_tahapan']) || isset($pv['baku_staphylococcus']) || isset($pv['target_staphylococcus'])) {
+                    return array('view' => 'pengujian/cetak_lcp_kualitatif', 'audit' => 'VIEW_LCP_KUALITATIF', 'template' => 'OB-MIK-04');
+                }
+                if (isset($pv['tabel_s1']) || isset($pv['rata_rata_s1']) || isset($pv['toleransi_q'])) {
+                    return array('view' => 'pengujian/cetak_lcp_disolusi', 'audit' => 'VIEW_LCP_DISOLUSI', 'template' => 'OB-KIM-06');
+                }
+                if (isset($pv['nilai_keberterimaan_np']) || isset($pv['tabel_bobot'])) {
+                    return array('view' => 'pengujian/cetak_lcp_keragaman_bobot', 'audit' => 'VIEW_LCP_KERAGAMAN_BOBOT', 'template' => 'OB-KIM-02');
+                }
+                if (isset($pv['tabel_tahap1']) && isset($pv['satuan_sediaan'])) {
+                    return array('view' => 'pengujian/cetak_lcp_keseragaman_kandungan', 'audit' => 'VIEW_LCP_KESERAGAMAN_KANDUNGAN', 'template' => 'OB-KIM-03');
+                }
+                if (isset($pv['rasio_ion_1']) || isset($pv['tabel_ion'])) {
+                    return array('view' => 'pengujian/cetak_lcp_gcms', 'audit' => 'VIEW_LCP_GCMS', 'template' => 'OB-KIM-09');
+                }
+                if (isset($pv['tabel_baku_kurva']) || isset($pv['regresi_r'])) {
+                    return array('view' => 'pengujian/cetak_lcp_kckt', 'audit' => 'VIEW_LCP_KCKT', 'template' => 'OB-KIM-08');
+                }
+                if (isset($pv['tabel_rf']) || isset($pv['jarak_elusi'])) {
+                    return array('view' => 'pengujian/cetak_lcp_klt', 'audit' => 'VIEW_LCP_KLT', 'template' => 'OB-KIM-07');
+                }
+            }
+        }
+
+        return NULL;
     }
 
 
@@ -2611,6 +2424,8 @@ class Pengujian extends MY_Controller
                 $forms_input = array();
             }
 
+            $this->_process_uploaded_form_files($session_id, $forms_input);
+
             if ($this->Model_Pengujian->revisi_sesi($session_id, $forms_input)) {
                 $this->catat_audit('REVISI_SESI', 'Pengujian', array(
                     'testing_session_id' => $session_id,
@@ -2635,6 +2450,51 @@ class Pengujian extends MY_Controller
         $this->data['daftar_reagen'] = $this->Model_Reagen->ambil_semua();
 
         $this->muat_tampilan('pengujian/proses_sesi');
+    }
+
+    /**
+     * Menangani upload berkas lampiran form (file_{form_id}_{field_id}) pada proses & revisi sesi.
+     */
+    private function _process_uploaded_form_files($session_id, &$forms_input)
+    {
+        $uploaded_lampiran = array();
+        if (empty($_FILES)) {
+            return $uploaded_lampiran;
+        }
+
+        $upload_dir = FCPATH . 'uploads/pengujian/';
+        if (!is_dir($upload_dir)) {
+            mkdir($upload_dir, 0777, TRUE);
+        }
+
+        $allowed_exts = array('jpg', 'jpeg', 'png', 'gif', 'pdf');
+        foreach ($_FILES as $file_field => $file_info) {
+            if (!empty($file_info['name']) && isset($file_info['error']) && $file_info['error'] === UPLOAD_ERR_OK) {
+                if (preg_match('/^file_(\d+)_(.+)$/', $file_field, $matches)) {
+                    $f_id   = (int)$matches[1];
+                    $fld_id = $matches[2];
+                    $ext    = strtolower(pathinfo($file_info['name'], PATHINFO_EXTENSION));
+                    if (in_array($ext, $allowed_exts, TRUE)) {
+                        $new_filename = 'PENGUJIAN_' . $session_id . '_' . $f_id . '_' . $fld_id . '_' . time() . '.' . $ext;
+                        $dest = $upload_dir . $new_filename;
+                        if (move_uploaded_file($file_info['tmp_name'], $dest)) {
+                            $rel_path = 'uploads/pengujian/' . $new_filename;
+                            if (!isset($forms_input[$f_id]) || !is_array($forms_input[$f_id])) {
+                                $forms_input[$f_id] = array();
+                            }
+                            if (!isset($forms_input[$f_id]['hasil']) || !is_array($forms_input[$f_id]['hasil'])) {
+                                $forms_input[$f_id]['hasil'] = array();
+                            }
+                            $forms_input[$f_id]['hasil'][$fld_id] = $rel_path;
+                            if ($fld_id === 'lampiran_alat') {
+                                $uploaded_lampiran[$f_id] = $rel_path;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return $uploaded_lampiran;
     }
 
     /**

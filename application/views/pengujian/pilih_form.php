@@ -626,7 +626,7 @@
                         $is_pangan_hdr = ($kom_hdr === 'pangan');
                         $is_kosmetik_hdr = ($kom_hdr === 'kosmetik');
                     ?>
-                    <?php echo $is_pangan_hdr ? 'Pilih Kategori Pangan &amp; Parameter Uji Pengujian ' : ($is_kosmetik_hdr ? 'Pilih Kategori Kosmetik &amp; Parameter Uji Pengujian ' : 'Pilih Zat Aktif &amp; Parameter Monografi Pengujian '); ?><?php echo html_escape($jenis_pengujian); ?>
+                    <?php echo $is_pangan_hdr ? 'Pilih Indeks Kategori Pangan &amp; Parameter Uji Pengujian ' : ($is_kosmetik_hdr ? 'Pilih Kategori Kosmetik &amp; Parameter Uji Pengujian ' : 'Pilih Zat Aktif &amp; Parameter Monografi Pengujian '); ?><?php echo html_escape($jenis_pengujian); ?>
                 </h4>
                 <div class="d-flex align-items-center flex-wrap gap-2 pt-1">
                     <span class="sample-chip">
@@ -637,6 +637,12 @@
                         <i class="bi bi-upc-scan text-secondary"></i>
                         Kode: <strong><?php echo html_escape($sampel['kode_sampel_manual'] ?: 'SMP-' . $sampel['id']); ?></strong>
                     </span>
+                    <?php if ($is_pangan_hdr && !empty($sampel['kategori_sampel'])): ?>
+                        <span class="sample-chip">
+                            <i class="bi bi-tags text-success"></i>
+                            Katpang Sampel: <strong><?php echo html_escape(preg_replace('/\s+/', ' ', $sampel['kategori_sampel'])); ?></strong>
+                        </span>
+                    <?php endif; ?>
                     <?php if (!empty($sampel['nomor_bets'])): ?>
                         <span class="sample-chip">
                             <i class="bi bi-tag text-muted"></i>
@@ -671,12 +677,12 @@
                         $is_pangan_ui = ($kom_ui === 'pangan');
                         $is_kosmetik_ui = ($kom_ui === 'kosmetik');
                     ?>
-                    <h5 class="step-title"><?php echo $is_pangan_ui ? 'Tentukan Kategori Pangan' : ($is_kosmetik_ui ? 'Tentukan Kategori Kosmetik' : 'Tentukan Zat Aktif Monografi Obat'); ?></h5>
-                    <p class="step-subtitle"><?php echo $is_pangan_ui ? 'Setiap sesi pengujian difokuskan pada tepat 1 kategori pangan utama sesuai standar BPOM.' : ($is_kosmetik_ui ? 'Setiap sesi pengujian difokuskan pada tepat 1 kategori kosmetik utama sesuai standar BPOM.' : 'Setiap sesi pengujian difokuskan pada tepat 1 zat aktif utama sesuai monografi standar Farmakope.'); ?></p>
+                    <h5 class="step-title"><?php echo $is_pangan_ui ? 'Tentukan Indeks Kategori Pangan (Katpang)' : ($is_kosmetik_ui ? 'Tentukan Kategori Kosmetik' : 'Tentukan Zat Aktif Monografi Obat'); ?></h5>
+                    <p class="step-subtitle"><?php echo $is_pangan_ui ? 'Setiap sesi pengujian difokuskan pada tepat 1 subkategori / indeks katpang spesifik (mis. 14.1.4.1, 14.1.5) sesuai Pedoman Sampling BPOM.' : ($is_kosmetik_ui ? 'Setiap sesi pengujian difokuskan pada tepat 1 kategori kosmetik utama sesuai standar BPOM.' : 'Setiap sesi pengujian difokuskan pada tepat 1 zat aktif utama sesuai monografi standar Farmakope.'); ?></p>
                 </div>
             </div>
             <span class="badge rounded-pill" style="font-size: 0.72rem; background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; font-weight: 600;">
-                <i class="bi bi-database me-1"></i> <?php echo count($daftar_zat_aktif); ?> <?php echo $is_pangan_ui ? 'Kategori Pangan Tersedia' : ($is_kosmetik_ui ? 'Kategori Kosmetik Tersedia' : 'Zat Aktif Tersedia'); ?>
+                <i class="bi bi-database me-1"></i> <?php echo count($daftar_zat_aktif); ?> <?php echo $is_pangan_ui ? 'Indeks Katpang Tersedia' : ($is_kosmetik_ui ? 'Kategori Kosmetik Tersedia' : 'Zat Aktif Tersedia'); ?>
             </span>
         </div>
 
@@ -697,7 +703,7 @@
                                 type="text" 
                                 id="input_search_za" 
                                 class="form-control select-za-control ps-5 pe-5 shadow-sm" 
-                                placeholder="<?php echo $is_pangan_ui ? 'Ketik kategori pangan untuk mencari (contoh: Minuman, Makanan ringan, Produk susu)...' : ($is_kosmetik_ui ? 'Ketik kategori kosmetik untuk mencari (contoh: Sediaan rias, Tabir surya, Krim)...' : 'Ketik nama zat aktif untuk mencari (contoh: Salbutamol, Paracetamol, Aluminium)...'); ?>" 
+                                placeholder="<?php echo $is_pangan_ui ? 'Ketik indeks katpang, jenis pangan, atau kategori (contoh: 14.1.4.1, 14.1.5, AMDK, Teh, Tepung Terigu)...' : ($is_kosmetik_ui ? 'Ketik kategori kosmetik untuk mencari (contoh: Sediaan rias, Tabir surya, Krim)...' : 'Ketik nama zat aktif untuk mencari (contoh: Salbutamol, Paracetamol, Aluminium)...'); ?>" 
                                 value="<?php echo html_escape($zat_aktif_terpilih); ?>"
                                 autocomplete="off"
                                 spellcheck="false"
@@ -709,15 +715,16 @@
                             <!-- Dropdown Live Search List -->
                             <div class="za-dropdown-menu shadow" id="za_dropdown_menu">
                                 <div class="za-dropdown-header">
-                                    <span><i class="bi bi-funnel me-1"></i> Hasil Pencarian Zat Aktif</span>
-                                    <span class="badge bg-secondary-subtle text-secondary" id="za_counter_badge"><?php echo count($daftar_zat_aktif); ?> zat aktif</span>
+                                    <span><i class="bi bi-funnel me-1"></i> <?php echo $is_pangan_ui ? 'Hasil Pencarian Indeks Katpang' : 'Hasil Pencarian Zat Aktif'; ?></span>
+                                    <span class="badge bg-secondary-subtle text-secondary" id="za_counter_badge"><?php echo count($daftar_zat_aktif); ?> <?php echo $is_pangan_ui ? 'subkategori' : 'zat aktif'; ?></span>
                                 </div>
                                 <div class="za-dropdown-list" id="za_dropdown_list">
                                     <?php foreach ($daftar_zat_aktif as $za): ?>
                                         <?php $isSelected = ($zat_aktif_terpilih === $za['nama_zat_aktif']); ?>
                                         <div class="za-dropdown-item <?php echo $isSelected ? 'is-selected' : ''; ?>" 
                                              data-value="<?php echo html_escape($za['nama_zat_aktif']); ?>"
-                                             data-sediaan="<?php echo html_escape($za['daftar_sediaan'] ?? ''); ?>">
+                                             data-sediaan="<?php echo html_escape($za['daftar_sediaan'] ?? ''); ?>"
+                                             data-kat="<?php echo html_escape(trim(($za['indeks_katpang'] ?? '') . ' ' . ($za['kategori_pangan'] ?? ''))); ?>">
                                             <div class="d-flex align-items-center justify-content-between w-100 gap-2">
                                                 <div>
                                                     <span class="za-name fw-semibold"><?php echo html_escape($za['nama_zat_aktif']); ?></span>
@@ -756,6 +763,14 @@
                         </button>
                     </div>
                 </div>
+                <?php if ($is_pangan_ui && !empty($pangan_suggested_katpang) && $zat_aktif_terpilih !== $pangan_suggested_katpang): ?>
+                    <div class="mt-2 pt-2 border-top d-flex align-items-center flex-wrap gap-2">
+                        <small class="text-muted"><i class="bi bi-magic text-primary me-1"></i> Cocok dengan kategori sampel:</small>
+                        <a href="<?php echo site_url('pengujian/pilih_form/' . $sampel['id'] . '?jenis=' . urlencode($jenis_pengujian) . (!empty($session_id_edit) ? '&session_id=' . (int)$session_id_edit : '') . '&zat_aktif=' . urlencode($pangan_suggested_katpang)); ?>" class="btn btn-xs btn-outline-primary rounded-pill py-1 px-3 fw-semibold" style="font-size: 0.78rem;">
+                            <i class="bi bi-lightning-charge-fill me-1"></i><?php echo html_escape($pangan_suggested_katpang); ?>
+                        </a>
+                    </div>
+                <?php endif; ?>
             </form>
         </div>
     </div>
@@ -1185,13 +1200,13 @@
                 <div class="d-inline-flex align-items-center justify-content-center bg-light text-primary rounded-circle mb-3" style="width: 72px; height: 72px;">
                     <i class="bi bi-capsule fs-1"></i>
                 </div>
-                <h5 class="fw-bold text-dark mb-2"><?php echo (!empty($sampel['komoditi']) && strtolower(trim($sampel['komoditi'])) === 'pangan') ? 'Pilih Satu Kategori Pangan Terlebih Dahulu' : ((!empty($sampel['komoditi']) && strtolower(trim($sampel['komoditi'])) === 'kosmetik') ? 'Pilih Satu Kategori Kosmetik Terlebih Dahulu' : 'Pilih Satu Zat Aktif Monografi Obat Terlebih Dahulu'); ?></h5>
+                <h5 class="fw-bold text-dark mb-2"><?php echo (!empty($sampel['komoditi']) && strtolower(trim($sampel['komoditi'])) === 'pangan') ? 'Pilih Satu Indeks Kategori Pangan Terlebih Dahulu' : ((!empty($sampel['komoditi']) && strtolower(trim($sampel['komoditi'])) === 'kosmetik') ? 'Pilih Satu Kategori Kosmetik Terlebih Dahulu' : 'Pilih Satu Zat Aktif Monografi Obat Terlebih Dahulu'); ?></h5>
                 <p class="text-muted small mx-auto mb-4" style="max-width: 520px; line-height: 1.6;">
                     Gunakan dropdown pilihan pada <strong>Langkah 1</strong> di atas untuk memuat daftar seluruh parameter uji kritis, spesifikasi baku mutu, dan pemetaan formulir LCP yang relevan untuk sampel ini.
                 </p>
                 <div class="d-inline-flex gap-2">
                     <button type="button" class="btn btn-outline-primary px-4 py-2 fw-semibold rounded-pill" onclick="var el = document.getElementById('input_search_za'); if (el) { el.scrollIntoView({behavior:'smooth', block:'center'}); setTimeout(function(){ el.focus(); }, 250); }">
-                        <i class="bi bi-search me-1"></i> <?php echo (!empty($sampel['komoditi']) && strtolower(trim($sampel['komoditi'])) === 'pangan') ? 'Klik untuk Memilih Kategori Pangan' : ((!empty($sampel['komoditi']) && strtolower(trim($sampel['komoditi'])) === 'kosmetik') ? 'Klik untuk Memilih Kategori Kosmetik' : 'Klik untuk Memilih Zat Aktif'); ?>
+                        <i class="bi bi-search me-1"></i> <?php echo (!empty($sampel['komoditi']) && strtolower(trim($sampel['komoditi'])) === 'pangan') ? 'Klik untuk Memilih Indeks Katpang' : ((!empty($sampel['komoditi']) && strtolower(trim($sampel['komoditi'])) === 'kosmetik') ? 'Klik untuk Memilih Kategori Kosmetik' : 'Klik untuk Memilih Zat Aktif'); ?>
                     </button>
                 </div>
             </div>
@@ -1269,9 +1284,10 @@ document.addEventListener('DOMContentLoaded', function() {
         zaItems.forEach(function(item) {
             const rawText = item.getAttribute('data-value') || '';
             const sediaanText = item.getAttribute('data-sediaan') || '';
+            const katText = item.getAttribute('data-kat') || '';
             const nameSpan = item.querySelector('.za-name');
 
-            if (query === '' || rawText.toLowerCase().includes(query) || sediaanText.toLowerCase().includes(query)) {
+            if (query === '' || rawText.toLowerCase().includes(query) || sediaanText.toLowerCase().includes(query) || katText.toLowerCase().includes(query)) {
                 item.style.display = 'flex';
                 if (nameSpan) {
                     nameSpan.innerHTML = highlightText(rawText, query);

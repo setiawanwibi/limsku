@@ -148,21 +148,39 @@
                     </div>
 
                     <!-- Filter Bidang Pengujian -->
-                    <div class="d-flex align-items-center gap-2">
+                    <div class="d-flex align-items-center flex-wrap gap-2">
+                        <?php if ($sub_pangan === 'olahan' && !empty($daftar_indeks_katpang)): ?>
+                            <?php $katpang_cur = isset($katpang_aktif) ? $katpang_aktif : ''; ?>
+                            <form method="get" action="<?php echo site_url('metode'); ?>" class="d-flex align-items-center gap-1 me-2">
+                                <input type="hidden" name="komoditi" value="pangan">
+                                <input type="hidden" name="sub" value="olahan">
+                                <?php if (!empty($bidang_cur)): ?>
+                                    <input type="hidden" name="bidang" value="<?php echo html_escape($bidang_cur); ?>">
+                                <?php endif; ?>
+                                <select name="katpang" class="form-select form-select-sm" style="max-width: 280px;" onchange="this.form.submit()">
+                                    <option value="">-- Semua Indeks Katpang --</option>
+                                    <?php foreach ($daftar_indeks_katpang as $ik): ?>
+                                        <option value="<?php echo html_escape($ik['filter_value']); ?>" <?php echo ($katpang_cur === $ik['filter_value']) ? 'selected' : ''; ?>>
+                                            <?php echo html_escape($ik['nama_zat_aktif']); ?> (<?php echo (int)$ik['total_parameter']; ?>)
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </form>
+                        <?php endif; ?>
                         <span class="small fw-semibold text-secondary">Bidang:</span>
                         <div class="btn-group" role="group">
-                            <a href="<?php echo site_url('metode?komoditi=pangan&sub=' . $sub_pangan); ?>" 
+                            <a href="<?php echo site_url('metode?komoditi=pangan&sub=' . $sub_pangan . (!empty($katpang_cur) ? '&katpang=' . urlencode($katpang_cur) : '')); ?>" 
                                class="btn btn-sm <?php echo empty($bidang_cur) ? 'btn-dark fw-semibold' : 'btn-outline-secondary'; ?>">
                                 Semua
                             </a>
-                            <a href="<?php echo site_url('metode?komoditi=pangan&sub=' . $sub_pangan . '&bidang=Kimia'); ?>" 
+                            <a href="<?php echo site_url('metode?komoditi=pangan&sub=' . $sub_pangan . '&bidang=Kimia' . (!empty($katpang_cur) ? '&katpang=' . urlencode($katpang_cur) : '')); ?>" 
                                class="btn btn-sm <?php echo ($bidang_cur === 'Kimia') ? 'btn-primary fw-semibold' : 'btn-outline-secondary'; ?>">
                                 Kimia
                                 <span class="badge bg-light text-dark ms-1">
                                     <?php echo ($sub_pangan === 'olahan') ? ($counts_pangan['olahan_kimia'] ?? 0) : ($counts_pangan['pirt_kimia'] ?? 0); ?>
                                 </span>
                             </a>
-                            <a href="<?php echo site_url('metode?komoditi=pangan&sub=' . $sub_pangan . '&bidang=Mikrobiologi'); ?>" 
+                            <a href="<?php echo site_url('metode?komoditi=pangan&sub=' . $sub_pangan . '&bidang=Mikrobiologi' . (!empty($katpang_cur) ? '&katpang=' . urlencode($katpang_cur) : '')); ?>" 
                                class="btn btn-sm <?php echo ($bidang_cur === 'Mikrobiologi') ? 'btn-success fw-semibold' : 'btn-outline-secondary'; ?>">
                                 Mikrobiologi
                                 <span class="badge bg-light text-dark ms-1">

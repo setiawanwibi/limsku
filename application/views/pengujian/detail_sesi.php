@@ -796,6 +796,29 @@
                                 </a>
                             <?php endif; ?>
                         <?php endif; ?>
+                        <?php
+                            $ada_form_terisi = false;
+                            if (!empty($forms)) {
+                                foreach ($forms as $_frm_chk) {
+                                    if (!empty($_frm_chk['data_hasil'])) {
+                                        $ada_form_terisi = true;
+                                        break;
+                                    }
+                                }
+                            }
+                            $boleh_tinjau_laporan = in_array($sesi['status'], array('Menunggu Verifikasi', 'Menunggu Approval', 'Approved / Final'), TRUE)
+                                || ($ada_form_terisi && in_array($sesi['status'], array('Sedang Diuji', 'Ditolak', 'Ditolak Penyelia', 'Ditolak MT'), TRUE));
+                        ?>
+                        <?php if ($boleh_tinjau_laporan): ?>
+                            <a href="<?php echo site_url('pengujian/tinjau_laporan_sesi/' . $sesi['id']); ?>"
+                               class="btn btn-dark"
+                               target="_blank"
+                               title="<?php echo ($sesi['status'] === 'Approved / Final') ? 'Lihat & Unduh Gabungan LHU + CP + Seluruh LCP Sesi Ini dalam 1 File' : (($sesi['status'] === 'Menunggu Approval') ? 'Lihat & Unduh Gabungan CP + Seluruh LCP Sesi Ini dalam 1 File' : 'Lihat & Unduh Gabungan Seluruh LCP Sesi Ini dalam 1 File'); ?>">
+                                <i class="bi bi-files me-1"></i>
+                                Laporan
+                            </a>
+                        <?php endif; ?>
+
                         <a href="#daftar-lcp"
                            class="btn btn-outline-primary">
                             <i class="bi bi-file-earmark-ruled me-1"></i>

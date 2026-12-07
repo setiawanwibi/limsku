@@ -215,5 +215,14 @@ $intercept = (float)str_replace(',', '.', (string)($p['regresi_intercept'] ?? 0)
             <span>POM-06.02/CFM.01/SOP.01/F.01A.14</span>
         </div>
     </div>
+
+    <?php
+    $lampiran_alat = $p['lampiran_alat'] ?? ($p['file_lampiran_alat'] ?? ($hasil['lampiran_alat'] ?? ''));
+    if (!empty($lampiran_alat)) {
+        $this->load->view('pengujian/partials_lampiran_lcp', array(
+            'lampiran_alat' => $lampiran_alat,
+        ));
+    }
+    ?>
 </body>
 </html>

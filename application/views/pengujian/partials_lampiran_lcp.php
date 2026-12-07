@@ -126,7 +126,16 @@ $file_name = basename($lampiran_alat);
 
             pdfjsLib.getDocument(url).promise.then(function(pdfDoc) {
                 if (loadingMsg) loadingMsg.remove();
-                
+
+                // Buat slot berurutan 1..N terlebih dahulu agar urutan halaman PDF kromatogram tidak tertukar saat render async
+                var pageSlots = {};
+                for (var pIdx = 1; pIdx <= pdfDoc.numPages; pIdx++) {
+                    var slot = document.createElement('div');
+                    slot.setAttribute('data-pdf-page', String(pIdx));
+                    container.appendChild(slot);
+                    pageSlots[pIdx] = slot;
+                }
+
                 // Render setiap halaman PDF sebagai canvas gambar murni yang siap print
                 for (var pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
                     (function(num) {
@@ -145,7 +154,7 @@ $file_name = basename($lampiran_alat);
                                 viewport: viewport
                             };
                             page.render(renderContext);
-                            container.appendChild(canvas);
+                            pageSlots[num].appendChild(canvas);
                         });
                     })(pageNum);
                 }

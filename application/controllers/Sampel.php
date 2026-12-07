@@ -149,6 +149,13 @@ class Sampel extends MY_Controller
                     if (!empty($this->input->post('pangan_kategori', TRUE))) {
                         $data_simpan['kategori_sampel'] = $this->input->post('pangan_kategori', TRUE);
                     }
+                    if (!empty($data_simpan['kode_sampel_manual'])) {
+                        $data_simpan['kode_sampel_manual'] = self::_format_kode_sampel_pangan(
+                            $data_simpan['kode_sampel_manual'],
+                            $atribut_spesifik['no_agenda'] ?? NULL,
+                            $data_simpan['no'] ?? NULL
+                        );
+                    }
                 } elseif ($komoditi_post === 'herbal') {
                     $atribut_spesifik = array(
                         'bentuk_sediaan'      => $this->input->post('herbal_bentuk_sediaan', TRUE) ?: NULL,
@@ -216,9 +223,11 @@ class Sampel extends MY_Controller
             }
         }
 
-        $this->data['halaman_aktif']    = 'sampel';
-        $this->data['judul_halaman']    = 'Registrasi Sampel Manual';
-        $this->data['komoditi_pilihan'] = $komoditi_pilihan;
+        $this->load->model('Model_Metode');
+        $this->data['halaman_aktif']          = 'sampel';
+        $this->data['judul_halaman']          = 'Registrasi Sampel Manual';
+        $this->data['komoditi_pilihan']       = $komoditi_pilihan;
+        $this->data['daftar_indeks_katpang']  = $this->Model_Metode->ambil_daftar_indeks_katpang_unik();
 
         $this->muat_tampilan('sampel/tambah');
     }
@@ -281,6 +290,15 @@ class Sampel extends MY_Controller
 
                 if (!empty($komoditi_edit) && in_array($komoditi_edit, array('obat', 'pangan', 'herbal', 'kosmetik', 'suplemen'))) {
                     $data_update['komoditi'] = $komoditi_edit;
+                }
+                $komoditi_eff = !empty($data_update['komoditi']) ? $data_update['komoditi'] : ($sampel['komoditi'] ?? 'obat');
+                if ($komoditi_eff === 'pangan' && !empty($data_update['kode_sampel_manual'])) {
+                    $sp_existing = !empty($sampel['atribut_spesifik']) ? json_decode($sampel['atribut_spesifik'], TRUE) : array();
+                    $data_update['kode_sampel_manual'] = self::_format_kode_sampel_pangan(
+                        $data_update['kode_sampel_manual'],
+                        is_array($sp_existing) ? ($sp_existing['no_agenda'] ?? NULL) : NULL,
+                        $data_update['no'] ?? NULL
+                    );
                 }
 
                 if ($this->Model_Sampel->ubah($id, $data_update)) {
@@ -477,6 +495,15 @@ class Sampel extends MY_Controller
                     $row_data['nomor_izin_edar'] = $spesifik_row['nie_prefix'];
                 }
 
+                // Gabungkan nomor urut (no_agenda / no) ke awalan kode sampel Pangan (mis. P/BL/IV/26 -> 78/P/BL/IV/26)
+                if ($komoditi_import === 'pangan' && !empty($row_data['kode_sampel_manual'])) {
+                    $row_data['kode_sampel_manual'] = self::_format_kode_sampel_pangan(
+                        $row_data['kode_sampel_manual'],
+                        $spesifik_row['no_agenda'] ?? NULL,
+                        $row_data['no'] ?? NULL
+                    );
+                }
+
                 // Fallback Surat Tugas dari metadata header file jika tidak ada di kolom tabel
                 if (empty($row_data['surtug']) && !empty($header_info['surtug'])) {
                     $row_data['surtug'] = $header_info['surtug'];
@@ -663,5 +690,33 @@ class Sampel extends MY_Controller
         $xlsx = SimpleXLSXGen::fromArray($rows, ucfirst($komoditi));
         $xlsx->downloadAs($filename);
         exit;
+    }
+
+    /**
+     * Format kode sampel Pangan: gabungkan nomor urut (kolom no / fallback no_agenda) di depan awalan "P"
+     * agar seragam dengan penomoran komoditi Obat (mis. 23/P/BL/IV/26).
+     */
+    private static function _format_kode_sampel_pangan($kode_manual, $no_agenda = NULL, $no_urut = NULL)
+    {
+        $kode = trim((string)$kode_manual);
+        if ($kode === '' || preg_match('/^\d/', $kode)) {
+            return $kode_manual;
+        }
+        if (!preg_match('/^P(?=\/|-|\s|$)/i', $kode)) {
+            return $kode;
+        }
+
+        $raw_no = trim((string)(($no_urut !== NULL && trim((string)$no_urut) !== '') ? $no_urut : $no_agenda));
+        if ($raw_no === '') {
+            return $kode;
+        }
+        if (preg_match('/^(\d+)\.0+$/', $raw_no, $m)) {
+            $raw_no = $m[1];
+        }
+        if (!preg_match('/^\d+$/', $raw_no)) {
+            return $kode;
+        }
+
+        return $raw_no . '/' . $kode;
     }
 }
