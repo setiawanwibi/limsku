@@ -130,6 +130,8 @@ $tgl_lap = date('d F Y', strtotime($hasil['updated_at'] ?? 'now'));
         }
 
         .border-all { border: 1px solid #000; }
+        .sep-row td { border-bottom: 1px solid #000 !important; }
+        .col-mid-sep { border-left: 1px solid #000 !important; }
         .border-b { border-bottom: 1px solid #000; }
         .border-t { border-top: 1px solid #000; }
         .border-l { border-left: 1px solid #000; }
