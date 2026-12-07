@@ -746,6 +746,31 @@ class Model_Metode extends CI_Model
     }
 
     /**
+     * Ambil daftar opsi kromatografi pangan dari database (kolom, detektor, pelarut, fase_gerak, eksitasi_uji, emisi_uji, lambda_uji)
+     */
+    public function ambil_opsi_kromatografi_pangan()
+    {
+        $grouped = array();
+        if (!$this->db->table_exists('master_opsi_kromatografi_pangan')) {
+            return $grouped;
+        }
+        $rows = $this->db->where('status', 'Aktif')
+            ->order_by('kategori', 'ASC')
+            ->order_by('urutan', 'ASC')
+            ->order_by('id', 'ASC')
+            ->get('master_opsi_kromatografi_pangan')
+            ->result_array();
+        foreach ($rows as $r) {
+            $kat = trim((string)($r['kategori'] ?? ''));
+            $val = trim((string)($r['nilai'] ?? ''));
+            if ($kat !== '' && $val !== '') {
+                $grouped[$kat][] = $val;
+            }
+        }
+        return $grouped;
+    }
+
+    /**
      * Ambil daftar kategori kosmetik unik dari master_metode_kosmetik
      */
     public function ambil_daftar_kategori_kosmetik($bidang = 'Kimia')

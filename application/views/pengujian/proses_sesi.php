@@ -1022,8 +1022,8 @@
                                                         }
                                                     }
 
-                                                    $is_stage_sec = in_array($sec_id, array('tahap_2', 'data_tahap_s2', 'data_tahap_s3'));
-                                                    $stage_trigger_key = ($sec_id === 'tahap_2') ? 'lakukan_tahap2' : (($sec_id === 'data_tahap_s2') ? 'lakukan_tahap_s2' : 'lakukan_tahap_s3');
+                                                    $is_stage_sec = in_array($sec_id, array('tahap_2', 'data_tahap_s2', 'data_tahap_s3', 'tabel_spiked_sample_pangan'));
+                                                    $stage_trigger_key = ($sec_id === 'tahap_2') ? 'lakukan_tahap2' : (($sec_id === 'data_tahap_s2') ? 'lakukan_tahap_s2' : (($sec_id === 'tabel_spiked_sample_pangan') ? 'gunakan_spike' : 'lakukan_tahap_s3'));
                                                     $stage_active = isset($saved_param_values[$stage_trigger_key]) ? ($saved_param_values[$stage_trigger_key] === 'Ya') : (isset($data_hasil[$stage_trigger_key]) ? ($data_hasil[$stage_trigger_key] === 'Ya') : false);
 
                                                     $sec_title = isset($sec['title']) ? $sec['title'] : 'Bagian Form';
@@ -1160,7 +1160,7 @@
 
                                                                     $val_text = is_array($raw_val) ? json_encode($raw_val, JSON_UNESCAPED_UNICODE) : (string)$raw_val;
 
-                                                                    $is_stage_control = in_array($fld_id, array('lakukan_tahap2', 'lakukan_tahap_s2', 'lakukan_tahap_s3'));
+                                                                    $is_stage_control = in_array($fld_id, array('lakukan_tahap2', 'lakukan_tahap_s2', 'lakukan_tahap_s3', 'gunakan_spike'));
                                                                     $is_cond_item = ($is_stage_sec && !$is_stage_control);
                                                                     $cond_class = $is_cond_item ? 'tahap-conditional-item' : '';
                                                                     $cond_style = ($is_cond_item && !$stage_active) ? 'display: none;' : '';
@@ -1263,10 +1263,48 @@
                                                                                     ?>
                                                                                     <?php
                                                                                         $gcms_vertical_merge_cols = array('faktor_pengenceran', 'konsentrasi', 'waktu_retensi', 'area_quantifier', 'area_qualifier_1', 'area_qualifier_2', 'area_qualifier_3', 'rasio_ion_1', 'rasio_ion_2', 'rasio_ion_3', 'rasio_area_internal');
+                                                                                        $is_baku_kurva_tbl = ($fld_id === 'tabel_baku_kurva');
+                                                                                        $is_zat_uji_tbl    = ($fld_id === 'tabel_zat_uji');
+                                                                                        $is_pang03_tpl     = (strtoupper((string)($f['kode_template'] ?? '')) === 'PANG-KIM-03');
+                                                                                        if ($is_baku_kurva_tbl && $is_pang03_tpl && is_array($existing_rows)) {
+                                                                                            $has_antara1 = false;
+                                                                                            foreach ($existing_rows as $er_chk) {
+                                                                                                if (stripos((string)($er_chk['tahap'] ?? ''), 'antara') !== false) {
+                                                                                                    $has_antara1 = true;
+                                                                                                    break;
+                                                                                                }
+                                                                                            }
+                                                                                            if (!$has_antara1 && !empty($existing_rows)) {
+                                                                                                $rebuilt_baku = array();
+                                                                                                foreach ($existing_rows as $er_chk) {
+                                                                                                    $rebuilt_baku[] = $er_chk;
+                                                                                                    if (stripos((string)($er_chk['tahap'] ?? ''), 'induk') !== false) {
+                                                                                                        $rebuilt_baku[] = array('tahap' => 'Baku Antara 1', 'wadah_zat' => '', 'wadah_sisa' => '', 'bobot_bersih' => '', 'faktor_pengenceran' => '', 'konsentrasi' => '', 'vol_injeksi' => '', 'waktu_retensi' => '', 'respon_puncak' => '', 'lambda_nm' => '');
+                                                                                                        $rebuilt_baku[] = array('tahap' => 'Baku Antara 2', 'wadah_zat' => '', 'wadah_sisa' => '', 'bobot_bersih' => '', 'faktor_pengenceran' => '', 'konsentrasi' => '', 'vol_injeksi' => '', 'waktu_retensi' => '', 'respon_puncak' => '', 'lambda_nm' => '');
+                                                                                                    }
+                                                                                                }
+                                                                                                $existing_rows = $rebuilt_baku;
+                                                                                            }
+                                                                                        }
+                                                                                        $bk_kerja_indices = array();
+                                                                                        if ($is_baku_kurva_tbl && is_array($existing_rows)) {
+                                                                                            foreach ($existing_rows as $bki => $bkr) {
+                                                                                                $t_str = strtolower((string)($bkr['tahap'] ?? ''));
+                                                                                                if (strpos($t_str, 'induk') === false && strpos($t_str, 'antara') === false) {
+                                                                                                    $bk_kerja_indices[] = $bki;
+                                                                                                }
+                                                                                            }
+                                                                                        }
+                                                                                        $first_bk_kerja_idx = !empty($bk_kerja_indices) ? $bk_kerja_indices[0] : -1;
+                                                                                        $bk_kerja_count     = count($bk_kerja_indices);
+                                                                                        $zat_uji_row_count  = ($is_zat_uji_tbl && is_array($existing_rows)) ? count($existing_rows) : 0;
                                                                                     ?>
                                                                                     <?php foreach ($existing_rows as $r_idx => $row_data): ?>
                                                                                         <?php
                                                                                             $row_kat_str = (string)($row_data['kategori'] ?? ($row_data['nama_zat'] ?? ''));
+                                                                                            $row_tahap_str = strtolower((string)($row_data['tahap'] ?? ''));
+                                                                                            $is_baku_induk_antara = ($is_baku_kurva_tbl && (strpos($row_tahap_str, 'induk') !== false || strpos($row_tahap_str, 'antara') !== false));
+                                                                                            $is_baku_disabled_col = ($is_baku_induk_antara);
                                                                                             $is_gcms_tbl = ($fld_id === 'tabel_gcms');
                                                                                             $is_gcms_spike_row = ($is_gcms_tbl && stripos($row_kat_str, 'spiked') !== false);
                                                                                             $is_gcms_spike_top = ($is_gcms_spike_row && stripos($row_kat_str, 'uji') !== false);
@@ -1279,15 +1317,38 @@
                                                                                                     if ($is_gcms_spike_bottom && in_array($c_id, $gcms_vertical_merge_cols, true)) {
                                                                                                         continue;
                                                                                                     }
+                                                                                                    $is_lambda_col = ($c_id === 'lambda_nm');
+                                                                                                    $is_lambda_bk_top    = ($is_baku_kurva_tbl && $is_lambda_col && $bk_kerja_count > 1 && $r_idx === $first_bk_kerja_idx);
+                                                                                                    $is_lambda_bk_hidden = ($is_baku_kurva_tbl && $is_lambda_col && $bk_kerja_count > 1 && !$is_baku_induk_antara && $r_idx !== $first_bk_kerja_idx);
+                                                                                                    $is_lambda_zu_top    = ($is_zat_uji_tbl && $is_lambda_col && $zat_uji_row_count > 1 && $r_idx === 0);
+                                                                                                    $is_lambda_zu_hidden = ($is_zat_uji_tbl && $is_lambda_col && $zat_uji_row_count > 1 && $r_idx > 0);
+                                                                                                    if ($is_lambda_bk_hidden || $is_lambda_zu_hidden) {
+                                                                                                        $c_val_h = isset($row_data[$c_id]) ? $row_data[$c_id] : '';
+                                                                                                        echo '<input type="hidden" class="sync-merged-lambda-target" data-tbl="' . html_escape($fld_id) . '" name="forms[' . $f['id'] . '][hasil][' . $fld_id . '][' . $r_idx . '][' . $c_id . ']" value="' . html_escape((string)$c_val_h) . '">';
+                                                                                                        continue;
+                                                                                                    }
+
                                                                                                     $c_val = isset($row_data[$c_id]) ? $row_data[$c_id] : '';
                                                                                                     $is_forced_editable_col = in_array($c_id, array('bobot_bersih', 'bobot_zat', 'konsentrasi', 'respon_puncak', 'wadah_zat', 'wadah_sisa', 'kadar_mg', 'kadar_persen', 'faktor_pengenceran', 'rata_rata'), true);
                                                                                                     $c_readonly = !empty($col['readonly']) && !$is_forced_editable_col;
                                                                                                     $is_gcms_bobot_col = ($is_gcms_tbl && in_array($c_id, array('wadah_zat', 'wadah_sisa', 'bobot_bersih'), true));
                                                                                                     $c_type = ($is_identifikasi || $is_gcms_bobot_col) ? 'text' : (isset($col['type']) && $col['type'] === 'date' ? 'date' : 'text');
                                                                                                     $td_rowspan_attr = ($is_gcms_spike_top && in_array($c_id, $gcms_vertical_merge_cols, true)) ? 'rowspan="2" style="vertical-align: middle;"' : '';
+                                                                                                    if ($is_lambda_bk_top) {
+                                                                                                        $td_rowspan_attr = 'rowspan="' . (int)$bk_kerja_count . '" style="vertical-align: middle;"';
+                                                                                                    } elseif ($is_lambda_zu_top) {
+                                                                                                        $td_rowspan_attr = 'rowspan="' . (int)$zat_uji_row_count . '" style="vertical-align: middle;"';
+                                                                                                    }
                                                                                                 ?>
                                                                                                 <td data-col-id="<?php echo html_escape($c_id); ?>" <?php echo $td_rowspan_attr; ?>>
-                                                                                                    <?php if ($c_readonly && !$is_identifikasi): ?>
+                                                                                                    <?php if ($is_baku_disabled_col && in_array($c_id, array('vol_injeksi', 'waktu_retensi', 'respon_puncak', 'lambda_nm'), true)): ?>
+                                                                                                        <div class="px-2 py-1 rounded text-center text-muted small" style="background-color: #e9ecef; border: 1px solid #dee2e6; cursor: not-allowed;">&mdash;</div>
+                                                                                                        <input
+                                                                                                            type="hidden"
+                                                                                                            name="forms[<?php echo $f['id']; ?>][hasil][<?php echo $fld_id; ?>][<?php echo $r_idx; ?>][<?php echo $c_id; ?>]"
+                                                                                                            value=""
+                                                                                                        >
+                                                                                                    <?php elseif ($c_readonly && !$is_identifikasi): ?>
                                                                                                         <div class="px-2 py-1 bg-light border rounded text-dark fw-semibold small" style="white-space: normal; word-break: break-word; line-height: 1.35; min-width: 130px;">
                                                                                                             <?php echo html_escape((string)$c_val); ?>
                                                                                                         </div>
@@ -1311,7 +1372,8 @@
                                                                                                         <?php else: ?>
                                                                                                             <input
                                                                                                                 type="<?php echo $c_type; ?>"
-                                                                                                                class="form-control form-control-sm"
+                                                                                                                class="form-control form-control-sm <?php echo ($is_lambda_bk_top || $is_lambda_zu_top) ? 'sync-merged-lambda-source' : ''; ?>"
+                                                                                                                data-tbl="<?php echo html_escape($fld_id); ?>"
                                                                                                                 name="forms[<?php echo $f['id']; ?>][hasil][<?php echo $fld_id; ?>][<?php echo $r_idx; ?>][<?php echo $c_id; ?>]"
                                                                                                                 value="<?php echo html_escape((string)$c_val); ?>"
                                                                                                                 placeholder="<?php echo ($is_identifikasi || $is_gcms_bobot_col) ? 'Input teks/angka...' : ''; ?>"
@@ -1384,7 +1446,47 @@
                                                                         </div>
                                                                     </div>
 
-                                                                <?php elseif ($fld_type === 'select' && !empty($fld['options'])): ?>
+                                                                <?php elseif ($fld_type === 'select_or_custom'): ?>
+                                                                    <?php
+                                                                        $soc_options = (!empty($fld['db_option_kategori']) && !empty($opsi_kromatografi_pangan[$fld['db_option_kategori']]))
+                                                                            ? $opsi_kromatografi_pangan[$fld['db_option_kategori']]
+                                                                            : (isset($fld['options']) && is_array($fld['options']) ? $fld['options'] : array());
+                                                                        $is_in_soc = ($raw_val === '' || in_array($raw_val, $soc_options, TRUE));
+                                                                    ?>
+                                                                    <div class="col-md-6 <?php echo $cond_class; ?> select-or-custom-wrapper" data-field-wrapper="<?php echo html_escape($fld_id); ?>" <?php echo !empty($cond_style) ? 'style="' . $cond_style . '"' : ''; ?>>
+                                                                        <label for="f_<?php echo $f['id']; ?>_<?php echo $fld_id; ?>_sel" class="form-label">
+                                                                            <?php echo html_escape($fld_label); ?>
+                                                                            <?php if ($fld_req): ?><span class="text-danger">*</span><?php endif; ?>
+                                                                        </label>
+                                                                        <select class="form-select select-or-custom-dropdown mb-1" id="f_<?php echo $f['id']; ?>_<?php echo $fld_id; ?>_sel">
+                                                                            <option value="">-- Pilih dari Database --</option>
+                                                                            <?php foreach ($soc_options as $opt): ?>
+                                                                                <option value="<?php echo html_escape($opt); ?>" <?php echo ($raw_val === $opt) ? 'selected' : ''; ?>>
+                                                                                    <?php echo html_escape($opt); ?>
+                                                                                </option>
+                                                                            <?php endforeach; ?>
+                                                                            <option value="__CUSTOM__" <?php echo (!$is_in_soc) ? 'selected' : ''; ?>>+ Input Manual (Kolom Baru)...</option>
+                                                                        </select>
+                                                                        <input
+                                                                            type="text"
+                                                                            class="form-control form-control-sm select-or-custom-input <?php echo ($is_in_soc && $raw_val !== '') ? 'd-none' : ''; ?>"
+                                                                            id="f_<?php echo $f['id']; ?>_<?php echo $fld_id; ?>"
+                                                                            name="forms[<?php echo $f['id']; ?>][hasil][<?php echo $fld_id; ?>]"
+                                                                            value="<?php echo html_escape($val_text); ?>"
+                                                                            placeholder="<?php echo html_escape($fld_ph ?: 'Ketik nilai manual...'); ?>"
+                                                                            <?php echo $fld_req; ?>
+                                                                        >
+                                                                    </div>
+
+                                                                <?php elseif ($fld_type === 'select'): ?>
+                                                                    <?php
+                                                                        $sel_options = (!empty($fld['db_option_kategori']) && !empty($opsi_kromatografi_pangan[$fld['db_option_kategori']]))
+                                                                            ? $opsi_kromatografi_pangan[$fld['db_option_kategori']]
+                                                                            : (isset($fld['options']) && is_array($fld['options']) ? $fld['options'] : array());
+                                                                        if ($raw_val !== '' && !in_array($raw_val, $sel_options, TRUE)) {
+                                                                            $sel_options[] = $raw_val;
+                                                                        }
+                                                                    ?>
                                                                     <?php if ($is_stage_control): ?>
                                                                         <div class="col-12">
                                                                             <div class="p-3 rounded border control-tahap-wrapper <?php echo ($raw_val === 'Ya') ? 'bg-light-primary border-primary' : 'bg-light border-secondary'; ?>">
@@ -1454,19 +1556,20 @@
                                                                                 <?php echo html_escape($fld_label); ?>
                                                                                 <?php if ($fld_req): ?><span class="text-danger">*</span><?php endif; ?>
                                                                             </label>
-                                                                            <select
-                                                                                class="form-select"
-                                                                                id="f_<?php echo $f['id']; ?>_<?php echo $fld_id; ?>"
-                                                                                name="forms[<?php echo $f['id']; ?>][hasil][<?php echo $fld_id; ?>]"
-                                                                                <?php echo $fld_req; ?>
-                                                                            >
-                                                                                <option value="">-- Pilih <?php echo html_escape($fld_label); ?> --</option>
-                                                                                <?php foreach ($fld['options'] as $opt): ?>
-                                                                                    <option value="<?php echo html_escape($opt); ?>" <?php echo ($raw_val === $opt) ? 'selected' : ''; ?>>
-                                                                                        <?php echo html_escape($opt); ?>
-                                                                                    </option>
-                                                                                <?php endforeach; ?>
-                                                                            </select>
+                                                                                <select
+                                                                                    class="form-select <?php echo ($fld_id === 'jenis_alat_uji') ? 'select-jenis-alat-uji' : (($fld_id === 'metode_analisis_pilihan') ? 'select-metode-analisis-pilihan' : ''); ?>"
+                                                                                    id="f_<?php echo $f['id']; ?>_<?php echo $fld_id; ?>"
+                                                                                    name="forms[<?php echo $f['id']; ?>][hasil][<?php echo $fld_id; ?>]"
+                                                                                    data-saved-val="<?php echo html_escape($raw_val); ?>"
+                                                                                    <?php echo $fld_req; ?>
+                                                                                >
+                                                                                    <option value="">-- Pilih <?php echo html_escape($fld_label); ?> --</option>
+                                                                                    <?php foreach ($sel_options as $opt): ?>
+                                                                                        <option value="<?php echo html_escape($opt); ?>" <?php echo ($raw_val === $opt) ? 'selected' : ''; ?>>
+                                                                                            <?php echo html_escape($opt); ?>
+                                                                                        </option>
+                                                                                    <?php endforeach; ?>
+                                                                                </select>
                                                                         </div>
                                                                     <?php endif; ?>
 
@@ -1582,7 +1685,11 @@
                                                                         <?php else: ?>
                                                                             <?php
                                                                                 $is_fk_final = ($fld_id === 'faktor_perkalian_final');
-                                                                                $is_readonly = !empty($fld['readonly']) || $is_fk_final;
+                                                                                $is_locked   = !empty($fld['locked_value']);
+                                                                                if ($is_locked) {
+                                                                                    $val_text = $fld['locked_value'];
+                                                                                }
+                                                                                $is_readonly = !empty($fld['readonly']) || $is_fk_final || $is_locked;
                                                                                 $is_bm_field = ($fld_id === 'faktor_konversi_bm');
                                                                                 $is_fk_tambahan = ($fld_id === 'faktor_pengali_tambahan');
                                                                             ?>
@@ -1905,30 +2012,7 @@
                         Kembali ke Antrean
                     </a>
 
-                    <?php
-                        $ada_form_terisi_sesi = false;
-                        if (!empty($forms)) {
-                            foreach ($forms as $_frm_chk) {
-                                if (!empty($_frm_chk['data_hasil'])) {
-                                    $ada_form_terisi_sesi = true;
-                                    break;
-                                }
-                            }
-                        }
-                    ?>
                     <div class="d-flex align-items-center gap-2 flex-wrap">
-
-                        <a
-                            href="<?php echo site_url('pengujian/tinjau_laporan_sesi/' . $sesi['id']); ?>"
-                            id="btnTinjauLaporanSesi"
-                            target="_blank"
-                            class="proses-btn <?php echo $ada_form_terisi_sesi ? '' : 'd-none'; ?>"
-                            style="background:#0f172a; color:#ffffff; border:1px solid #0f172a; text-decoration:none;"
-                            title="Lihat &amp; Unduh gabungan seluruh LCP parameter uji pada sesi ini dalam 1 file"
-                        >
-                            <i class="bi bi-files"></i>
-                            Laporan
-                        </a>
 
                         <button
                             type="button"
@@ -2262,6 +2346,42 @@
                         '</div>';
             });
             container.innerHTML = html;
+
+            // Auto-fill Merek & Tipe Alat ke field LCP (jika tersedia di tab-pane yang sama)
+            var pane = selectElem.closest('.tab-pane');
+            if (pane && selectedOptions.length > 0) {
+                var primaryOpt = null;
+                selectedOptions.forEach(function(opt) {
+                    if (opt.disabled) return;
+                    var nm = (opt.getAttribute('data-nama') || '').toUpperCase();
+                    if (!primaryOpt || /HPLC|KCKT|GC|AAS|ICP|SPECTRO/.test(nm)) {
+                        if (/HPLC|KCKT|GC|AAS|ICP|SPECTRO/.test(nm)) primaryOpt = opt;
+                        else if (!primaryOpt) primaryOpt = opt;
+                    }
+                });
+                if (primaryOpt) {
+                    var rawMerk = (primaryOpt.getAttribute('data-merk') || '').trim();
+                    var rawDet  = (primaryOpt.getAttribute('data-detektor') || '').trim();
+                    if (rawMerk && rawMerk !== '-') {
+                        var parts = rawMerk.split('/');
+                        var merkVal = (parts[0] || '').trim();
+                        var tipeVal = (parts.slice(1).join('/') || '').trim();
+                        var inpMerk = pane.querySelector('input[name*="[merk_alat]"]');
+                        var inpTipe = pane.querySelector('input[name*="[tipe_seri]"]');
+                        if (inpMerk && merkVal) inpMerk.value = merkVal;
+                        if (inpTipe && tipeVal) inpTipe.value = tipeVal;
+                    }
+                    if (rawDet && rawDet !== '-') {
+                        var inpDet = pane.querySelector('select[name*="[detektor]"], input[name*="[detektor]"]');
+                        if (inpDet && inpDet.tagName === 'SELECT') {
+                            var matched = Array.from(inpDet.options).some(function(o) { return o.value === rawDet; });
+                            if (matched) inpDet.value = rawDet;
+                        } else if (inpDet) {
+                            inpDet.value = rawDet;
+                        }
+                    }
+                }
+            }
         }
 
         // Fungsi untuk memperbarui panel info Reagen Laboratorium
@@ -2304,6 +2424,42 @@
                         '</div>';
             });
             container.innerHTML = html;
+
+            // Auto-fill Merek & Tipe Alat ke field LCP (jika tersedia di tab-pane yang sama)
+            var pane = selectElem.closest('.tab-pane');
+            if (pane && selectedOptions.length > 0) {
+                var primaryOpt = null;
+                selectedOptions.forEach(function(opt) {
+                    if (opt.disabled) return;
+                    var nm = (opt.getAttribute('data-nama') || '').toUpperCase();
+                    if (!primaryOpt || /HPLC|KCKT|GC|AAS|ICP|SPECTRO/.test(nm)) {
+                        if (/HPLC|KCKT|GC|AAS|ICP|SPECTRO/.test(nm)) primaryOpt = opt;
+                        else if (!primaryOpt) primaryOpt = opt;
+                    }
+                });
+                if (primaryOpt) {
+                    var rawMerk = (primaryOpt.getAttribute('data-merk') || '').trim();
+                    var rawDet  = (primaryOpt.getAttribute('data-detektor') || '').trim();
+                    if (rawMerk && rawMerk !== '-') {
+                        var parts = rawMerk.split('/');
+                        var merkVal = (parts[0] || '').trim();
+                        var tipeVal = (parts.slice(1).join('/') || '').trim();
+                        var inpMerk = pane.querySelector('input[name*="[merk_alat]"]');
+                        var inpTipe = pane.querySelector('input[name*="[tipe_seri]"]');
+                        if (inpMerk && merkVal) inpMerk.value = merkVal;
+                        if (inpTipe && tipeVal) inpTipe.value = tipeVal;
+                    }
+                    if (rawDet && rawDet !== '-') {
+                        var inpDet = pane.querySelector('select[name*="[detektor]"], input[name*="[detektor]"]');
+                        if (inpDet && inpDet.tagName === 'SELECT') {
+                            var matched = Array.from(inpDet.options).some(function(o) { return o.value === rawDet; });
+                            if (matched) inpDet.value = rawDet;
+                        } else if (inpDet) {
+                            inpDet.value = rawDet;
+                        }
+                    }
+                }
+            }
         }
 
         function escapeHtml(text) {
@@ -2410,6 +2566,102 @@
         document.querySelectorAll('.select-reagen-material').forEach(function(el) {
             el.addEventListener('change', function() { updateReagenInfo(this); });
             updateReagenInfo(el); // trigger awal saat halaman dimuat
+        });
+
+        // Handler combo dropdown + input manual (mis. Kolom Kromatografi)
+        document.querySelectorAll('.select-or-custom-wrapper').forEach(function(wrap) {
+            var sel = wrap.querySelector('.select-or-custom-dropdown');
+            var inp = wrap.querySelector('.select-or-custom-input');
+            if (!sel || !inp) return;
+            sel.addEventListener('change', function() {
+                if (this.value === '__CUSTOM__') {
+                    inp.classList.remove('d-none');
+                    inp.focus();
+                } else {
+                    inp.value = this.value;
+                    if (this.value !== '') {
+                        inp.classList.add('d-none');
+                    }
+                }
+            });
+        });
+
+        // Handler cascading dropdown Jenis Alat Pengujian -> Jenis Pengujian / Metode Analisis (Poin 6 & 7)
+        var alatMetodeMap = {
+            'HPLC / KCKT': [
+                'MA PPOM 53/PA/16 (KCKT - Siklamat)',
+                'MA PPOM 16/PA/13 (KCKT UV/ELSD - Pemanis Simultan)',
+                'MA PPOM 08/PA/13 (KCKT UV - Pengawet & Sakarin)',
+                'KCKT - Kafein (MA PPOM 19/PA/15)',
+                'KCKT - Pewarna Simultan',
+                'Metode HPLC Lainnya'
+            ],
+            'LC-MS/MS': ['LC-MS/MS (03/PA/MA-PPPOMN/25)', 'Metode LC-MS/MS Lainnya'],
+            'GC-MS': ['GC-MS (MA PPOMN)', 'Metode GC-MS Lainnya'],
+            'AAS': ['AAS - Cemaran Logam', 'Metode AAS Lainnya'],
+            'ICP-MS': ['ICP-MS - Cemaran Logam', 'Metode ICP-MS Lainnya'],
+            'Spektrofotometri': ['Spektrofotometri UV-Vis', 'Metode Spektrofotometri Lainnya'],
+            'Metode Lainnya': ['Metode Lainnya']
+        };
+        function syncMetodeByJenisAlat(selAlat) {
+            var pane = selAlat.closest('.tab-pane');
+            if (!pane) return;
+            var selMetode = pane.querySelector('.select-metode-analisis-pilihan');
+            if (!selMetode) return;
+            var alatKey = selAlat.value || 'HPLC / KCKT';
+            var opts = alatMetodeMap[alatKey] || ['Metode Lainnya'];
+            var curVal = selMetode.value || selMetode.getAttribute('data-saved-val') || '';
+            selMetode.innerHTML = '<option value="">-- Pilih Jenis Pengujian --</option>';
+            opts.forEach(function(o) {
+                var optEl = document.createElement('option');
+                optEl.value = o;
+                optEl.textContent = o;
+                if (curVal === o) optEl.selected = true;
+                selMetode.appendChild(optEl);
+            });
+            if (curVal && opts.indexOf(curVal) === -1 && selAlat.getAttribute('data-init-done') !== '1') {
+                var extra = document.createElement('option');
+                extra.value = curVal;
+                extra.textContent = curVal;
+                extra.selected = true;
+                selMetode.appendChild(extra);
+            }
+            if (!selMetode.value && opts.length > 0 && selAlat.getAttribute('data-init-done') === '1') {
+                selMetode.value = opts[0];
+            }
+            selAlat.setAttribute('data-init-done', '1');
+        }
+        function syncPustakaFromMetodeAnalisis(selMetode) {
+            if (!selMetode) return;
+            var pane = selMetode.closest('.tab-pane');
+            if (!pane) return;
+            var val = (selMetode.value || '').trim();
+            if (!val) return;
+            var extracted = val;
+            if (val.indexOf('MA PPOM') !== -1) {
+                var m1 = val.match(/(MA PPOM[^()]+)/i);
+                if (m1) extracted = m1[1].trim();
+            } else if (val.indexOf('LC-MS/MS') !== -1) {
+                var m2 = val.match(/\(([^)]+)\)/);
+                if (m2) extracted = m2[1].trim();
+            }
+            var inpPustaka = pane.querySelector('input[name*="[pustaka_metode]"]');
+            if (inpPustaka) {
+                inpPustaka.value = extracted;
+            }
+        }
+        document.querySelectorAll('.select-jenis-alat-uji').forEach(function(sel) {
+            sel.addEventListener('change', function() {
+                syncMetodeByJenisAlat(this);
+                var pane = this.closest('.tab-pane');
+                var selM = pane ? pane.querySelector('.select-metode-analisis-pilihan') : null;
+                if (selM) syncPustakaFromMetodeAnalisis(selM);
+            });
+            syncMetodeByJenisAlat(sel);
+        });
+        document.querySelectorAll('.select-metode-analisis-pilihan').forEach(function(selM) {
+            selM.addEventListener('change', function() { syncPustakaFromMetodeAnalisis(this); });
+            syncPustakaFromMetodeAnalisis(selM);
         });
 
         // Helper untuk parse float yang aman dari koma (format Indonesia seperti 432,49) maupun titik
@@ -2650,6 +2902,25 @@
                     } else {
                         wrapS3.classList.remove('bg-light-primary', 'border-primary');
                         wrapS3.classList.add('bg-light', 'border-secondary');
+                    }
+                }
+            }
+
+            // 4. Seksi Spiked Sample Pangan (PANG-KIM-03)
+            var secSpikePangan = pane.querySelector('[data-section-id="tabel_spiked_sample_pangan"]');
+            if (secSpikePangan) {
+                var trigSp = secSpikePangan.querySelector('.select-tahap-trigger') || pane.querySelector('select[name*="[gunakan_spike]"]');
+                if (trigSp) {
+                    var isAktifSp = (trigSp.value === 'Ya');
+                    secSpikePangan.querySelectorAll('.tahap-conditional-item').forEach(function(el) {
+                        el.style.display = isAktifSp ? '' : 'none';
+                    });
+                    var wrapSp = secSpikePangan.querySelector('.control-tahap-wrapper');
+                    if (wrapSp) {
+                        wrapSp.classList.toggle('bg-light-primary', isAktifSp);
+                        wrapSp.classList.toggle('border-primary', isAktifSp);
+                        wrapSp.classList.toggle('bg-light', !isAktifSp);
+                        wrapSp.classList.toggle('border-secondary', !isAktifSp);
                     }
                 }
             }
@@ -5622,23 +5893,25 @@
             var fBM      = bmEl ? evalZatFaktor(bmEl.value || '1') : 1.0;
             if (!(fBM > 0)) fBM = 1.0;
 
-            // 2. Tabel Baku Pembanding & Kurva Baku
+            // 2. Tabel Baku Pembanding & Kurva Baku (mendukung Baku Induk, Baku Antara 1, Baku Antara 2, dan Bk Kerja)
             var tblBaku = pane.querySelector('input[name*="[tabel_baku_kurva]"]');
             var bakuRows = tblBaku ? Array.from(tblBaku.closest('table').querySelectorAll('tbody tr')) : [];
             var concInduk = 0;
-            var concAntara = 0;
+            var concAntara1 = 0;
+            var concAntara2 = 0;
             var pts = [];
 
-            bakuRows.forEach(function(tr, idx) {
+            bakuRows.forEach(function(tr) {
                 var tahapEl = tr.querySelector('input[name*="[tahap]"]');
                 var tahap   = (tahapEl ? tahapEl.value : '').toLowerCase();
                 var bobot   = calcBobotBersihRow(tr);
                 var fpEl    = tr.querySelector('input[name*="[faktor_pengenceran]"]');
+                var fpHas   = fpEl && fpEl.value.trim() !== '';
                 var fpInfo  = evalFaktorPengenceranPangan(fpEl ? fpEl.value : '');
                 var concEl  = tr.querySelector('input[name*="[konsentrasi]"]');
                 var respEl  = tr.querySelector('input[name*="[respon_puncak]"]');
 
-                if (idx === 0 || tahap.indexOf('induk') !== -1) {
+                if (tahap.indexOf('induk') !== -1) {
                     if (bobot > 0 && fpInfo.val > 0) {
                         concInduk = (fpInfo.mode === 'mul')
                             ? (bobot * 1000.0 * Kb * fpInfo.val)
@@ -5647,31 +5920,41 @@
                     } else if (concEl && parseNum(concEl.value) > 0) {
                         concInduk = parseNum(concEl.value);
                     }
-                } else if (idx === 1 || tahap.indexOf('antara') !== -1) {
-                    if (concInduk > 0 && fpInfo.val > 0) {
-                        concAntara = (fpInfo.mode === 'mul') ? (concInduk * fpInfo.val) : (concInduk / fpInfo.val);
-                        if (concEl) concEl.value = parseFloat(concAntara.toPrecision(10)).toString();
+                } else if (tahap.indexOf('antara 2') !== -1 || tahap.indexOf('antara2') !== -1) {
+                    var srcA2 = concAntara1 > 0 ? concAntara1 : concInduk;
+                    if (srcA2 > 0 && fpHas && fpInfo.val > 0) {
+                        concAntara2 = (fpInfo.mode === 'mul') ? (srcA2 * fpInfo.val) : (srcA2 / fpInfo.val);
+                        if (concEl) concEl.value = parseFloat(concAntara2.toPrecision(10)).toString();
                     } else if (concEl && parseNum(concEl.value) > 0) {
-                        concAntara = parseNum(concEl.value);
+                        concAntara2 = parseNum(concEl.value);
+                    }
+                } else if (tahap.indexOf('antara') !== -1) {
+                    if (concInduk > 0 && fpHas && fpInfo.val > 0) {
+                        concAntara1 = (fpInfo.mode === 'mul') ? (concInduk * fpInfo.val) : (concInduk / fpInfo.val);
+                        if (concEl) concEl.value = parseFloat(concAntara1.toPrecision(10)).toString();
+                    } else if (concEl && parseNum(concEl.value) > 0) {
+                        concAntara1 = parseNum(concEl.value);
                     }
                 } else {
-                    var baseConc = concAntara > 0 ? concAntara : concInduk;
+                    var baseConc = concAntara2 > 0 ? concAntara2 : (concAntara1 > 0 ? concAntara1 : concInduk);
                     var cVal = parseNum(concEl ? concEl.value : 0);
-                    if (baseConc > 0 && fpEl && fpEl.value.trim() !== '' && fpInfo.val > 0) {
+                    if (baseConc > 0 && fpHas && fpInfo.val > 0) {
                         cVal = (fpInfo.mode === 'mul') ? (baseConc * fpInfo.val) : (baseConc / fpInfo.val);
                         if (concEl) concEl.value = parseFloat(cVal.toPrecision(10)).toString();
                     }
+                    var hasResp = respEl && respEl.value.trim() !== '';
                     var rVal = parseNum(respEl ? respEl.value : 0);
-                    if (cVal > 0 && rVal > 0) {
+                    if (cVal > 0 && hasResp) {
                         pts.push({ x: cVal, y: rVal });
                     }
                 }
             });
 
             // Auto-isi sumber konsentrasi spike jika masih kosong dan concAntara ada
+            var concAntaraLast = concAntara2 > 0 ? concAntara2 : concAntara1;
             var spikeSrcEl = pane.querySelector('input[name*="[spike_sumber_konsentrasi]"]');
-            if (spikeSrcEl && spikeSrcEl.value.trim() === '' && concAntara > 0) {
-                spikeSrcEl.value = parseFloat(concAntara.toPrecision(10)).toString();
+            if (spikeSrcEl && spikeSrcEl.value.trim() === '' && concAntaraLast > 0) {
+                spikeSrcEl.value = parseFloat(concAntaraLast.toPrecision(10)).toString();
             }
 
             // 3. Regresi Linier y = bx + a & r
@@ -5787,6 +6070,7 @@
             });
             var rataSampel = (kSampel[0] + kSampel[1]) / 2.0;
             setFieldVal(pane, 'rata_kadar_sampel', rataSampel, 4);
+            setFieldVal(pane, 'kadar_tanpa_spike', rataSampel, 4);
 
             // 5. Spiked Sample Duplo
             var spVol = parseNum((pane.querySelector('input[name*="[spike_vol_ml]"]') || {}).value);
@@ -5825,19 +6109,24 @@
                 setFieldVal(pane, 'recovery_2', NaN);
             }
 
-            // 6. RPD/RSD & 1/2 CV Horwitz
-            var pairA = (rataSampel > 0) ? kSampel[0] : kSpike[0];
-            var pairB = (rataSampel > 0) ? kSampel[1] : kSpike[1];
-            var pairAvg = (pairA + pairB) / 2.0;
-            if (pairAvg > 0) {
-                var rpd = (Math.abs(pairA - pairB) / pairAvg) * 100.0;
-                var cFrac = pairAvg * 1e-6;
-                var horwitz = 0.5 * Math.pow(2, 1.0 - 0.5 * Math.log10(cFrac));
-                setFieldVal(pane, 'nilai_rpd', rpd, 4);
-                setFieldVal(pane, 'syarat_horwitz', horwitz, 4);
+            // 6. RPD/RSD & 1/2 CV Horwitz (Sampel & Spike)
+            if (rataSampel > 0) {
+                var rpdSampel = (Math.abs(kSampel[0] - kSampel[1]) / rataSampel) * 100.0;
+                var horwitzSampel = 0.5 * Math.pow(2, 1.0 - 0.5 * Math.log10(rataSampel * 1e-6));
+                setFieldVal(pane, 'nilai_rpd', rpdSampel, 4);
+                setFieldVal(pane, 'syarat_horwitz', horwitzSampel, 4);
             } else {
                 setFieldVal(pane, 'nilai_rpd', NaN);
                 setFieldVal(pane, 'syarat_horwitz', NaN);
+            }
+            if (rataSpike > 0) {
+                var rpdSpike = (Math.abs(kSpike[0] - kSpike[1]) / rataSpike) * 100.0;
+                var horwitzSpike = 0.5 * Math.pow(2, 1.0 - 0.5 * Math.log10(rataSpike * 1e-6));
+                setFieldVal(pane, 'nilai_rpd_spike', rpdSpike, 4);
+                setFieldVal(pane, 'syarat_horwitz_spike', horwitzSpike, 4);
+            } else {
+                setFieldVal(pane, 'nilai_rpd_spike', NaN);
+                setFieldVal(pane, 'syarat_horwitz_spike', NaN);
             }
         }
 
@@ -6274,7 +6563,11 @@
                 targetName.indexOf('[bobot_baku_mg]') !== -1 ||
                 targetName.indexOf('[tabel_baku_induk_antara]') !== -1 ||
                 targetName.indexOf('[tabel_baku_kerja]') !== -1 ||
+                targetName.indexOf('[tabel_baku_kurva]') !== -1 ||
                 targetName.indexOf('[tabel_zat_uji]') !== -1 ||
+                targetName.indexOf('[spike_vol_ml]') !== -1 ||
+                targetName.indexOf('[spike_sumber_konsentrasi]') !== -1 ||
+                targetName.indexOf('[spike_berat_sampel]') !== -1 ||
                 targetName.indexOf('[kadar_air_1]') !== -1 ||
                 targetName.indexOf('[kadar_air_2]') !== -1 ||
                 targetName.indexOf('[spike_vol_baku_ml]') !== -1 ||
@@ -6304,6 +6597,15 @@
                 if (targetName.indexOf('[bobot_jenis]') !== -1 || targetName.indexOf('[volume_takaran_etiket]') !== -1) {
                     var pUji = e.target.closest('.form-tab-pane-uji');
                     if (pUji && typeof updateMetodeKadarUI === 'function') updateMetodeKadarUI(pUji);
+                }
+                if (e.target && e.target.classList && e.target.classList.contains('sync-merged-lambda-source')) {
+                    var tbl = e.target.closest('table');
+                    if (tbl) {
+                        var tblId = e.target.getAttribute('data-tbl');
+                        tbl.querySelectorAll('.sync-merged-lambda-target[data-tbl="' + tblId + '"]').forEach(function(hid) {
+                            hid.value = e.target.value;
+                        });
+                    }
                 }
                 hitungHPLC();
                 hitungSpektrofotometri();
@@ -7388,8 +7690,6 @@
                             if (hid) hid.value = data.lampiran_files[fid];
                         });
                     }
-                    var btnTinjau = document.getElementById('btnTinjauLaporanSesi');
-                    if (btnTinjau) btnTinjau.classList.remove('d-none');
                     if (!isAutoSave) {
                         alert('Progres seluruh form pengujian berhasil disimpan sementara.\nData Anda aman dan dapat dilanjutkan kembali kapan saja di menu Antrean Pengujian.');
                     }

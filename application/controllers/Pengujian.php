@@ -603,8 +603,9 @@ class Pengujian extends MY_Controller
         $this->data['daftar_alat']            = $daftar_alat;
         $this->data['daftar_reagen']          = $daftar_reagen;
         $this->data['daftar_baku']            = $daftar_baku;
-        $this->data['daftar_template_bidang'] = $daftar_template_bidang;
-        $this->data['daftar_master_bidang']   = $daftar_master_bidang;
+        $this->data['daftar_template_bidang']    = $daftar_template_bidang;
+        $this->data['daftar_master_bidang']      = $daftar_master_bidang;
+        $this->data['opsi_kromatografi_pangan']  = $this->Model_Metode->ambil_opsi_kromatografi_pangan();
 
         $this->muat_tampilan($this->_resolve_proses_sesi_view($sesi));
     }
@@ -2481,36 +2482,12 @@ class Pengujian extends MY_Controller
         $this->data['sesi']          = $sesi;
         $this->data['forms']         = $forms;
         $this->data['hasil_forms']   = $forms;
-        $this->data['daftar_alat']   = $this->Model_Alat->ambil_semua();
-        $this->data['daftar_reagen'] = $this->Model_Reagen->ambil_semua();
+        $this->data['daftar_alat']              = $this->Model_Alat->ambil_semua();
+        $this->data['daftar_reagen']            = $this->Model_Reagen->ambil_semua();
+        $this->load->model('Model_Metode');
+        $this->data['opsi_kromatografi_pangan'] = $this->Model_Metode->ambil_opsi_kromatografi_pangan();
 
         $this->muat_tampilan($this->_resolve_proses_sesi_view($sesi));
-    }
-
-    /**
-     * Pilih view proses_sesi terpisah per komoditi & bidang (Kimia / Mikrobiologi)
-     */
-    private function _resolve_proses_sesi_view($sesi) {
-        $jenis = strtolower((string)($sesi['jenis_pengujian'] ?? ''));
-        $kom   = strtolower((string)($sesi['komoditi'] ?? ''));
-        $is_mikro = (strpos($jenis, 'mikro') !== false);
-
-        if (strpos($kom, 'kosmetik') !== false) {
-            $slug = $is_mikro ? 'mikro_kosmetik' : 'kosmetik';
-        } elseif (strpos($kom, 'pangan') !== false) {
-            $slug = $is_mikro ? 'mikro_pangan' : 'pangan';
-        } elseif (strpos($kom, 'tradisional') !== false || strpos($kom, 'suplemen') !== false || strpos($kom, 'jamu') !== false || strpos($kom, 'ot') !== false) {
-            $slug = $is_mikro ? 'mikro_ot_suplemen' : 'ot_suplemen';
-        } elseif (strpos($kom, 'obat') !== false) {
-            $slug = $is_mikro ? 'mikro_obat' : 'obat';
-        } else {
-            $slug = $is_mikro ? 'mikro' : '';
-        }
-
-        if ($slug !== '' && file_exists(APPPATH . 'views/pengujian/proses_sesi_' . $slug . '.php')) {
-            return 'pengujian/proses_sesi_' . $slug;
-        }
-        return 'pengujian/proses_sesi';
     }
 
     /**
