@@ -589,7 +589,33 @@ class Pengujian extends MY_Controller
         $this->data['daftar_template_bidang'] = $daftar_template_bidang;
         $this->data['daftar_master_bidang']   = $daftar_master_bidang;
 
-        $this->muat_tampilan('pengujian/proses_sesi');
+        $this->muat_tampilan($this->_resolve_proses_sesi_view($sesi));
+    }
+
+    /**
+     * Pilih view proses_sesi terpisah per komoditi & bidang (Kimia / Mikrobiologi)
+     */
+    private function _resolve_proses_sesi_view($sesi) {
+        $jenis = strtolower((string)($sesi['jenis_pengujian'] ?? ''));
+        $kom   = strtolower((string)($sesi['komoditi'] ?? ''));
+        $is_mikro = (strpos($jenis, 'mikro') !== false);
+
+        if (strpos($kom, 'kosmetik') !== false) {
+            $slug = $is_mikro ? 'mikro_kosmetik' : 'kosmetik';
+        } elseif (strpos($kom, 'pangan') !== false) {
+            $slug = $is_mikro ? 'mikro_pangan' : 'pangan';
+        } elseif (strpos($kom, 'tradisional') !== false || strpos($kom, 'suplemen') !== false || strpos($kom, 'jamu') !== false || strpos($kom, 'ot') !== false) {
+            $slug = $is_mikro ? 'mikro_ot_suplemen' : 'ot_suplemen';
+        } elseif (strpos($kom, 'obat') !== false) {
+            $slug = $is_mikro ? 'mikro_obat' : 'obat';
+        } else {
+            $slug = $is_mikro ? 'mikro' : '';
+        }
+
+        if ($slug !== '' && file_exists(APPPATH . 'views/pengujian/proses_sesi_' . $slug . '.php')) {
+            return 'pengujian/proses_sesi_' . $slug;
+        }
+        return 'pengujian/proses_sesi';
     }
 
     /**
@@ -2057,8 +2083,14 @@ class Pengujian extends MY_Controller
             return;
         }
 
-        // --- KHUSUS FORM LCP PANGAN ICP-MS (As & Pb): PANG-KIM-07 & PANG-KIM-08 & KOSMETIK KOS-KIM-10 ---
-        if (!empty($hasil['kode_template']) && in_array(strtoupper($hasil['kode_template']), array('PANG-KIM-07', 'PANG-KIM-08', 'KOS-KIM-10'), TRUE)) {
+        // --- KHUSUS FORM LCP KOSMETIK ICP-MS: KOS-KIM-10 ---
+        if (!empty($hasil['kode_template']) && strtoupper($hasil['kode_template']) === 'KOS-KIM-10') {
+            $this->load->view('pengujian/cetak_lcp_icpms_kosmetik', $pangan_view_data);
+            return;
+        }
+
+        // --- KHUSUS FORM LCP PANGAN ICP-MS (As & Pb): PANG-KIM-07 & PANG-KIM-08 ---
+        if (!empty($hasil['kode_template']) && in_array(strtoupper($hasil['kode_template']), array('PANG-KIM-07', 'PANG-KIM-08'), TRUE)) {
             $this->load->view('pengujian/cetak_lcp_icpms_pangan', $pangan_view_data);
             return;
         }
@@ -2634,7 +2666,33 @@ class Pengujian extends MY_Controller
         $this->data['daftar_alat']   = $this->Model_Alat->ambil_semua();
         $this->data['daftar_reagen'] = $this->Model_Reagen->ambil_semua();
 
-        $this->muat_tampilan('pengujian/proses_sesi');
+        $this->muat_tampilan($this->_resolve_proses_sesi_view($sesi));
+    }
+
+    /**
+     * Pilih view proses_sesi terpisah per komoditi & bidang (Kimia / Mikrobiologi)
+     */
+    private function _resolve_proses_sesi_view($sesi) {
+        $jenis = strtolower((string)($sesi['jenis_pengujian'] ?? ''));
+        $kom   = strtolower((string)($sesi['komoditi'] ?? ''));
+        $is_mikro = (strpos($jenis, 'mikro') !== false);
+
+        if (strpos($kom, 'kosmetik') !== false) {
+            $slug = $is_mikro ? 'mikro_kosmetik' : 'kosmetik';
+        } elseif (strpos($kom, 'pangan') !== false) {
+            $slug = $is_mikro ? 'mikro_pangan' : 'pangan';
+        } elseif (strpos($kom, 'tradisional') !== false || strpos($kom, 'suplemen') !== false || strpos($kom, 'jamu') !== false || strpos($kom, 'ot') !== false) {
+            $slug = $is_mikro ? 'mikro_ot_suplemen' : 'ot_suplemen';
+        } elseif (strpos($kom, 'obat') !== false) {
+            $slug = $is_mikro ? 'mikro_obat' : 'obat';
+        } else {
+            $slug = $is_mikro ? 'mikro' : '';
+        }
+
+        if ($slug !== '' && file_exists(APPPATH . 'views/pengujian/proses_sesi_' . $slug . '.php')) {
+            return 'pengujian/proses_sesi_' . $slug;
+        }
+        return 'pengujian/proses_sesi';
     }
 
     /**
