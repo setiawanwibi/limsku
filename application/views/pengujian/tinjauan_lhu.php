@@ -219,7 +219,12 @@ $ada_sesi_ditolak = !empty($sesi_ditolak_list);
                 </div>
             </div>
 
-            <div class="d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <?php if (!empty($sesi_list)): ?>
+                    <a href="<?php echo site_url('pengujian/tinjau_laporan_sampel/' . $sampel['id']); ?>" class="btn btn-dark btn-sm" target="_blank" title="<?php echo ($sampel['status'] === 'Approved / Final') ? 'Lihat & Unduh Gabungan LHU + CP + Seluruh LCP Sampel Ini dalam 1 File' : 'Lihat & Unduh Gabungan CP + Seluruh LCP Sampel Ini dalam 1 File'; ?>">
+                        <i class="bi bi-files me-1"></i> Laporan
+                    </a>
+                <?php endif; ?>
                 <?php if ($sampel['status'] === 'Approved / Final'): ?>
                     <a href="<?php echo site_url('pengujian/lhu/' . $sampel['id']); ?>" class="btn btn-primary btn-sm" target="_blank">
                         <i class="bi bi-printer me-1"></i> Cetak LHU Final
@@ -617,7 +622,10 @@ $ada_sesi_ditolak = !empty($sesi_ditolak_list);
                                 <i class="bi bi-patch-check-fill me-1 fs-6"></i>
                                 <strong>LHU Sampel Telah Disahkan:</strong> Seluruh sesi pengujian telah disetujui Manajer Teknis dan berkas LHU PDF final resmi telah diterbitkan. Laporan tersimpan di <strong>Riwayat Approval</strong>.
                             </div>
-                            <div class="d-flex gap-2">
+                            <div class="d-flex gap-2 flex-wrap">
+                                <a href="<?php echo site_url('pengujian/tinjau_laporan_sampel/' . $sampel['id']); ?>" class="btn btn-dark btn-sm px-3 rounded-pill" target="_blank" title="Lihat & Unduh Gabungan LHU + CP + Seluruh LCP Sampel Ini dalam 1 File">
+                                    <i class="bi bi-files me-1"></i> Laporan
+                                </a>
                                 <a href="<?php echo site_url('pengujian/lhu/' . $sampel['id']); ?>" class="btn btn-primary btn-sm px-3 rounded-pill" target="_blank">
                                     <i class="bi bi-printer me-1"></i> Cetak LHU Final
                                 </a>

@@ -271,6 +271,32 @@
         transform: translateY(-1px);
     }
 
+    .approval-action-gabungan {
+        min-height: 34px;
+        padding: 7px 11px;
+        border: 1px solid #0f172a;
+        border-radius: 7px;
+        background: #0f172a;
+        color: #fff;
+        font-size: .67rem;
+        font-weight: 700;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        white-space: nowrap;
+        box-shadow: 0 3px 7px rgba(15, 23, 42, .14);
+        transition: .18s ease;
+    }
+
+    .approval-action-gabungan:hover {
+        border-color: #1e293b;
+        background: #1e293b;
+        color: #fff;
+        transform: translateY(-1px);
+    }
+
 
     /* =========================================================
        DATATABLES WRAPPER
@@ -943,18 +969,25 @@
 
                                     <!-- Aksi Approval -->
                                     <td>
+                                        <div class="d-flex align-items-center justify-content-center gap-1 flex-wrap">
+                                            <a
+                                                href="<?php echo site_url('pengujian/tinjauan_lhu/' . $v['id']); ?>"
+                                                class="approval-action-btn"
+                                            >
+                                                <i class="bi bi-eye"></i>
+                                                Tinjau LHU
+                                            </a>
 
-                                        <a
-                                            href="<?php echo site_url('pengujian/tinjauan_lhu/' . $v['id']); ?>"
-                                            class="approval-action-btn"
-                                        >
-
-                                            <i class="bi bi-eye"></i>
-
-                                            Tinjau LHU
-
-                                        </a>
-
+                                            <a
+                                                href="<?php echo site_url('pengujian/tinjau_laporan_sampel/' . $v['id']); ?>"
+                                                class="approval-action-gabungan"
+                                                target="_blank"
+                                                title="Lihat & Unduh Gabungan CP + Seluruh LCP Sampel Ini dalam 1 File"
+                                            >
+                                                <i class="bi bi-files"></i>
+                                                Laporan
+                                            </a>
+                                        </div>
                                     </td>
 
                                 </tr>

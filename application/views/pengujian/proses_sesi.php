@@ -827,7 +827,10 @@
                                                     ? $saved_param_values['_meta_pangan']
                                                     : (!empty($data_hasil['_meta_pangan']) && is_array($data_hasil['_meta_pangan']) ? $data_hasil['_meta_pangan'] : array());
                                                 $card_param   = !empty($f['parameter_uji']) ? $f['parameter_uji'] : (!empty($mp_card['parameter_uji']) ? $mp_card['parameter_uji'] : ($f['nama_metode'] ?? '-'));
-                                                $card_za      = !empty($f['nama_zat_aktif']) ? $f['nama_zat_aktif'] : (!empty($mp_card['parameter_uji']) ? $mp_card['parameter_uji'] : '-');
+                                                $card_za_pangan = !empty($mp_card['indeks_katpang']) && $mp_card['indeks_katpang'] !== '-'
+                                                    ? trim($mp_card['indeks_katpang'] . (!empty($mp_card['jenis_pangan']) ? ' - ' . $mp_card['jenis_pangan'] : ''))
+                                                    : (!empty($mp_card['kategori_pangan']) ? $mp_card['kategori_pangan'] : ($mp_card['parameter_uji'] ?? '-'));
+                                                $card_za      = !empty($f['nama_zat_aktif']) ? $f['nama_zat_aktif'] : $card_za_pangan;
                                                 $card_ma      = !empty($f['metode_analisa']) ? $f['metode_analisa'] : (!empty($mp_card['metode_analisa']) ? $mp_card['metode_analisa'] : '-');
                                                 $card_pustaka = !empty($f['pustaka_acuan']) ? $f['pustaka_acuan'] : (!empty($mp_card['referensi_regulasi']) ? $mp_card['referensi_regulasi'] : '-');
                                                 $card_syarat  = !empty($f['persyaratan']) ? $f['persyaratan'] : (!empty($mp_card['syarat_batas']) ? $mp_card['syarat_batas'] : '-');
@@ -1902,7 +1905,30 @@
                         Kembali ke Antrean
                     </a>
 
+                    <?php
+                        $ada_form_terisi_sesi = false;
+                        if (!empty($forms)) {
+                            foreach ($forms as $_frm_chk) {
+                                if (!empty($_frm_chk['data_hasil'])) {
+                                    $ada_form_terisi_sesi = true;
+                                    break;
+                                }
+                            }
+                        }
+                    ?>
                     <div class="d-flex align-items-center gap-2 flex-wrap">
+
+                        <a
+                            href="<?php echo site_url('pengujian/tinjau_laporan_sesi/' . $sesi['id']); ?>"
+                            id="btnTinjauLaporanSesi"
+                            target="_blank"
+                            class="proses-btn <?php echo $ada_form_terisi_sesi ? '' : 'd-none'; ?>"
+                            style="background:#0f172a; color:#ffffff; border:1px solid #0f172a; text-decoration:none;"
+                            title="Lihat &amp; Unduh gabungan seluruh LCP parameter uji pada sesi ini dalam 1 file"
+                        >
+                            <i class="bi bi-files"></i>
+                            Laporan
+                        </a>
 
                         <button
                             type="button"
@@ -7356,6 +7382,14 @@
                 if (data.status === 'success') {
                     var waktuStr = data.waktu ? ('Tersimpan (' + data.waktu.split(' ')[1] + ' WIB)') : 'Tersimpan sementara';
                     updateDraftIndicator('saved', waktuStr);
+                    if (data.lampiran_files && typeof data.lampiran_files === 'object') {
+                        Object.keys(data.lampiran_files).forEach(function(fid) {
+                            var hid = formProses.querySelector('input[type="hidden"][name="forms[' + fid + '][hasil][lampiran_alat]"]');
+                            if (hid) hid.value = data.lampiran_files[fid];
+                        });
+                    }
+                    var btnTinjau = document.getElementById('btnTinjauLaporanSesi');
+                    if (btnTinjau) btnTinjau.classList.remove('d-none');
                     if (!isAutoSave) {
                         alert('Progres seluruh form pengujian berhasil disimpan sementara.\nData Anda aman dan dapat dilanjutkan kembali kapan saja di menu Antrean Pengujian.');
                     }

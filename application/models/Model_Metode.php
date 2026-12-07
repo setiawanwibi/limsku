@@ -330,9 +330,17 @@ class Model_Metode extends CI_Model
             $this->db->where('m.jenis_pu', $pu);
         }
         if ($katpang) {
+            $clean_kp = self::_norm_pangan_text($katpang);
             $this->db->group_start();
-            $this->db->where('m.indeks_katpang', $katpang);
-            $this->db->or_like('m.kategori_pangan', $katpang);
+            $this->db->where('TRIM(m.indeks_katpang)', $clean_kp);
+            $this->db->or_where('TRIM(m.kategori_pangan)', $clean_kp);
+            if (strpos($clean_kp, ' - ') !== FALSE) {
+                $parts = explode(' - ', $clean_kp, 2);
+                $this->db->or_group_start();
+                $this->db->where('TRIM(m.indeks_katpang)', trim($parts[0]));
+                $this->db->where('TRIM(m.jenis_pangan)', trim($parts[1]));
+                $this->db->group_end();
+            }
             $this->db->group_end();
         }
 
@@ -542,37 +550,184 @@ class Model_Metode extends CI_Model
         return $rows;
     }
 
-    /**
-     * Ambil daftar kategori pangan unik dari master_metode_pangan_olahan
-     */
-    public function ambil_daftar_kategori_pangan($bidang = 'Kimia')
+    private static function _norm_pangan_text($text)
     {
-        $this->db->select('TRIM(kategori_pangan) as nama_zat_aktif, COUNT(*) as total_parameter, "" as daftar_sediaan');
-        $this->db->where('bidang', $bidang);
-        $this->db->where('status', 'Aktif');
-        $this->db->where("kategori_pangan IS NOT NULL AND TRIM(kategori_pangan) != ''", NULL, FALSE);
-        $this->db->group_by('TRIM(kategori_pangan)');
-        $this->db->order_by('TRIM(kategori_pangan)', 'ASC');
-        return $this->db->get('master_metode_pangan_olahan')->result_array();
+        return trim(preg_replace('/\s+/', ' ', (string)$text));
     }
 
     /**
-     * Ambil parameter uji pangan olahan berdasarkan kategori pangan terpilih
+     * Format label unik subkategori pangan berdasarkan indeks_katpang + jenis_pangan
+     */
+    public static function format_label_katpang_pangan($row)
+    {
+        $idx = self::_norm_pangan_text($row['indeks_katpang'] ?? '');
+        $jp  = self::_norm_pangan_text($row['jenis_pangan'] ?? '');
+        $kp  = self::_norm_pangan_text($row['kategori_pangan'] ?? '');
+
+        if ($idx !== '' && $idx !== '-') {
+            return ($jp !== '') ? ($idx . ' - ' . $jp) : $idx;
+        }
+        $prefix = ($kp !== '') ? $kp : 'Pangan';
+        return ($jp !== '') ? ($prefix . ' - ' . $jp) : $prefix;
+    }
+
+    /**
+     * Kunci urut natural untuk indeks katpang (misal 01.1.1 < 6.1 < 06.2.1 < 14.1.4.1 < 16.0 < BTP)
+     */
+    private static function _katpang_sort_tuple($indeks, $label)
+    {
+        $idx = self::_norm_pangan_text($indeks);
+        if (preg_match('/^(\d+(?:\.\d+)*)/', $idx, $m)) {
+            $parts = array_map('intval', explode('.', $m[1]));
+            while (count($parts) < 5) {
+                $parts[] = 0;
+            }
+            return array_slice($parts, 0, 5);
+        }
+        return array(9999, 0, 0, 0, 0);
+    }
+
+    private static function _urutkan_katpang_rows($a, $b)
+    {
+        $ta = self::_katpang_sort_tuple($a['indeks_katpang'] ?? '', $a['nama_zat_aktif'] ?? '');
+        $tb = self::_katpang_sort_tuple($b['indeks_katpang'] ?? '', $b['nama_zat_aktif'] ?? '');
+        for ($i = 0; $i < 5; $i++) {
+            if ($ta[$i] !== $tb[$i]) {
+                return ($ta[$i] < $tb[$i]) ? -1 : 1;
+            }
+        }
+        return strcasecmp((string)($a['nama_zat_aktif'] ?? ''), (string)($b['nama_zat_aktif'] ?? ''));
+    }
+
+    /**
+     * Ambil daftar subkategori pangan unik (berdasarkan indeks_katpang + jenis_pangan) dari master_metode_pangan_olahan
+     */
+    public function ambil_daftar_kategori_pangan($bidang = 'Kimia')
+    {
+        $this->db->select('TRIM(indeks_katpang) as indeks_katpang, TRIM(kategori_pangan) as kategori_pangan, TRIM(jenis_pangan) as jenis_pangan, MAX(TRIM(presentase_jenis_pangan)) as presentase_jenis_pangan, COUNT(*) as total_parameter');
+        $this->db->where('bidang', $bidang);
+        $this->db->where('status', 'Aktif');
+        $this->db->where("kategori_pangan IS NOT NULL AND TRIM(kategori_pangan) != ''", NULL, FALSE);
+        $this->db->group_by('TRIM(indeks_katpang), TRIM(kategori_pangan), TRIM(jenis_pangan)');
+        $rows = $this->db->get('master_metode_pangan_olahan')->result_array();
+
+        $grouped = array();
+        foreach ($rows as $row) {
+            $label = self::format_label_katpang_pangan($row);
+            $idx   = self::_norm_pangan_text($row['indeks_katpang'] ?? '');
+            $kp    = self::_norm_pangan_text($row['kategori_pangan'] ?? '');
+            $jp    = self::_norm_pangan_text($row['jenis_pangan'] ?? '');
+            $pct   = self::_norm_pangan_text($row['presentase_jenis_pangan'] ?? '');
+
+            if (!isset($grouped[$label])) {
+                $sub = ($idx !== '' && $idx !== '-')
+                    ? ('Indeks ' . $idx . ' • ' . $kp)
+                    : $kp;
+                if ($pct !== '') {
+                    $sub .= ' (' . $pct . ')';
+                }
+                $grouped[$label] = array(
+                    'nama_zat_aktif'          => $label,
+                    'indeks_katpang'          => $idx,
+                    'kategori_pangan'         => $kp,
+                    'jenis_pangan'            => $jp,
+                    'presentase_jenis_pangan' => $pct,
+                    'daftar_sediaan'          => $sub,
+                    'total_parameter'         => 0
+                );
+            }
+            $grouped[$label]['total_parameter'] += (int)$row['total_parameter'];
+        }
+
+        $result = array_values($grouped);
+        usort($result, array(__CLASS__, '_urutkan_katpang_rows'));
+        return $result;
+    }
+
+    /**
+     * Ambil daftar seluruh indeks katpang unik lintas bidang untuk filter Master Metode & autocomplete Sampel
+     */
+    public function ambil_daftar_indeks_katpang_unik()
+    {
+        $this->db->select('TRIM(indeks_katpang) as indeks_katpang, TRIM(kategori_pangan) as kategori_pangan, TRIM(jenis_pangan) as jenis_pangan, COUNT(*) as total_parameter');
+        $this->db->where('status', 'Aktif');
+        $this->db->where("kategori_pangan IS NOT NULL AND TRIM(kategori_pangan) != ''", NULL, FALSE);
+        $this->db->group_by('TRIM(indeks_katpang), TRIM(kategori_pangan), TRIM(jenis_pangan)');
+        $rows = $this->db->get('master_metode_pangan_olahan')->result_array();
+
+        $grouped = array();
+        foreach ($rows as $row) {
+            $label = self::format_label_katpang_pangan($row);
+            $idx   = self::_norm_pangan_text($row['indeks_katpang'] ?? '');
+            $kp    = self::_norm_pangan_text($row['kategori_pangan'] ?? '');
+            $jp    = self::_norm_pangan_text($row['jenis_pangan'] ?? '');
+            if (!isset($grouped[$label])) {
+                $grouped[$label] = array(
+                    'nama_zat_aktif'  => $label,
+                    'indeks_katpang'  => $idx,
+                    'kategori_pangan' => $kp,
+                    'jenis_pangan'    => $jp,
+                    'filter_value'    => ($idx === '06.2.1') ? $label : (($idx !== '' && $idx !== '-') ? $idx : $kp),
+                    'total_parameter' => 0
+                );
+            }
+            $grouped[$label]['total_parameter'] += (int)$row['total_parameter'];
+        }
+
+        $result = array_values($grouped);
+        usort($result, array(__CLASS__, '_urutkan_katpang_rows'));
+        return $result;
+    }
+
+    /**
+     * Ambil parameter uji pangan olahan berdasarkan subkategori / indeks katpang terpilih
+     * Mendukung label gabungan ("14.1.4.1/ 14.1.4.2 - ..."), indeks murni ("14.1.4.3"), atau fallback kategori besar ("14.0 ...")
      */
     public function ambil_parameter_pangan_by_kategori($kategori_pangan, $bidang = 'Kimia')
     {
-        $clean_kp = trim(preg_replace('/\s+/', ' ', (string)$kategori_pangan));
-        if (empty($clean_kp)) {
+        $clean_input = self::_norm_pangan_text($kategori_pangan);
+        if (empty($clean_input)) {
             return array();
         }
-        $this->db->select('m.id, m.kode_metode, m.kategori_pangan as nama_zat_aktif, m.jenis_pangan as bentuk_sediaan, "" as jenis_sediaan, m.parameter_uji, m.metode_analisa, m.syarat_batas as persyaratan, m.referensi_regulasi as pustaka_acuan, m.template_id, ft.kode_template, ft.nama_template, ft.kategori as kategori_template, ft.skema_form');
+
+        $this->db->select('m.id, m.kode_metode, m.indeks_katpang, m.kategori_pangan, m.jenis_pangan, m.presentase_jenis_pangan, m.jenis_pu, m.parameter_uji, m.metode_analisa, m.syarat_batas as persyaratan, m.referensi_regulasi as pustaka_acuan, m.template_id, ft.kode_template, ft.nama_template, ft.kategori as kategori_template, ft.skema_form');
         $this->db->from('master_metode_pangan_olahan m');
         $this->db->join('form_templates ft', 'ft.id = m.template_id', 'left');
-        $this->db->where('TRIM(m.kategori_pangan)', $clean_kp);
         $this->db->where('m.bidang', $bidang);
         $this->db->where('m.status', 'Aktif');
-        $this->db->order_by('m.parameter_uji', 'ASC');
-        return $this->db->get()->result_array();
+        $this->db->order_by('m.id', 'ASC');
+        $all_rows = $this->db->get()->result_array();
+
+        $exact_label_matches = array();
+        $exact_idx_matches   = array();
+        $broad_kp_matches    = array();
+
+        foreach ($all_rows as $r) {
+            $label = self::format_label_katpang_pangan($r);
+            $idx   = self::_norm_pangan_text($r['indeks_katpang'] ?? '');
+            $kp    = self::_norm_pangan_text($r['kategori_pangan'] ?? '');
+            $jp    = self::_norm_pangan_text($r['jenis_pangan'] ?? '');
+
+            $r['nama_zat_aktif'] = $label;
+            $r['bentuk_sediaan'] = $jp;
+            $r['jenis_sediaan']  = ($idx !== '' && $idx !== '-') ? ('Indeks ' . $idx) : $kp;
+
+            if ($label === $clean_input) {
+                $exact_label_matches[] = $r;
+            } elseif ($idx !== '' && $idx !== '-' && $idx === $clean_input) {
+                $exact_idx_matches[] = $r;
+            } elseif ($kp === $clean_input) {
+                $broad_kp_matches[] = $r;
+            }
+        }
+
+        if (!empty($exact_label_matches)) {
+            return $exact_label_matches;
+        }
+        if (!empty($exact_idx_matches)) {
+            return $exact_idx_matches;
+        }
+        return $broad_kp_matches;
     }
 
     /**
@@ -580,10 +735,14 @@ class Model_Metode extends CI_Model
      */
     public function ambil_pangan_by_id($id)
     {
-        $this->db->select('m.*, m.kategori_pangan as nama_zat_aktif, m.bidang as bidang_pengujian');
+        $this->db->select('m.*, m.bidang as bidang_pengujian');
         $this->db->from('master_metode_pangan_olahan m');
         $this->db->where('m.id', (int)$id);
-        return $this->db->get()->row_array();
+        $row = $this->db->get()->row_array();
+        if ($row) {
+            $row['nama_zat_aktif'] = self::format_label_katpang_pangan($row);
+        }
+        return $row;
     }
 
     /**

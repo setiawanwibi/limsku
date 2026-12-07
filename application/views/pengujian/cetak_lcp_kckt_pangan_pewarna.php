@@ -6,7 +6,15 @@ if (isset($hasil['data_pengujian']) && is_array($hasil['data_pengujian'])) {
     $d = $hasil['data_pengujian'];
 } elseif (isset($hasil['hasil']) && is_array($hasil['hasil'])) {
     $d = $hasil['hasil'];
+} elseif (!empty($hasil['data_hasil'])) {
+    $_raw_dh = is_array($hasil['data_hasil']) ? $hasil['data_hasil'] : json_decode($hasil['data_hasil'], true);
+    if (is_array($_raw_dh)) {
+        $d = isset($_raw_dh['parameter_values']) && is_array($_raw_dh['parameter_values'])
+            ? array_merge($_raw_dh, $_raw_dh['parameter_values'])
+            : $_raw_dh;
+    }
 }
+$lampiran_alat = $d['lampiran_alat'] ?? ($d['file_lampiran_alat'] ?? ($hasil['lampiran_alat'] ?? ''));
 
 $val = function ($key, $default = '') use ($d) {
     if (!isset($d[$key]) || $d[$key] === '' || $d[$key] === null) {
@@ -502,13 +510,12 @@ $nip_penyelia  = $sesi['nip_penyelia'] ?? '';
                 </td>
             </tr>
         </table>
-
-        <?php
-        $lampiran_path = APPPATH . 'views/pengujian/partials_lampiran_lcp.php';
-        if (file_exists($lampiran_path)) {
-            include $lampiran_path;
-        }
-        ?>
     </div>
+
+    <?php
+    if (!empty($lampiran_alat)) {
+        $this->load->view('pengujian/partials_lampiran_lcp', array('lampiran_alat' => $lampiran_alat));
+    }
+    ?>
 </body>
 </html>

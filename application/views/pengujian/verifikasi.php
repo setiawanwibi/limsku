@@ -1206,6 +1206,16 @@
 
                         <div class="d-flex align-items-center flex-nowrap gap-2 flex-shrink-0 ms-auto">
                             <a
+                                href="<?php echo site_url('pengujian/tinjau_laporan_sesi/' . $selected_item['id']); ?>"
+                                class="btn-lampiran"
+                                target="_blank"
+                                title="Lihat & Unduh Gabungan Seluruh LCP Sesi Ini dalam 1 File"
+                            >
+                                <i class="bi bi-files text-success"></i>
+                                <span>Laporan</span>
+                            </a>
+
+                            <a
                                 href="<?php echo site_url('pengujian/detail_sesi/' . $selected_item['id']); ?>"
                                 class="btn-lampiran"
                                 title="Lihat detail lengkap seluruh parameter, instrumen alat, dan reagen"
@@ -1396,6 +1406,16 @@
 
 
                         <div class="d-flex align-items-center flex-wrap gap-2">
+
+                            <a
+                                href="<?php echo site_url('pengujian/tinjau_laporan_sesi/' . $selected_item['id']); ?>"
+                                class="btn-preview"
+                                target="_blank"
+                                title="Lihat & Unduh Gabungan Seluruh LCP Sesi Ini dalam 1 File"
+                            >
+                                <i class="bi bi-files text-success"></i>
+                                Laporan
+                            </a>
 
                             <a
                                 href="<?php echo site_url('pengujian/detail_sesi/' . $selected_item['id']); ?>"

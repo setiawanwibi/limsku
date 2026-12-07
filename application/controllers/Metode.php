@@ -38,6 +38,7 @@ class Metode extends MY_Controller
         $bidang       = $this->input->get('bidang', TRUE);
         $status       = $this->input->get('status', TRUE);
         $sub_pangan   = $this->input->get('sub', TRUE) ?: 'olahan';
+        $katpang      = $this->input->get('katpang', TRUE);
         $sub_kosmetik = $this->input->get('sub', TRUE) ?: '';
 
         $this->data['halaman_aktif']      = 'metode';
@@ -47,6 +48,7 @@ class Metode extends MY_Controller
         $this->data['bidang_aktif']       = $bidang;
         $this->data['status_aktif']       = $status;
         $this->data['sub_pangan_aktif']   = $sub_pangan;
+        $this->data['katpang_aktif']      = $katpang;
         $this->data['sub_kosmetik_aktif'] = $sub_kosmetik;
         $this->data['counts_komoditi']    = $this->Model_Metode->hitung_per_komoditi();
         $this->data['counts_pangan']      = $this->Model_Metode->hitung_pangan();
@@ -58,11 +60,13 @@ class Metode extends MY_Controller
 
         if ($this->data['is_pangan']) {
             if ($sub_pangan === 'pirt') {
-                $this->data['daftar_pangan_pirt']   = $this->Model_Metode->ambil_pangan_pirt($bidang);
-                $this->data['daftar_pangan_olahan'] = array();
+                $this->data['daftar_pangan_pirt']    = $this->Model_Metode->ambil_pangan_pirt($bidang);
+                $this->data['daftar_pangan_olahan']  = array();
+                $this->data['daftar_indeks_katpang'] = array();
             } else {
-                $this->data['daftar_pangan_olahan'] = $this->Model_Metode->ambil_pangan_olahan($bidang);
-                $this->data['daftar_pangan_pirt']   = array();
+                $this->data['daftar_pangan_olahan']  = $this->Model_Metode->ambil_pangan_olahan($bidang, NULL, $katpang);
+                $this->data['daftar_pangan_pirt']    = array();
+                $this->data['daftar_indeks_katpang'] = $this->Model_Metode->ambil_daftar_indeks_katpang_unik();
             }
             $this->data['daftar_kosmetik'] = array();
             $this->data['daftar_metode']   = array();
