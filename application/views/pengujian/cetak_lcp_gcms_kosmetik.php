@@ -2,6 +2,9 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 $d = !empty($hasil['data_hasil']) ? json_decode($hasil['data_hasil'], true) : array();
 if (!is_array($d)) $d = array();
+if (isset($d['parameter_values']) && is_array($d['parameter_values'])) {
+    $d = array_merge($d, $d['parameter_values']);
+}
 
 $kode = strtoupper($hasil['kode_template'] ?? 'KOS-KIM-06');
 
@@ -34,6 +37,8 @@ $rows_uji  = isset($d['tabel_zat_uji']) && is_array($d['tabel_zat_uji']) ? $d['t
 
 $nama_analis   = $penguji['nama_lengkap'] ?? ($sesi['nama_analis'] ?? '-');
 $nama_penyelia = $verifier['nama_lengkap'] ?? ($sesi['nama_penyelia'] ?? '-');
+$ttd_analis    = !empty($signature_penguji['signature_image']) ? $signature_penguji['signature_image'] : '';
+$ttd_penyelia  = !empty($signature_verifier['signature_image']) ? $signature_verifier['signature_image'] : '';
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -235,19 +240,19 @@ $nama_penyelia = $verifier['nama_lengkap'] ?? ($sesi['nama_penyelia'] ?? '-');
         <table class="table-grid">
             <tr>
                 <td style="width:28%;" class="tb">Hasil Uji</td>
-                <td><?php echo html_escape($val('hasil_uji', '-')); ?></td>
+                <td><?php echo html_escape($val('hasil_uji_teks', $val('hasil_identifikasi', $val('hasil_uji', '-')))); ?></td>
             </tr>
             <tr>
                 <td class="tb">Pustaka Metode / Persyaratan</td>
-                <td><?php echo html_escape($val('pustaka_metode', '-')); ?></td>
+                <td><?php echo html_escape($val('pustaka_metode', '-')); ?> | <?php echo html_escape($val('pustaka_persyaratan', '-')); ?></td>
             </tr>
             <tr>
                 <td class="tb">Syarat</td>
-                <td><?php echo html_escape($val('syarat_kriteria', '-')); ?></td>
+                <td><?php echo html_escape($val('syarat_teks', $val('syarat_kriteria', '-'))); ?></td>
             </tr>
             <tr>
                 <td class="tb">Kesimpulan</td>
-                <td class="tb"><?php echo html_escape($hasil['kesimpulan'] ?? 'Belum Disimpulkan'); ?></td>
+                <td class="tb"><?php echo html_escape($val('kesimpulan_akhir', $hasil['kesimpulan'] ?? 'Belum Disimpulkan')); ?></td>
             </tr>
         </table>
 
@@ -255,16 +260,22 @@ $nama_penyelia = $verifier['nama_lengkap'] ?? ($sesi['nama_penyelia'] ?? '-');
             <tr>
                 <td>
                     Mengetahui,<br>Penyelia / Pengawas Mutu
-                    <br><br><br><br>
+                    <?php if (!empty($ttd_penyelia)): ?><img src="<?php echo html_escape($ttd_penyelia); ?>" style="max-height:48px;max-width:140px;display:block;margin:4px auto;" alt="TTD Penyelia"><?php else: ?><div style="height:48px;"></div><?php endif; ?>
                     <u><?php echo html_escape($nama_penyelia); ?></u>
                 </td>
                 <td>
                     Bandar Lampung, <?php echo html_escape($tgl_uji); ?><br>Analis Penguji
-                    <br><br><br><br>
+                    <?php if (!empty($ttd_analis)): ?><img src="<?php echo html_escape($ttd_analis); ?>" style="max-height:48px;max-width:140px;display:block;margin:4px auto;" alt="TTD Analis"><?php else: ?><div style="height:48px;"></div><?php endif; ?>
                     <u><?php echo html_escape($nama_analis); ?></u>
                 </td>
             </tr>
         </table>
+        <?php
+        $lampiran_path = APPPATH . 'views/pengujian/partials_lampiran_lcp.php';
+        if (file_exists($lampiran_path)) {
+            include $lampiran_path;
+        }
+        ?>
     </div>
 </body>
 </html>

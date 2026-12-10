@@ -110,7 +110,7 @@
             background: #ffffff;
             border: 1px solid var(--lims-border);
             border-radius: 14px;
-            padding: 24px;
+            padding: 0;
             position: relative;
             display: flex;
             flex-direction: column;
@@ -129,6 +129,7 @@
             right: 0;
             height: 4px;
             background: var(--card-color, var(--lims-teal));
+            z-index: 2;
         }
 
         .module-card.can-access:hover {
@@ -143,24 +144,38 @@
             cursor: not-allowed;
         }
 
-        .module-icon-box {
-            width: 48px;
-            height: 48px;
-            border-radius: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.5rem;
-            color: #fff;
-            margin-bottom: 16px;
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        .module-cover {
+            width: 100%;
+            height: 145px;
+            position: relative;
+            overflow: hidden;
+            background: #e2e8f0;
         }
 
-        .module-header {
+        .module-cover img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: transform 0.35s ease;
+        }
+
+        .module-card.can-access:hover .module-cover img {
+            transform: scale(1.04);
+        }
+
+        .module-cover-badge {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            z-index: 2;
+        }
+
+        .module-body {
+            padding: 20px 22px 22px;
             display: flex;
-            align-items: flex-start;
-            justify-content: space-between;
-            margin-bottom: 8px;
+            flex-direction: column;
+            flex-grow: 1;
         }
 
         .module-title {
@@ -309,9 +324,7 @@
 
         <!-- Hero Header -->
         <div class="portal-hero">
-            <div class="portal-badge-welcome">
-                <i class="bi bi-grid-fill"></i> Multi-Commodity Testing Platform
-            </div>
+        
             <h2>Pilih Ruang Kerja Laboratorium</h2>
             <p>Silakan pilih modul laboratorium atau sistem kerja sesuai penugasan pengujian Anda di BBPOM di Bandar Lampung.</p>
         </div>
@@ -324,13 +337,20 @@
                 $can_access = !empty($modul['can_access']);
                 $card_class = ($is_ready && $can_access) ? 'can-access' : 'disabled-module';
                 $href = ($is_ready && $can_access) ? $modul['url'] : 'javascript:void(0)';
+                $cover_img = 'gedung-bbpom-modern.jpg';
+                $nm_low = strtolower($modul['nama'] . ' ' . $modul['kode']);
+                if (strpos($nm_low, 'obat') !== false || strpos($nm_low, 'nappza') !== false || strpos($nm_low, 'ot') !== false) {
+                    $cover_img = 'lab-analis-login.jpg';
+                } elseif (strpos($nm_low, 'pangan') !== false) {
+                    $cover_img = 'gedung-laboratorium-enhanced.jpg';
+                } elseif (strpos($nm_low, 'kosmetik') !== false) {
+                    $cover_img = 'gedung-laboratorium.jpg';
+                }
             ?>
                 <a href="<?php echo $href; ?>" class="module-card <?php echo $card_class; ?>" style="--card-color: <?php echo $card_color; ?>;">
-                    <div class="module-header">
-                        <div class="module-icon-box" style="background: <?php echo $modul['bg_gradient']; ?>;">
-                            <i class="bi <?php echo $modul['icon']; ?>"></i>
-                        </div>
-                        <div>
+                    <div class="module-cover">
+                        <img src="<?php echo base_url('assets/img/' . $cover_img); ?>" alt="<?php echo html_escape($modul['nama']); ?>">
+                        <div class="module-cover-badge">
                             <?php if (!$can_access): ?>
                                 <span class="badge-status badge-locked"><i class="bi bi-lock-fill me-1"></i> Tidak Ada Akses</span>
                             <?php elseif (!$is_ready): ?>
@@ -341,25 +361,27 @@
                         </div>
                     </div>
 
-                    <h3 class="module-title"><?php echo html_escape($modul['nama']); ?></h3>
-                    <span class="module-sub"><?php echo html_escape($modul['subjudul']); ?></span>
-                    <p class="module-desc"><?php echo html_escape($modul['deskripsi']); ?></p>
+                    <div class="module-body">
+                        <h3 class="module-title"><?php echo html_escape($modul['nama']); ?></h3>
+                        <span class="module-sub"><?php echo html_escape($modul['subjudul']); ?></span>
+                        <p class="module-desc"><?php echo html_escape($modul['deskripsi']); ?></p>
 
-                    <div class="module-footer">
-                        <span class="text-muted small fw-semibold font-monospace"><?php echo html_escape($modul['kode']); ?></span>
-                        <?php if ($is_ready && $can_access): ?>
-                            <span class="btn-enter">
-                                Masuk Workspace <i class="bi bi-arrow-right"></i>
-                            </span>
-                        <?php elseif (!$can_access): ?>
-                            <span class="text-danger small fw-semibold">
-                                <i class="bi bi-slash-circle me-1"></i> Akses Terbatas
-                            </span>
-                        <?php else: ?>
-                            <span class="text-muted small fw-semibold">
-                                <i class="bi bi-tools me-1"></i> Tahap Desain
-                            </span>
-                        <?php endif; ?>
+                        <div class="module-footer">
+                            <span class="text-muted small fw-semibold font-monospace"><?php echo html_escape($modul['kode']); ?></span>
+                            <?php if ($is_ready && $can_access): ?>
+                                <span class="btn-enter">
+                                    Masuk Workspace <i class="bi bi-arrow-right"></i>
+                                </span>
+                            <?php elseif (!$can_access): ?>
+                                <span class="text-danger small fw-semibold">
+                                    <i class="bi bi-slash-circle me-1"></i> Akses Terbatas
+                                </span>
+                            <?php else: ?>
+                                <span class="text-muted small fw-semibold">
+                                    <i class="bi bi-tools me-1"></i> Tahap Desain
+                                </span>
+                            <?php endif; ?>
+                        </div>
                     </div>
                 </a>
             <?php endforeach; ?>

@@ -985,18 +985,39 @@
                                                                 $is_fallback_select = false;
                                                                 if (!$is_mapped && empty($sesi_custom_templates[(int)$p['id']])) {
                                                                     if ($jenis_pengujian === 'Mikrobiologi') {
-                                                                        if ((stripos($p['parameter_uji'], 'lempeng') !== false || stripos($p['parameter_uji'], 'alt') !== false) && $tpl_b['kode_template'] === 'OB-MIK-01') {
-                                                                            $is_fallback_select = true;
-                                                                        } elseif ((stripos($p['parameter_uji'], 'hitung') !== false || stripos($p['parameter_uji'], 'kapang') !== false || stripos($p['parameter_uji'], 'khamir') !== false) && $tpl_b['kode_template'] === 'OB-MIK-02') {
-                                                                            $is_fallback_select = true;
-                                                                        } elseif ($tpl_b['kode_template'] === 'OB-MIK-04' && stripos($p['parameter_uji'], 'spesifik') !== false) {
-                                                                            $is_fallback_select = true;
-                                                                        } elseif ($tpl_b['kode_template'] === 'OB-MIK-03' && stripos($p['parameter_uji'], 'potensi') !== false) {
-                                                                            $is_fallback_select = true;
-                                                                        } elseif ($tpl_b['kode_template'] === 'OB-MIK-05' && stripos($p['parameter_uji'], 'endotoksin') !== false) {
-                                                                            $is_fallback_select = true;
-                                                                        } elseif ($tpl_b['kode_template'] === 'OB-MIK-06' && (stripos($p['parameter_uji'], 'kepekaan') !== false || stripos($p['parameter_uji'], 'lal') !== false)) {
-                                                                            $is_fallback_select = true;
+                                                                        $is_pangan_komoditi = !empty($sampel['komoditi']) && stripos($sampel['komoditi'], 'pangan') !== false;
+                                                                        if ($is_pangan_komoditi) {
+                                                                            $pu_low = strtolower((string)($p['parameter_uji'] ?? ''));
+                                                                            $cu_low = strtolower((string)($p['cara_uji'] ?? ''));
+                                                                            $ma_low = strtolower((string)($p['metode_analisa'] ?? ''));
+                                                                            $n_val  = trim((string)($p['n'] ?? ''));
+                                                                            if (strpos($cu_low, 'penyaringan') !== false && $tpl_b['kode_template'] === 'PANG-MIK-02') {
+                                                                                $is_fallback_select = true;
+                                                                            } elseif ((strpos($cu_low, 'semik') !== false || strpos($ma_low, '7251') !== false) && $tpl_b['kode_template'] === 'PANG-MIK-03') {
+                                                                                $is_fallback_select = true;
+                                                                            } elseif ($n_val === '30' && $tpl_b['kode_template'] === 'PANG-MIK-07') {
+                                                                                $is_fallback_select = true;
+                                                                            } elseif ($n_val === '10' && $tpl_b['kode_template'] === 'PANG-MIK-06') {
+                                                                                $is_fallback_select = true;
+                                                                            } elseif ((strpos($cu_low, 'kualitatif') === 0 || strpos($pu_low, 'salmonel') !== false || strpos($pu_low, 'porcine') !== false) && $tpl_b['kode_template'] === 'PANG-MIK-05') {
+                                                                                $is_fallback_select = true;
+                                                                            } elseif ($tpl_b['kode_template'] === 'PANG-MIK-01' && strpos($cu_low, 'penyaringan') === false && strpos($cu_low, 'semik') === false && $n_val !== '10' && $n_val !== '30') {
+                                                                                $is_fallback_select = true;
+                                                                            }
+                                                                        } else {
+                                                                            if ((stripos($p['parameter_uji'], 'lempeng') !== false || stripos($p['parameter_uji'], 'alt') !== false) && $tpl_b['kode_template'] === 'OB-MIK-01') {
+                                                                                $is_fallback_select = true;
+                                                                            } elseif ((stripos($p['parameter_uji'], 'hitung') !== false || stripos($p['parameter_uji'], 'kapang') !== false || stripos($p['parameter_uji'], 'khamir') !== false) && $tpl_b['kode_template'] === 'OB-MIK-02') {
+                                                                                $is_fallback_select = true;
+                                                                            } elseif ($tpl_b['kode_template'] === 'OB-MIK-04' && stripos($p['parameter_uji'], 'spesifik') !== false) {
+                                                                                $is_fallback_select = true;
+                                                                            } elseif ($tpl_b['kode_template'] === 'OB-MIK-03' && stripos($p['parameter_uji'], 'potensi') !== false) {
+                                                                                $is_fallback_select = true;
+                                                                            } elseif ($tpl_b['kode_template'] === 'OB-MIK-05' && stripos($p['parameter_uji'], 'endotoksin') !== false) {
+                                                                                $is_fallback_select = true;
+                                                                            } elseif ($tpl_b['kode_template'] === 'OB-MIK-06' && (stripos($p['parameter_uji'], 'kepekaan') !== false || stripos($p['parameter_uji'], 'lal') !== false)) {
+                                                                                $is_fallback_select = true;
+                                                                            }
                                                                         }
                                                                     } elseif ($jenis_pengujian === 'Kimia') {
                                                                         $is_pangan_komoditi = !empty($sampel['komoditi']) && stripos($sampel['komoditi'], 'pangan') !== false;
@@ -1013,6 +1034,10 @@
                                                                             } elseif ((strpos($pu_low, 'kafein') !== false || strpos($pu_low, 'kofein') !== false) && $tpl_b['kode_template'] === 'PANG-KIM-05') {
                                                                                 $is_fallback_select = true;
                                                                             } elseif ((strpos($pu_low, 'pewarna') !== false || strpos($pu_low, 'tartrazin') !== false || strpos($pu_low, 'ponceau') !== false || strpos($pu_low, 'biru berlian') !== false || strpos($pu_low, 'eritrosin') !== false) && strpos($pu_low, 'identifikasi') === false && $tpl_b['kode_template'] === 'PANG-KIM-06') {
+                                                                                $is_fallback_select = true;
+                                                                            }
+                                                                        } elseif ($is_kosmetik_komoditi = (!empty($sampel['komoditi']) && stripos($sampel['komoditi'], 'kosmetik') !== false)) {
+                                                                            if ($tpl_b['kode_template'] === 'KOS-KIM-01') {
                                                                                 $is_fallback_select = true;
                                                                             }
                                                                         } elseif ($tpl_b['kode_template'] === 'OB-KIM-01') {

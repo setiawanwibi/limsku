@@ -3386,8 +3386,9 @@
                     var nVal = nettoMapT1[i] || 0;
                     var finalMg = kadarMgEl && kadarMgEl.value.trim() !== '' ? parseNum(kadarMgEl.value) : 0;
 
-                    if (nVal > 0 && W_bar > 0 && kadarHasilVal > 0) {
-                        finalMg = (nVal / W_bar) * kadarHasilVal;
+                    var basisKadar = kadarHasilVal > 0 ? kadarHasilVal : etiketVal;
+                    if (nVal > 0 && W_bar > 0 && basisKadar > 0) {
+                        finalMg = (nVal / W_bar) * basisKadar;
                         if (kadarMgEl && document.activeElement !== kadarMgEl) {
                             kadarMgEl.value = finalMg.toFixed(2);
                         }

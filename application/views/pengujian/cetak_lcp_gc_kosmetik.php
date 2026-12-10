@@ -1,10 +1,14 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-$d = array();
-if (isset($hasil['data_pengujian']) && is_array($hasil['data_pengujian'])) {
+$d = !empty($hasil['data_hasil']) ? json_decode($hasil['data_hasil'], true) : array();
+if (!is_array($d)) $d = array();
+if (isset($d['parameter_values']) && is_array($d['parameter_values'])) {
+    $d = array_merge($d, $d['parameter_values']);
+}
+if (empty($d) && isset($hasil['data_pengujian']) && is_array($hasil['data_pengujian'])) {
     $d = $hasil['data_pengujian'];
-} elseif (isset($hasil['hasil']) && is_array($hasil['hasil'])) {
+} elseif (empty($d) && isset($hasil['hasil']) && is_array($hasil['hasil'])) {
     $d = $hasil['hasil'];
 }
 
@@ -13,21 +17,23 @@ $val = function ($key, $default = '') use ($d) {
     return $d[$key];
 };
 
-$nama_sampel  = $sesi['nama_sampel'] ?? ($hasil['nama_sampel'] ?? '-');
-$no_kode      = $sesi['kode_sampel'] ?? ($sesi['no_kode_sampel'] ?? '-');
-$no_bets      = $sesi['no_bets'] ?? ($d['no_bets'] ?? '-');
-$zat_uji_nama = $hasil['nama_pengujian'] ?? ($sesi['nama_pengujian'] ?? 'PK Metanol, Etanol & Isopropanol');
-$tgl_uji_raw  = $hasil['tanggal_uji'] ?? ($sesi['tanggal_uji'] ?? ($sesi['created_at'] ?? ''));
+$nama_sampel  = $sampel['nama_sampel'] ?? ($sesi['nama_sampel'] ?? ($hasil['nama_sampel'] ?? '-'));
+$no_kode      = $sampel['kode_sampel_manual'] ?? ($sampel['kode_sampel'] ?? ($sesi['kode_sampel'] ?? '-'));
+$no_bets      = $sampel['no_bets'] ?? ($sesi['no_bets'] ?? ($d['no_bets'] ?? '-'));
+$zat_uji_nama = $hasil['parameter_uji'] ?? ($hasil['nama_pengujian'] ?? ($sesi['nama_pengujian'] ?? 'PK Metanol, Etanol & Isopropanol'));
+$tgl_uji_raw  = $hasil['tanggal_uji'] ?? ($sesi['tanggal_mulai'] ?? ($sesi['tanggal_uji'] ?? ($sesi['created_at'] ?? '')));
 $tgl_uji      = !empty($tgl_uji_raw) ? date('d-m-Y', strtotime($tgl_uji_raw)) : '-';
 
 $rows_uks   = isset($d['tabel_uks_gc']) && is_array($d['tabel_uks_gc']) ? $d['tabel_uks_gc'] : array();
 $rows_kurva = isset($d['tabel_kurva_gc']) && is_array($d['tabel_kurva_gc']) ? $d['tabel_kurva_gc'] : array();
 $rows_uji   = isset($d['tabel_zat_uji']) && is_array($d['tabel_zat_uji']) ? $d['tabel_zat_uji'] : array();
 
-$nama_analis   = $sesi['nama_analis'] ?? ($hasil['nama_analis'] ?? '-');
-$nip_analis    = $sesi['nip_analis'] ?? '';
-$nama_penyelia = $sesi['nama_penyelia'] ?? ($hasil['nama_penyelia'] ?? '-');
-$nip_penyelia  = $sesi['nip_penyelia'] ?? '';
+$nama_analis   = $penguji['nama_lengkap'] ?? ($sesi['nama_analis'] ?? ($hasil['nama_analis'] ?? '-'));
+$nip_analis    = $penguji['nip'] ?? ($sesi['nip_analis'] ?? '');
+$nama_penyelia = $verifier['nama_lengkap'] ?? ($sesi['nama_penyelia'] ?? ($hasil['nama_penyelia'] ?? '-'));
+$nip_penyelia  = $verifier['nip'] ?? ($sesi['nip_penyelia'] ?? '');
+$ttd_analis    = !empty($signature_penguji['signature_image']) ? $signature_penguji['signature_image'] : '';
+$ttd_penyelia  = !empty($signature_verifier['signature_image']) ? $signature_verifier['signature_image'] : '';
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -154,10 +160,16 @@ $nip_penyelia  = $sesi['nip_penyelia'] ?? '';
 
         <table class="ttd-table">
             <tr>
-                <td>Mengetahui,<br>Penyelia / Pengawas Mutu<div style="height:48px;"></div><div class="tb" style="text-decoration:underline;"><?php echo html_escape($nama_penyelia); ?></div><?php if (!empty($nip_penyelia)): ?><div>NIP. <?php echo html_escape($nip_penyelia); ?></div><?php endif; ?></td>
-                <td>Bandar Lampung, <?php echo html_escape($tgl_uji); ?><br>Analis Penguji<div style="height:48px;"></div><div class="tb" style="text-decoration:underline;"><?php echo html_escape($nama_analis); ?></div><?php if (!empty($nip_analis)): ?><div>NIP. <?php echo html_escape($nip_analis); ?></div><?php endif; ?></td>
+                <td>Mengetahui,<br>Penyelia / Pengawas Mutu<?php if (!empty($ttd_penyelia)): ?><img src="<?php echo html_escape($ttd_penyelia); ?>" style="max-height:48px;max-width:140px;display:block;margin:4px auto;" alt="TTD Penyelia"><?php else: ?><div style="height:48px;"></div><?php endif; ?><div class="tb" style="text-decoration:underline;"><?php echo html_escape($nama_penyelia); ?></div><?php if (!empty($nip_penyelia)): ?><div>NIP. <?php echo html_escape($nip_penyelia); ?></div><?php endif; ?></td>
+                <td>Bandar Lampung, <?php echo html_escape($tgl_uji); ?><br>Analis Penguji<?php if (!empty($ttd_analis)): ?><img src="<?php echo html_escape($ttd_analis); ?>" style="max-height:48px;max-width:140px;display:block;margin:4px auto;" alt="TTD Analis"><?php else: ?><div style="height:48px;"></div><?php endif; ?><div class="tb" style="text-decoration:underline;"><?php echo html_escape($nama_analis); ?></div><?php if (!empty($nip_analis)): ?><div>NIP. <?php echo html_escape($nip_analis); ?></div><?php endif; ?></td>
             </tr>
         </table>
+        <?php
+        $lampiran_path = APPPATH . 'views/pengujian/partials_lampiran_lcp.php';
+        if (file_exists($lampiran_path)) {
+            include $lampiran_path;
+        }
+        ?>
     </div>
 </body>
 </html>

@@ -214,10 +214,22 @@
         .login-form-pane {
             flex: 1;
             display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
             padding: 3rem 3.5rem;
             background-color: #f8fafc;
+        }
+
+        .login-top-logo {
+            margin-bottom: 2.5rem;
+            text-align: center;
+        }
+
+        .login-top-logo img {
+            height: 68px;
+            width: auto;
+            object-fit: contain;
         }
 
         .login-card {
@@ -464,11 +476,6 @@
 
         <!-- Center: Greeting & Portal Label -->
         <div class="hero-center my-auto py-4">
-            <div class="badge-system">
-                <i class="bi bi-shield-check"></i>
-                PORTAL INTERNAL BBPOM
-            </div>
-            
             <h1 class="hero-title" style="font-size: 2.35rem; line-height: 1.25;">
                 Selamat datang kembali
             </h1>
@@ -489,6 +496,9 @@
     <!-- Right Form Section -->
     <div class="login-form-pane">
         <div class="login-card">
+            <div class="login-top-logo">
+                <img src="<?php echo base_url('assets/img/bpom_logo_login.png'); ?>" alt="BADAN POM">
+            </div>
 
             <!-- Flash Messages -->
             <?php if ($this->session->flashdata('pesan_sukses')): ?>

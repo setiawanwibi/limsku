@@ -2034,6 +2034,28 @@ class Pengujian extends MY_Controller
         $nama_uji = (string)($hasil['nama_pengujian'] ?? '');
         $sop      = (string)($hasil['sop_number'] ?? '');
 
+        if ($kode === 'PANG-MIK-01' || stripos($sop, 'F.01B.05') !== FALSE) {
+            return array('view' => 'pengujian/cetak_lcp_angka_mikroba_pangan', 'audit' => 'VIEW_LCP_PANG_MIK_01', 'template' => $kode ?: 'PANG-MIK-01');
+        }
+        if ($kode === 'PANG-MIK-02' || stripos($sop, 'F.01B.06') !== FALSE) {
+            return array('view' => 'pengujian/cetak_lcp_penyaringan_pangan', 'audit' => 'VIEW_LCP_PANG_MIK_02', 'template' => $kode ?: 'PANG-MIK-02');
+        }
+        if ($kode === 'PANG-MIK-03' || stripos($sop, 'F.01B.07') !== FALSE) {
+            return array('view' => 'pengujian/cetak_lcp_apm_3_5_pangan', 'audit' => 'VIEW_LCP_PANG_MIK_03', 'template' => $kode ?: 'PANG-MIK-03');
+        }
+        if ($kode === 'PANG-MIK-04' || stripos($sop, 'F.01B.08') !== FALSE) {
+            return array('view' => 'pengujian/cetak_lcp_apm_10_pangan', 'audit' => 'VIEW_LCP_PANG_MIK_04', 'template' => $kode ?: 'PANG-MIK-04');
+        }
+        if ($kode === 'PANG-MIK-05' || stripos($sop, 'F.01B.10') !== FALSE) {
+            return array('view' => 'pengujian/cetak_lcp_kualitatif_n5_pangan', 'audit' => 'VIEW_LCP_PANG_MIK_05', 'template' => $kode ?: 'PANG-MIK-05');
+        }
+        if ($kode === 'PANG-MIK-06' || stripos($sop, 'F.01B.11') !== FALSE) {
+            return array('view' => 'pengujian/cetak_lcp_kualitatif_n10_pangan', 'audit' => 'VIEW_LCP_PANG_MIK_06', 'template' => $kode ?: 'PANG-MIK-06');
+        }
+        if ($kode === 'PANG-MIK-07' || stripos($sop, 'F.01B.12') !== FALSE) {
+            return array('view' => 'pengujian/cetak_lcp_kualitatif_n30_pangan', 'audit' => 'VIEW_LCP_PANG_MIK_07', 'template' => $kode ?: 'PANG-MIK-07');
+        }
+
         if (in_array($kode, array('OB-MIK-04', 'MIK-04'), TRUE) || (!empty($hasil['template_id']) && (int)$hasil['template_id'] === 19) || stripos($nama_tpl, 'Kualitatif') !== FALSE) {
             return array('view' => 'pengujian/cetak_lcp_kualitatif', 'audit' => 'VIEW_LCP_KUALITATIF', 'template' => $kode ?: 'OB-MIK-04');
         }
