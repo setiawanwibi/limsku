@@ -154,7 +154,7 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
 
             background-color: #525659;
 
-            font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
+            font-family: "Times New Roman", Times, serif;
 
             font-size: 7.5pt;
 
@@ -426,6 +426,11 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
 
     </style>
 
+    <style>
+        body { font-family: "Times New Roman", Times, serif !important; font-size: 8.5pt !important; line-height: 1.3 !important; }
+        .page-container { padding: 10mm 12mm !important; }
+        table td, table th { padding: 2.5px 4px !important; font-size: 8pt !important; }
+    </style>
 </head>
 
 <body>
@@ -443,6 +448,7 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
 
 
 <div class="page-container">
+<div class="outer-box" style="border:1px solid #000;padding:6px 8px;">
 
     <!-- KOP FORMULIR -->
 
@@ -1294,7 +1300,7 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
 
         <tr>
 
-            <td style="width: 50%; padding-left: 20px;">
+            <td style="width: 50%; border-right: 1px solid #000; padding: 4px 8px; vertical-align: top;">
 
                 Penguji :<br>
 

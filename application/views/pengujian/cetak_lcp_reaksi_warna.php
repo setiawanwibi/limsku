@@ -67,7 +67,7 @@ if (!empty($p['foto_pengamatan'])) {
             margin: 0;
             padding: 20px 0;
             background-color: #525659;
-            font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
+            font-family: "Times New Roman", Times, serif;
             font-size: 8.5pt;
             color: #000;
             line-height: 1.2;
@@ -139,7 +139,7 @@ if (!empty($p['foto_pengamatan'])) {
             width: 100%;
             border-collapse: collapse;
             table-layout: fixed;
-            font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
+            font-family: "Times New Roman", Times, serif;
             font-size: 8.5pt;
             color: #000;
         }
@@ -194,6 +194,11 @@ if (!empty($p['foto_pengamatan'])) {
             }
         }
     </style>
+    <style>
+        body { font-family: "Times New Roman", Times, serif !important; font-size: 8.5pt !important; line-height: 1.3 !important; }
+        .page-container { padding: 10mm 12mm !important; }
+        table.lcp-table td, table.lcp-table th { padding: 2.5px 4px !important; font-size: 8pt !important; }
+    </style>
 </head>
 <body>
 
@@ -217,7 +222,7 @@ if (!empty($p['foto_pengamatan'])) {
     <div class="document-wrapper">
         <div>
             <!-- Header Logo & Judul -->
-            <table class="lcp-table" style="margin-bottom: 12px;">
+            <table class="lcp-table" style="border: 1px solid #000; border-bottom: none; margin-bottom: 0;">
                 <colgroup>
                     <col style="width: 18%;">
                     <col style="width: 82%;">
@@ -230,7 +235,7 @@ if (!empty($p['foto_pengamatan'])) {
                         <div style="font-size: 11pt; font-weight: bold; letter-spacing: 0.5px;">LAMPIRAN CATATAN PENGUJIAN</div>
                         <div style="font-size: 10.5pt; font-weight: bold; margin-top: 1px;">REAKSI WARNA / PENGENDAPAN</div>
                         <div style="font-size: 8.5pt; font-weight: bold; margin-top: 6px;">
-                            Laboratorium Kimia Balai Besar/Balai/Loka POM di .........................
+                            Laboratorium Kimia Balai Besar POM di Bandar Lampung
                         </div>
                     </td>
                 </tr>
@@ -270,14 +275,11 @@ if (!empty($p['foto_pengamatan'])) {
                     <td class="border-b">:</td>
                     <td class="border-b border-r"><?php echo !empty($sesi['waktu_mulai']) ? date('d-m-Y', strtotime($sesi['waktu_mulai'])) : date('d-m-Y'); ?></td>
                 </tr>
-                <!-- 1 Baris Kosong Pemisah Sebelum Header Tabel Nama Zat -->
-                <tr style="height: 20px;">
-                    <td colspan="6" class="border-b border-l border-r"></td>
-                </tr>
             </table>
 
             <!-- Tabel Utama Pengamatan Reaksi Warna / Pengendapan -->
-            <table class="lcp-table border-all" style="border-top: none;">
+            <div style="border-left: 1px solid #000; border-right: 1px solid #000; padding: 8px 10px;">
+            <table class="lcp-table border-all">
                 <colgroup>
                     <col style="width: 20%;">
                     <col style="width: 15%;">
@@ -350,8 +352,7 @@ if (!empty($p['foto_pengamatan'])) {
                     </tr>
                 </tbody>
             </table>
-
-            <!-- Area Hasil Pengamatan : Foto & LOD -->
+            </div>
             <table class="lcp-table border-all" style="border-top: none;">
                 <colgroup>
                     <col style="width: 17%;">
