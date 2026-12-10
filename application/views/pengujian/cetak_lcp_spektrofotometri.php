@@ -79,7 +79,7 @@ $tgl_lap = date('d F Y', strtotime($hasil['updated_at'] ?? 'now'));
             margin: 0;
             padding: 8px 0;
             background-color: #525659;
-            font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
+            font-family: "Times New Roman", Times, serif;
             font-size: 6.8pt;
             color: #000;
             line-height: 1.15;
@@ -137,10 +137,17 @@ $tgl_lap = date('d F Y', strtotime($hasil['updated_at'] ?? 'now'));
             table-layout: fixed;
         }
 
+        /* Tabel informasi sampel: pastikan garis memenuhi lebar tabel */
+        table.info-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+
         table.lcp-table td, table.lcp-table th {
             padding: 1.5px 3px;
             vertical-align: middle;
-            font-size: 6.8pt;
+            font-size: 9pt;
             word-wrap: break-word;
         }
 
@@ -179,6 +186,11 @@ $tgl_lap = date('d F Y', strtotime($hasil['updated_at'] ?? 'now'));
             }
         }
     </style>
+    <style>
+        body { font-family: "Times New Roman", Times, serif !important; font-size: 9pt !important; line-height: 1.3 !important; }
+        .page-container { padding: 10mm 12mm !important; }
+        table.lcp-table td, table.lcp-table th { padding: 2.5px 4px !important; font-size: 9pt !important; }
+    </style>
 </head>
 <body>
 
@@ -188,9 +200,9 @@ $tgl_lap = date('d F Y', strtotime($hasil['updated_at'] ?? 'now'));
     </div>
 
     <div class="document-wrapper">
-        <div>
+        <div class="outer-box" style="border:1px solid #000;padding:0;">
             <!-- Header Logo & Judul Persis Excel -->
-            <table class="lcp-table" style="margin-bottom: 4px;">
+            <table class="lcp-table" style="border-bottom: 1px solid #000; margin-bottom: 0;">
                 <colgroup>
                     <col style="width: 14%;">
                     <col style="width: 86%;">
@@ -202,7 +214,7 @@ $tgl_lap = date('d F Y', strtotime($hasil['updated_at'] ?? 'now'));
                     <td class="text-center" style="vertical-align: middle; padding-right: 25px;">
                         <div style="font-size: 10.5pt; font-weight: bold; letter-spacing: 0.5px;">LAMPIRAN CATATAN PENGUJIAN</div>
                         <div style="font-size: 10pt; font-weight: bold; margin-top: 1px;">SPEKTROFOTOMETRI</div>
-                        <div style="font-size: 7.5pt; font-weight: bold; margin-top: 2px;">
+                        <div style="font-size: 9pt; font-weight: bold; margin-top: 2px;">
                             Laboratorium Kimia Balai Besar POM di Bandar Lampung
                         </div>
                     </td>
@@ -210,103 +222,105 @@ $tgl_lap = date('d F Y', strtotime($hasil['updated_at'] ?? 'now'));
             </table>
 
             <!-- Header Info Sampel, Kondisi Spektro & Baku Pembanding Persis Excel -->
-            <table class="lcp-table border-all" style="margin-bottom: 4px;">
+            <table class="info-table row-border-bottom">
                 <colgroup>
                     <col style="width: 18%;">
                     <col style="width: 2%;">
                     <col style="width: 30%;">
-                    <col style="width: 23%;">
+                    <col style="width: 18%;">
                     <col style="width: 2%;">
-                    <col style="width: 25%;">
+                    <col style="width: 30%;">
                 </colgroup>
                 <tr>
-                    <td class="border-t border-l" style="padding-left: 4px;">Nama Sampel</td>
-                    <td class="border-t">:</td>
-                    <td class="border-t border-r fw-bold"><?php echo html_escape($sampel['nama_sampel'] ?? '-'); ?></td>
-                    <td class="border-t border-l" style="padding-left: 4px;">No Kode Sampel</td>
-                    <td class="border-t">:</td>
-                    <td class="border-t border-r"><?php echo html_escape(!empty($sampel['kode_sampel_manual']) ? $sampel['kode_sampel_manual'] : 'SMP-' . ($sampel['id'] ?? '')); ?></td>
+                    <td style="padding-left: 6px;">Nama Sampel</td>
+                    <td>:</td>
+                    <td class="fw-bold"><?php echo html_escape($sampel['nama_sampel'] ?? '-'); ?></td>
+                    <td style="padding-left: 6px; border-left: 1px solid #000;">No Kode Sampel</td>
+                    <td>:</td>
+                    <td><?php echo html_escape(!empty($sampel['kode_sampel_manual']) ? $sampel['kode_sampel_manual'] : 'SMP-' . ($sampel['id'] ?? '')); ?></td>
                 </tr>
                 <tr>
-                    <td class="border-l" style="padding-left: 4px;">Zat yang Diuji</td>
+                    <td></td><td></td><td></td>
+                    <td style="padding-left: 6px; border-left: 1px solid #000;">No Bets</td>
                     <td>:</td>
-                    <td class="border-r fw-bold"><?php echo html_escape(!empty($p['zat_uji']) ? $p['zat_uji'] : ($sampel['komposisi'] ?? '-')); ?></td>
-                    <td class="border-l" style="padding-left: 4px;">No Bets</td>
-                    <td>:</td>
-                    <td class="border-r"><?php echo html_escape($sampel['no_bets'] ?? '-'); ?></td>
+                    <td><?php echo html_escape($sampel['no_bets'] ?? '-'); ?></td>
                 </tr>
                 <tr>
-                    <td class="border-l" style="padding-left: 4px;">Merk Alat</td>
-                    <td>:</td>
-                    <td class="border-r"><?php echo html_escape($p['merk_alat'] ?? '-'); ?></td>
-                    <td class="border-l" style="padding-left: 4px;">Tanggal Uji</td>
-                    <td>:</td>
-                    <td class="border-r"><?php echo html_escape($p['tgl_uji'] ?? '-'); ?></td>
+                    <td style="padding-left: 6px; border-bottom: 1px solid #000;">Zat yang Diuji</td>
+                    <td style="border-bottom: 1px solid #000;">:</td>
+                    <td class="fw-bold" style="border-bottom: 1px solid #000;"><?php echo html_escape(!empty($p['zat_uji']) ? $p['zat_uji'] : ($sampel['komposisi'] ?? '-')); ?></td>
+                    <td style="padding-left: 6px; border-left: 1px solid #000; border-bottom: 1px solid #000;">Tanggal Uji</td>
+                    <td style="border-bottom: 1px solid #000;">:</td>
+                    <td style="border-bottom: 1px solid #000;"><?php echo html_escape($p['tgl_uji'] ?? '-'); ?></td>
                 </tr>
                 <tr>
-                    <td class="border-l" style="padding-left: 4px;">Tipe / Seri</td>
-                    <td>:</td>
-                    <td class="border-r"><?php echo html_escape($p['tipe_seri_alat'] ?? '-'); ?></td>
-                    <td class="border-l" style="padding-left: 4px;">Baku Pembanding</td>
-                    <td>:</td>
-                    <td class="border-r"><?php echo html_escape($p['baku_pembanding'] ?? '-'); ?></td>
+                    <td style="padding-left: 6px; border-bottom: 1px solid #000;">Merk Alat</td>
+                    <td style="border-bottom: 1px solid #000;">:</td>
+                    <td style="border-bottom: 1px solid #000;"><?php echo html_escape($p['merk_alat'] ?? '-'); ?></td>
+                    <td style="padding-left: 6px; border-left: 1px solid #000; border-bottom: 1px solid #000;">Tipe / Seri</td>
+                    <td style="border-bottom: 1px solid #000;">:</td>
+                    <td style="border-bottom: 1px solid #000;"><?php echo html_escape($p['tipe_seri_alat'] ?? '-'); ?></td>
                 </tr>
                 <tr>
-                    <td class="border-l" style="padding-left: 4px;">Kondisi Analisis</td>
+                    <td style="padding-left: 6px;">Kondisi Analisis</td>
                     <td>:</td>
-                    <td class="border-r"><?php echo html_escape($p['kondisi_analisis'] ?? 'Sesuai prosedur'); ?></td>
-                    <td class="border-l" style="padding-left: 4px;">Kadar Baku (Kb)</td>
+                    <td><?php echo html_escape($p['kondisi_analisis'] ?? 'Sesuai prosedur'); ?></td>
+                    <td style="padding-left: 6px;">Baku Pembanding</td>
                     <td>:</td>
-                    <td class="border-r fw-bold"><?php echo html_escape(!empty($p['kadar_baku_persen']) ? $p['kadar_baku_persen'] . ' %' : '-'); ?></td>
+                    <td><?php echo html_escape($p['baku_pembanding'] ?? '-'); ?></td>
+                </tr>
+                    <td style="padding-left: 6px;">Kadar Baku (Kb)</td>
+                    <td>:</td>
+                    <td class="fw-bold"><?php echo html_escape(!empty($p['kadar_baku_persen']) ? $p['kadar_baku_persen'] . ' %' : '-'); ?></td>
                 </tr>
                 <tr>
-                    <td class="border-l" style="padding-left: 4px;">Kondisi adjustment</td>
+                    <td style="padding-left: 6px;">Kondisi adjustment</td>
                     <td>:</td>
-                    <td class="border-r"><?php echo html_escape($p['ket_adjustment'] ?? '-'); ?></td>
-                    <td class="border-l" style="padding-left: 4px;">Susut Pengeringan/Air</td>
+                    <td> <?php echo html_escape($p['ket_adjustment'] ?? '-'); ?></td>
+                    <td style="padding-left: 6px;">Susut Pengeringan/Air</td>
                     <td>:</td>
-                    <td class="border-r"><?php echo html_escape(!empty($p['susut_pengeringan']) ? $p['susut_pengeringan'] . ' %' : '-'); ?></td>
+                    <td><?php echo html_escape(!empty($p['susut_pengeringan']) ? $p['susut_pengeringan'] . ' %' : '-'); ?></td>
                 </tr>
 <?php if ($is_identifikasi): ?>
                 <tr>
-                    <td class="border-l" style="padding-left: 4px;">Scanning</td>
+                    <td>Scanning</td>
                     <td>:</td>
-                    <td class="border-r" colspan="4"><?php echo html_escape($p['kecepatan_scanning'] ?? 'Sedang'); ?> (λ: <?php echo html_escape($p['rentang_panjang_gelombang'] ?? '200 - 400 nm'); ?>)</td>
+                    <td><?php echo html_escape($p['kecepatan_scanning'] ?? 'Sedang'); ?> (λ: <?php echo html_escape($p['rentang_panjang_gelombang'] ?? '200 - 400 nm'); ?>)</td>
                 </tr>
                 <tr>
-                    <td class="border-l" style="padding-left: 4px;">Jenis spektrum / Kuvet</td>
+                    <td>Jenis spektrum / Kuvet</td>
                     <td>:</td>
-                    <td class="border-r" colspan="4"><?php echo html_escape($p['jenis_spektrum'] ?? 'Normal'); ?> / <?php echo html_escape($p['jenis_kuvet'] ?? 'Kwarsa'); ?> (Tebal: <?php echo html_escape($p['tebal_kuvet'] ?? '1 cm'); ?>)</td>
+                    <td><?php echo html_escape($p['jenis_spektrum'] ?? 'Normal'); ?> / <?php echo html_escape($p['jenis_kuvet'] ?? 'Kwarsa'); ?> (Tebal: <?php echo html_escape($p['tebal_kuvet'] ?? '1 cm'); ?>)</td>
                 </tr>
                 <tr>
-                    <td class="border-l border-b" style="padding-left: 4px;">Pelarut / Blanko</td>
-                    <td class="border-b">:</td>
-                    <td class="border-r border-b" colspan="4"><?php echo html_escape($p['pelarut'] ?? '-'); ?> / <?php echo html_escape($p['blanko'] ?? '-'); ?></td>
+                    <td>Pelarut / Blanko</td>
+                    <td>:</td>
+                    <td><?php echo html_escape($p['pelarut'] ?? '-'); ?> / <?php echo html_escape($p['blanko'] ?? '-'); ?></td>
                 </tr>
 <?php else: ?>
                 <tr>
-                    <td class="border-l" style="padding-left: 4px;">Scanning</td>
+                    <td style="padding-left: 6px;">Scanning</td>
                     <td>:</td>
-                    <td class="border-r"><?php echo html_escape($p['kecepatan_scanning'] ?? 'Sedang'); ?> (λ: <?php echo html_escape($p['rentang_panjang_gelombang'] ?? '200 - 400 nm'); ?>)</td>
-                    <td class="border-l" style="padding-left: 4px;">Bobot Rata-rata (Br)</td>
+                    <td><?php echo html_escape($p['kecepatan_scanning'] ?? 'Sedang'); ?> (λ: <?php echo html_escape($p['rentang_panjang_gelombang'] ?? '200 - 400 nm'); ?>)</td>
+                    <td style="padding-left: 6px;">Bobot Rata-rata (Br)</td>
                     <td>:</td>
-                    <td class="border-r"><?php echo html_escape(!empty($p['bobot_rata_rata_tablet']) ? $p['bobot_rata_rata_tablet'] . ' mg' : '-'); ?></td>
+                    <td><?php echo html_escape(!empty($p['bobot_rata_rata_tablet']) ? $p['bobot_rata_rata_tablet'] . ' mg' : '-'); ?></td>
                 </tr>
                 <tr>
-                    <td class="border-l" style="padding-left: 4px;">Jenis spektrum / Kuvet</td>
+                    <td style="padding-left: 6px;">Jenis spektrum / Kuvet</td>
                     <td>:</td>
-                    <td class="border-r"><?php echo html_escape($p['jenis_spektrum'] ?? 'Normal'); ?> / <?php echo html_escape($p['jenis_kuvet'] ?? 'Kwarsa'); ?> (Tebal: <?php echo html_escape($p['tebal_kuvet'] ?? '1 cm'); ?>)</td>
-                    <td class="border-l" style="padding-left: 4px;">Klaim Etiket (Ke)</td>
+                    <td><?php echo html_escape($p['jenis_spektrum'] ?? 'Normal'); ?> / <?php echo html_escape($p['jenis_kuvet'] ?? 'Kwarsa'); ?> (Tebal: <?php echo html_escape($p['tebal_kuvet'] ?? '1 cm'); ?>)</td>
+                    <td style="padding-left: 6px;">Klaim Etiket (Ke)</td>
                     <td>:</td>
-                    <td class="border-r fw-bold"><?php echo html_escape(!empty($p['klaim_etiket']) ? $p['klaim_etiket'] . ' mg/tab' : '-'); ?></td>
+                    <td class="fw-bold"><?php echo html_escape(!empty($p['klaim_etiket']) ? $p['klaim_etiket'] . ' mg/tab' : '-'); ?></td>
                 </tr>
                 <tr>
-                    <td class="border-l border-b" style="padding-left: 4px;">Pelarut / Blanko</td>
-                    <td class="border-b">:</td>
-                    <td class="border-r border-b"><?php echo html_escape($p['pelarut'] ?? '-'); ?> / <?php echo html_escape($p['blanko'] ?? '-'); ?></td>
-                    <td class="border-l border-b" style="padding-left: 4px;">Faktor Koreksi BM</td>
-                    <td class="border-b">:</td>
-                    <td class="border-r border-b fw-bold">
+                    <td style="padding-left: 6px;">Pelarut / Blanko</td>
+                    <td>:</td>
+                    <td><?php echo html_escape($p['pelarut'] ?? '-'); ?> / <?php echo html_escape($p['blanko'] ?? '-'); ?></td>
+                    <td style="padding-left: 6px;">Faktor Koreksi BM</td>
+                    <td>:</td>
+                    <td>
                         <?php
                             $bm_raw = trim((string)(!empty($p['faktor_konversi_bm']) ? $p['faktor_konversi_bm'] : '1.0'));
                             $bm_eval = null;
@@ -327,7 +341,7 @@ $tgl_lap = date('d F Y', strtotime($hasil['updated_at'] ?? 'now'));
             </table>
 
             <!-- Tabel Preparasi & Pengukuran Serapan Persis Excel -->
-            <table class="lcp-table border-all" style="margin-bottom: 4px;">
+            <table class="lcp-table border-all" style="margin: 6px 10px; width: calc(100% - 20px);">
                 <colgroup>
                     <col style="width: 22%;">
                     <col style="width: 11%;">
@@ -466,7 +480,7 @@ $tgl_lap = date('d F Y', strtotime($hasil['updated_at'] ?? 'now'));
             </table>
             <?php else: ?>
             <!-- Rumus Perhitungan & Sub-Perhitungan Uji 1 & Uji 2 Persis Excel -->
-            <div style="font-weight: bold; margin-bottom: 2px;">
+            <div style="font-weight: bold; padding: 4px 8px;">
                 <?php if ($mode_kadar === 'tablet_cemplung'): ?>
                     Rumus Perhitungan: Kadar = <span style="font-family: monospace;">Au/Ab &times; Bb &times; Fu/Fb &times; (1/Ke) &times; Kb <?php if (!empty($p['faktor_konversi_bm']) && $p['faktor_konversi_bm'] !== '1.0' && $p['faktor_konversi_bm'] !== '1'): ?>&times; (<?php echo html_escape($p['faktor_konversi_bm']); ?>) <?php endif; ?>&times; 100%</span>
                     <div style="font-size: 6.8pt; font-weight: 600; color: #166534; margin: 2px 0;">
@@ -483,7 +497,7 @@ $tgl_lap = date('d F Y', strtotime($hasil['updated_at'] ?? 'now'));
                 <?php endif; ?>
             </div>
 
-            <table class="lcp-table border-all" style="margin-bottom: 4px;">
+            <table class="lcp-table border-all" style="margin: 6px 10px; width: calc(100% - 20px);">
                 <colgroup>
                     <col style="width: 5%;">
                     <col style="width: 75%;">
@@ -544,7 +558,7 @@ $tgl_lap = date('d F Y', strtotime($hasil['updated_at'] ?? 'now'));
             </table>
 
             <!-- Tabel Hasil Evaluasi Statistik, RPD & Syarat Horwitz Persis Excel -->
-            <table class="lcp-table border-all" style="margin-bottom: 4px;">
+            <table class="lcp-table border-all" style="margin: 6px 10px; width: calc(100% - 20px);" >
                 <colgroup>
                     <col style="width: 32%;">
                     <col style="width: 2%;">
@@ -577,63 +591,50 @@ $tgl_lap = date('d F Y', strtotime($hasil['updated_at'] ?? 'now'));
 
             <?php endif; ?>
             <!-- Pustaka, Syarat Mutu & Kesimpulan -->
-            <div style="font-size: 6.8pt; margin-bottom: 3px;">
-                <div><strong>Pustaka metode :</strong> <?php echo html_escape(!empty($p['pustaka_metode']) ? $p['pustaka_metode'] : ($metode['pustaka_acuan'] ?? 'Farmakope Indonesia Edisi VI')); ?></div>
-                <div style="margin-top: 1px;"><strong>Pustaka persyaratan :</strong> <?php echo html_escape($p['pustaka_persyaratan'] ?? 'Farmakope Indonesia Edisi VI'); ?></div>
-                <div style="margin-top: 1px;"><strong>Syarat :</strong> <?php echo html_escape($p['syarat_mutu'] ?? ($metode['persyaratan'] ?? '-')); ?></div>
-                <div style="margin-top: 2px;">
-                    <strong>Kesimpulan :</strong> 
-                    <span class="fw-bold" style="color: <?php echo (($p['kesimpulan'] ?? '') === 'Tidak Memenuhi Syarat (TMS)') ? '#dc2626' : '#15803d'; ?>;">
-                        <?php echo html_escape($p['kesimpulan'] ?? 'Memenuhi Syarat (MS)'); ?>
-                    </span>
-                </div>
+            <div style="font-size: 9pt; padding: 4px 8px;">
+                <div>Pustaka metode : <?php echo html_escape(!empty($p['pustaka_metode']) ? $p['pustaka_metode'] : ($metode['pustaka_acuan'] ?? 'Farmakope Indonesia Edisi VI')); ?></div>
+                <div style="margin-top: 1px;">Pustaka persyaratan : <?php echo html_escape($p['pustaka_persyaratan'] ?? 'Farmakope Indonesia Edisi VI'); ?></div>
+                <div style="margin-top: 1px;">Syarat : <?php echo html_escape($p['syarat_mutu'] ?? ($metode['persyaratan'] ?? '-')); ?></div>
             </div>
-        </div>
+            <div style="border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 8px; font-size: 9pt;">
+                <span style="display:inline-block; min-width:110px;">Kesimpulan</span> : &nbsp;
+                <span class="fw-bold" style="color: <?php echo (($p['kesimpulan'] ?? '') === 'Tidak Memenuhi Syarat (TMS)') ? '#dc2626' : '#15803d'; ?>;">
+                    <?php echo html_escape($p['kesimpulan'] ?? 'Memenuhi Syarat (MS)'); ?>
+                </span>
+            </div>
 
-        <!-- Bagian Pengesahan -->
-        <div style="margin-top: 8px;">
-            <table class="lcp-table border-all" style="margin-bottom: 3px;">
+            <!-- Bagian Pengesahan -->
+            <table class="lcp-table" style="margin-bottom: 0; font-size: 8pt;">
                 <colgroup>
                     <col style="width: 50%;">
                     <col style="width: 50%;">
                 </colgroup>
-                <thead>
-                    <tr class="bg-light-gray">
-                        <th class="border-all text-center fw-bold" style="padding: 2.5px;">Penguji</th>
-                        <th class="border-all text-center fw-bold" style="padding: 2.5px;">Diperiksa Penyelia / Verifikator :</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr style="height: 46px;">
-                        <td class="border-all text-center" style="vertical-align: middle;">
-                            <?php if (!empty($ttd_penguji_img)): ?>
-                                <img src="<?php echo $ttd_penguji_img; ?>" style="max-height: 40px; max-width: 85%;" alt="TTD Penguji">
-                            <?php else: ?>
-                                <span style="color: #94a3b8; font-style: italic; font-size: 6.5pt;">[Nama dan Paraf]</span>
-                            <?php endif; ?>
-                        </td>
-                        <td class="border-all text-center" style="vertical-align: middle;">
-                            <?php if (!empty($ttd_penyelia_img)): ?>
-                                <img src="<?php echo $ttd_penyelia_img; ?>" style="max-height: 40px; max-width: 85%;" alt="TTD Penyelia">
-                            <?php else: ?>
-                                <span style="color: #94a3b8; font-style: italic; font-size: 6.5pt;">
-                                    <?php echo in_array($status_sesi, array('Verified', 'Approved', 'Selesai')) ? '[Telah Diperiksa]' : '[Nama dan Paraf]'; ?>
-                                </span>
-                            <?php endif; ?>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="border-all" style="padding-left: 6px; font-size: 6.5pt;">
-                            <div>Nama: <strong><?php echo html_escape($penguji['nama_lengkap'] ?? ($penguji['nama_user'] ?? '-')); ?></strong></div>
-                            <div>Tanggal Laporan: <?php echo html_escape($tgl_lap); ?></div>
-                        </td>
-                        <td class="border-all" style="padding-left: 6px; font-size: 6.5pt;">
-                            <div>Nama: <strong><?php echo html_escape($verifier['nama_lengkap'] ?? ($verifier['nama_user'] ?? '-')); ?></strong></div>
-                            <div>Tanggal: <?php echo html_escape($tgl_lap); ?></div>
-                        </td>
-                    </tr>
-                </tbody>
+                <tr>
+                    <td style="border-right: 1px solid #000; padding: 4px 8px; vertical-align: top;">
+                        Penguji<br>
+                        Nama dan Paraf &nbsp;: &nbsp;<strong><?php echo html_escape($penguji['nama_lengkap'] ?? ($penguji['nama_user'] ?? '-')); ?></strong>
+                        <?php if (!empty($ttd_penguji_img)): ?>
+                            <div style="margin: 4px 0;"><img src="<?php echo $ttd_penguji_img; ?>" style="max-height: 38px; max-width: 120px;" alt="TTD Penguji"></div>
+                        <?php else: ?>
+                            <div style="height: 38px;"></div>
+                        <?php endif; ?>
+                        Tanggal Laporan &nbsp;: &nbsp;<?php echo html_escape($tgl_lap); ?>
+                    </td>
+                    <td style="padding: 4px 8px; vertical-align: top;">
+                        Diperiksa Penyelia/Verifikator<br>
+                        Nama dan Paraf &nbsp;: &nbsp;<strong><?php echo html_escape($verifier['nama_lengkap'] ?? ($verifier['nama_user'] ?? '-')); ?></strong>
+                        <?php if (!empty($ttd_penyelia_img)): ?>
+                            <div style="margin: 4px 0;"><img src="<?php echo $ttd_penyelia_img; ?>" style="max-height: 38px; max-width: 120px;" alt="TTD Penyelia"></div>
+                        <?php else: ?>
+                            <div style="height: 38px;"></div>
+                        <?php endif; ?>
+                        Tanggal &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: &nbsp;<?php echo !empty($verifier['nama_lengkap']) ? html_escape($tgl_lap) : '-'; ?>
+                    </td>
+                </tr>
             </table>
+        </div>
+
+        <div style="margin-top: 4px;">
 
             <!-- Footer Dokumen Resmi BPOM Excel -->
             <table class="lcp-table" style="font-size: 6.2pt; color: #475569;">

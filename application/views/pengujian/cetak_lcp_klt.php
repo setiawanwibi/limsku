@@ -60,7 +60,7 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
             margin: 0;
             padding: 15px 0;
             background-color: #525659;
-            font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
+            font-family: "Times New Roman", Times, serif;
             font-size: 8pt;
             color: #000;
             line-height: 1.25;
@@ -193,6 +193,11 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
             max-width: 120px;
         }
     </style>
+    <style>
+        body { font-family: "Times New Roman", Times, serif !important; font-size: 8.5pt !important; line-height: 1.3 !important; }
+        .page-container { padding: 10mm 12mm !important; }
+        table td, table th { padding: 2.5px 4px !important; font-size: 8pt !important; }
+    </style>
 </head>
 <body>
 
@@ -202,20 +207,25 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
 </div>
 
 <div class="page-container">
+<div class="outer-box" style="border:1px solid #000;padding:0;">
     <!-- KOP FORMULIR -->
-    <div class="header-kop">
-        <div class="title-1">LAMPIRAN CATATAN PENGUJIAN</div>
-        <div class="title-2">KROMATOGRAFI LAPIS TIPIS</div>
-        <div class="title-sub">Laboratorium Kimia Balai Besar/Balai/Loka POM di …....................................</div>
+    <div class="header-kop" style="display:flex;align-items:center;border-bottom:1.5px solid #000;padding-bottom:4px;margin-bottom:0;">
+        <div style="width:68px;text-align:center;"><img src="<?php echo base_url('assets/img/bpom_logo_excel.png'); ?>" alt="BADAN POM" style="width:58px;height:auto;"></div>
+        <div style="flex:1;text-align:center;">
+            <div class="title-1">LAMPIRAN CATATAN PENGUJIAN</div>
+            <div class="title-2">KROMATOGRAFI LAPIS TIPIS</div>
+            <div class="title-sub">Laboratorium Kimia Balai Besar POM di Bandar Lampung</div>
+        </div>
+        <div style="width:68px;"></div>
     </div>
 
     <!-- IDENTITAS SAMPEL -->
-    <table class="table-data" style="margin-bottom: 4px;">
+    <table class="table-data" style="margin-bottom: 0;">
         <tr>
             <td style="width: 16%;">Nama Sampel</td>
             <td style="width: 2%;">:</td>
             <td style="width: 42%; font-weight: bold;"><?php echo html_escape($sampel['nama_sampel'] ?? '-'); ?></td>
-            <td style="width: 18%;">No Kode Sampel</td>
+            <td style="width: 18%; border-left: 1px solid #000;">No Kode Sampel</td>
             <td style="width: 2%;">:</td>
             <td style="width: 20%; font-weight: bold;"><?php echo html_escape($sampel['kode_sampel'] ?? '-'); ?></td>
         </tr>
@@ -223,7 +233,7 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
             <td>Zat yang diuji</td>
             <td>:</td>
             <td style="font-weight: bold;"><?php echo html_escape($sampel['parameter_uji'] ?? ($p['zat_yang_diuji'] ?? '-')); ?></td>
-            <td>No. Bets</td>
+            <td style="border-left: 1px solid #000;">No. Bets</td>
             <td>:</td>
             <td><?php echo html_escape($sampel['nomor_bets'] ?? '-'); ?></td>
         </tr>
@@ -231,13 +241,13 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
             <td>&nbsp;</td>
             <td></td>
             <td></td>
-            <td>Tanggal Uji</td>
+            <td style="border-left: 1px solid #000;">Tanggal Uji</td>
             <td>:</td>
             <td><?php echo !empty($sesi['tanggal_pengujian']) ? date('d-m-Y', strtotime($sesi['tanggal_pengujian'])) : '-'; ?></td>
         </tr>
     </table>
 
-    <div style="border-bottom: 1px dashed #000; margin-bottom: 6px;"></div>
+    <div style="border-bottom: 1px solid #000; margin-bottom: 6px;"></div>
 
     <!-- KONDISI ANALISIS -->
     <table class="table-data" style="margin-bottom: 4px;">
@@ -315,7 +325,7 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
     </table>
 
     <!-- TABEL PENIMBANGAN & RF -->
-    <table class="table-bordered">
+    <table class="table-bordered" style="margin: 4px 10px; width: calc(100% - 20px);">
         <thead>
             <tr>
                 <th rowspan="3" style="width: 20%;">Nama Zat</th>
@@ -407,10 +417,10 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
             <td style="width: 14%;">Syarat :</td>
             <td colspan="2"><strong><?php echo html_escape($p['syarat'] ?? '-'); ?></strong></td>
         </tr>
-        <tr>
-            <td style="font-size: 9pt; font-weight: bold;">Kesimpulan*</td>
-            <td>:</td>
-            <td colspan="4" style="font-size: 9pt; font-weight: bold; color: #004b87;">
+        <tr style="border-top: 1px solid #000; border-bottom: 1px solid #000;">
+            <td style="font-size: 9pt; font-weight: bold; border-top: 1px solid #000; border-bottom: 1px solid #000;">Kesimpulan*</td>
+            <td style="border-top: 1px solid #000; border-bottom: 1px solid #000;">:</td>
+            <td colspan="4" style="font-size: 9pt; font-weight: bold; color: #004b87; border-top: 1px solid #000; border-bottom: 1px solid #000;">
                 <?php echo html_escape($p['kesimpulan'] ?? 'MS'); ?>
                 <?php if (!empty($p['kesimpulan_detail'])): ?> (<?php echo html_escape($p['kesimpulan_detail']); ?>)<?php endif; ?>
             </td>
@@ -418,11 +428,11 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
     </table>
 
     <!-- TANDA TANGAN -->
-    <table style="width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 8pt;">
+    <table style="width: 100%; border-collapse: collapse; margin-top: 0; font-size: 8.5pt;">
         <tr>
-            <td style="width: 50%; padding-left: 20px;">
-                Penguji :<br>
-                Nama dan Paraf
+            <td style="width: 50%; border-right: 1px solid #000; padding: 4px 8px; vertical-align: top;">
+                Penguji<br>
+                Nama dan Paraf &nbsp;: &nbsp;<strong><?php echo html_escape($sesi['nama_penguji'] ?? 'Penguji'); ?></strong>
                 <div class="ttd-box">
                     <?php if (!empty($ttd_penguji_img)): ?>
                         <img src="<?php echo $ttd_penguji_img; ?>" alt="TTD Penguji">
@@ -430,12 +440,11 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
                         <span style="color:#aaa; font-style:italic;">(Tanda Tangan)</span>
                     <?php endif; ?>
                 </div>
-                <strong>( <?php echo html_escape($sesi['nama_penguji'] ?? 'Penguji'); ?> )</strong><br>
-                Tanggal laporan : <?php echo $tgl_lap; ?>
+                Tanggal laporan &nbsp;: &nbsp;<?php echo $tgl_lap; ?>
             </td>
-            <td style="width: 50%; padding-left: 30px;">
-                Diperiksa Penyelia / Verifikator :<br>
-                Nama dan Paraf
+            <td style="width: 50%; padding: 4px 8px; vertical-align: top;">
+                Diperiksa Penyelia / Verifikator<br>
+                Nama dan Paraf &nbsp;: &nbsp;<strong><?php echo html_escape($sesi['nama_verifikator'] ?? 'Penyelia / Verifikator'); ?></strong>
                 <div class="ttd-box">
                     <?php if (!empty($ttd_penyelia_img)): ?>
                         <img src="<?php echo $ttd_penyelia_img; ?>" alt="TTD Verifikator">
@@ -443,8 +452,7 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
                         <span style="color:#aaa; font-style:italic;">(Tanda Tangan)</span>
                     <?php endif; ?>
                 </div>
-                <strong>( <?php echo html_escape($sesi['nama_verifikator'] ?? 'Penyelia / Verifikator'); ?> )</strong><br>
-                Tanggal : <?php echo !empty($sesi['verified_at']) ? date('d F Y', strtotime($sesi['verified_at'])) : '-'; ?>
+                Tanggal &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: &nbsp;<?php echo !empty($sesi['verified_at']) ? date('d F Y', strtotime($sesi['verified_at'])) : '-'; ?>
             </td>
         </tr>
     </table>

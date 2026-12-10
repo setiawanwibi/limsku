@@ -33,12 +33,22 @@
             flex-direction: column;
         }
 
-        /* Top Navbar */
+        /* Floating Portal Topbar */
         .portal-nav {
-            background: #ffffff;
-            border-bottom: 1px solid var(--lims-border);
+            position: sticky;
+            top: 12px;
+            z-index: 1020;
+            margin: 12px 20px 0;
             padding: 14px 0;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+            background: rgba(255, 255, 255, 0.97);
+            border: 1px solid #e2e8f0;
+            border-radius: 999px;
+            box-shadow: 0 6px 24px rgba(15, 23, 42, 0.08);
+            transition: box-shadow 0.25s ease;
+        }
+
+        .portal-nav:hover {
+            box-shadow: 0 8px 28px rgba(15, 23, 42, 0.11);
         }
 
         .portal-brand {
@@ -240,24 +250,33 @@
 
         @media (max-width: 575.98px) {
             .portal-nav {
+                top: 8px;
+                margin: 8px 8px 0;
                 padding: 10px 0;
+                border-radius: 999px;
             }
+
             .portal-brand-text h1 {
                 font-size: 1rem;
             }
+
             .portal-brand-text p {
                 display: none;
             }
+
             .portal-hero {
                 padding: 24px 0 16px;
             }
+
             .portal-hero h2 {
                 font-size: 1.35rem;
             }
+
             .portal-hero p {
                 font-size: 0.82rem;
                 padding: 0 10px;
             }
+
             .portal-card-body {
                 padding: 18px;
             }
@@ -291,7 +310,7 @@
 
     <!-- Main Container -->
     <main class="container py-4 flex-grow-1">
-        
+
         <!-- Alerts -->
         <?php if ($this->session->flashdata('pesan_sukses')): ?>
             <div class="alert alert-success alert-dismissible fade show rounded-3 shadow-sm border-0 mb-4" role="alert">

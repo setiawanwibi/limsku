@@ -61,7 +61,7 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
             margin: 0;
             padding: 10px 0;
             background-color: #525659;
-            font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
+            font-family: "Times New Roman", Times, serif;
             font-size: 7pt;
             color: #000;
             line-height: 1.15;
@@ -188,6 +188,11 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
             max-width: 100px;
         }
     </style>
+    <style>
+        body { font-family: "Times New Roman", Times, serif !important; font-size: 8.5pt !important; line-height: 1.3 !important; }
+        .page-container { padding: 10mm 12mm !important; }
+        table td, table th { padding: 2.5px 4px !important; font-size: 8pt !important; }
+    </style>
 </head>
 <body>
 
@@ -197,11 +202,16 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
 </div>
 
 <div class="page-container">
+<div class="outer-box" style="border:1px solid #000;padding:6px 8px;">
     <!-- KOP FORMULIR -->
-    <div class="header-kop">
-        <div class="title-1">LAMPIRAN CATATAN PENGUJIAN</div>
-        <div class="title-2">KROMATOGRAFI GAS SPEKTROMETRI MASSA</div>
-        <div class="title-sub">Laboratorium Kimia Balai Besar/Balai/Loka POM di …....................................</div>
+    <div class="header-kop" style="display:flex;align-items:center;border-bottom:1.5px solid #000;padding-bottom:4px;margin-bottom:6px;">
+        <div style="width:68px;text-align:center;"><img src="<?php echo base_url('assets/img/bpom_logo_excel.png'); ?>" alt="BADAN POM" style="width:58px;height:auto;"></div>
+        <div style="flex:1;text-align:center;">
+            <div class="title-1">LAMPIRAN CATATAN PENGUJIAN</div>
+            <div class="title-2">KROMATOGRAFI GAS SPEKTROMETRI MASSA</div>
+            <div class="title-sub">Laboratorium Kimia Balai Besar POM di Bandar Lampung</div>
+        </div>
+        <div style="width:68px;"></div>
     </div>
 
     <!-- IDENTITAS SAMPEL -->
@@ -558,9 +568,9 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
     </table>
 
     <!-- TANDA TANGAN -->
-    <table style="width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 7pt;">
+    <table style="width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 8pt; border-top: 1px solid #000;">
         <tr>
-            <td style="width: 50%; padding-left: 20px;">
+            <td style="width: 50%; border-right: 1px solid #000; padding: 4px 8px; vertical-align: top;">
                 Penguji :<br>
                 Nama dan Paraf
                 <div class="ttd-box">

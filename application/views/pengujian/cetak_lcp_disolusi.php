@@ -64,7 +64,7 @@ $tgl_lap = date('d F Y', strtotime($hasil['updated_at'] ?? 'now'));
             margin: 0;
             padding: 8px 0;
             background-color: #525659;
-            font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
+            font-family: "Times New Roman", Times, serif;
             font-size: 6.8pt;
             color: #000;
             line-height: 1.15;
@@ -165,6 +165,11 @@ $tgl_lap = date('d F Y', strtotime($hasil['updated_at'] ?? 'now'));
                 page-break-after: auto !important;
             }
         }
+    </style>
+    <style>
+        body { font-family: "Times New Roman", Times, serif !important; font-size: 8.5pt !important; line-height: 1.3 !important; }
+        .page-container { padding: 10mm 12mm !important; }
+        table.lcp-table td, table.lcp-table th { padding: 2.5px 4px !important; font-size: 8pt !important; }
     </style>
 </head>
 <body>
