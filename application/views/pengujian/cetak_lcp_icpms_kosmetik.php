@@ -1,10 +1,14 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-$d = array();
-if (isset($hasil['data_pengujian']) && is_array($hasil['data_pengujian'])) {
+$d = !empty($hasil['data_hasil']) ? json_decode($hasil['data_hasil'], true) : array();
+if (!is_array($d)) $d = array();
+if (isset($d['parameter_values']) && is_array($d['parameter_values'])) {
+    $d = array_merge($d, $d['parameter_values']);
+}
+if (empty($d) && isset($hasil['data_pengujian']) && is_array($hasil['data_pengujian'])) {
     $d = $hasil['data_pengujian'];
-} elseif (isset($hasil['hasil']) && is_array($hasil['hasil'])) {
+} elseif (empty($d) && isset($hasil['hasil']) && is_array($hasil['hasil'])) {
     $d = $hasil['hasil'];
 }
 
@@ -25,11 +29,11 @@ $fmt = function ($num, $dec = 4, $empty = '-') {
     return number_format((float)$num, $dec, '.', ',');
 };
 
-$nama_sampel  = $sesi['nama_sampel'] ?? ($hasil['nama_sampel'] ?? '-');
-$no_kode      = $sesi['kode_sampel'] ?? ($sesi['no_kode_sampel'] ?? '-');
-$no_bets      = $sesi['no_bets'] ?? ($d['no_bets'] ?? '-');
-$zat_uji_nama = $hasil['nama_pengujian'] ?? ($sesi['nama_pengujian'] ?? 'PK Cemaran Logam');
-$tgl_uji_raw  = $hasil['tanggal_uji'] ?? ($sesi['tanggal_uji'] ?? ($sesi['created_at'] ?? ''));
+$nama_sampel  = $sampel['nama_sampel'] ?? ($sesi['nama_sampel'] ?? ($hasil['nama_sampel'] ?? '-'));
+$no_kode      = $sampel['kode_sampel_manual'] ?? ($sampel['kode_sampel'] ?? ($sesi['kode_sampel'] ?? ($sesi['no_kode_sampel'] ?? '-')));
+$no_bets      = $sampel['no_bets'] ?? ($sesi['no_bets'] ?? ($d['no_bets'] ?? '-'));
+$zat_uji_nama = $hasil['parameter_uji'] ?? ($hasil['nama_pengujian'] ?? ($sesi['nama_pengujian'] ?? 'PK Cemaran Logam'));
+$tgl_uji_raw  = $hasil['tanggal_uji'] ?? ($sesi['tanggal_mulai'] ?? ($sesi['tanggal_uji'] ?? ($sesi['created_at'] ?? '')));
 $tgl_uji      = !empty($tgl_uji_raw) ? date('d-m-Y', strtotime($tgl_uji_raw)) : '-';
 
 $rows_induk  = isset($d['tabel_baku_induk_antara']) && is_array($d['tabel_baku_induk_antara']) ? $d['tabel_baku_induk_antara'] : array();
@@ -53,16 +57,18 @@ $lod_val   = $evalNum($val('lod_nilai', ''));
 $loq_val   = $evalNum($val('loq_nilai', ''));
 $persamaan = $val('persamaan_regresi', '');
 
-$nama_analis   = $sesi['nama_analis'] ?? ($hasil['nama_analis'] ?? '-');
-$nip_analis    = $sesi['nip_analis'] ?? '';
-$nama_penyelia = $sesi['nama_penyelia'] ?? ($hasil['nama_penyelia'] ?? '-');
-$nip_penyelia  = $sesi['nip_penyelia'] ?? '';
+$nama_analis   = $penguji['nama_lengkap'] ?? ($sesi['nama_analis'] ?? ($hasil['nama_analis'] ?? '-'));
+$nip_analis    = $penguji['nip'] ?? ($sesi['nip_analis'] ?? '');
+$nama_penyelia = $verifier['nama_lengkap'] ?? ($sesi['nama_penyelia'] ?? ($hasil['nama_penyelia'] ?? '-'));
+$nip_penyelia  = $verifier['nip'] ?? ($sesi['nip_penyelia'] ?? '');
+$ttd_analis    = !empty($signature_penguji['signature_image']) ? $signature_penguji['signature_image'] : '';
+$ttd_penyelia  = !empty($signature_verifier['signature_image']) ? $signature_verifier['signature_image'] : '';
 ?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>LCP ICP-MS Pangan - <?php echo html_escape($no_kode); ?></title>
+    <title>LCP ICP-MS Kosmetik - <?php echo html_escape($no_kode); ?></title>
     <style>
         @page { size: A4 portrait; margin: 8mm 10mm; }
         * { box-sizing: border-box; }
@@ -101,7 +107,7 @@ $nip_penyelia  = $sesi['nip_penyelia'] ?? '';
             <div class="titles">
                 <div class="doc-no">POM-06.02/CFM.01/SOP.01/F.01A.18</div>
                 <div class="title-1">LAMPIRAN CATATAN PENGUJIAN</div>
-                <div class="title-2">ICP MS — <?php echo html_escape($hasil['nama_template'] ?? 'CEMARAN LOGAM PANGAN'); ?></div>
+                <div class="title-2">ICP MS — <?php echo html_escape($hasil['nama_template'] ?? 'CEMARAN LOGAM KOSMETIK'); ?></div>
             </div>
             <div style="width:68px;"></div>
         </div>

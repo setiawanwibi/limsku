@@ -2,6 +2,9 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 $dh = !empty($hasil['data_hasil']) ? json_decode($hasil['data_hasil'], true) : array();
 if (!is_array($dh)) $dh = array();
+if (isset($dh['parameter_values']) && is_array($dh['parameter_values'])) {
+    $dh = array_merge($dh, $dh['parameter_values']);
+}
 
 $kode = strtoupper($hasil['kode_template'] ?? 'KOS-KIM-01');
 $isPewarna = ($kode === 'KOS-KIM-02');
@@ -41,6 +44,8 @@ $rows_spk  = isset($dh['tabel_spiked_sample']) && is_array($dh['tabel_spiked_sam
 
 $nama_analis   = $penguji['nama_lengkap'] ?? ($sesi['nama_analis'] ?? '-');
 $nama_penyelia = $verifier['nama_lengkap'] ?? ($sesi['nama_penyelia'] ?? '-');
+$ttd_analis    = !empty($signature_penguji['signature_image']) ? $signature_penguji['signature_image'] : '';
+$ttd_penyelia  = !empty($signature_verifier['signature_image']) ? $signature_verifier['signature_image'] : '';
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -270,16 +275,22 @@ $nama_penyelia = $verifier['nama_lengkap'] ?? ($sesi['nama_penyelia'] ?? '-');
             <tr>
                 <td>
                     Mengetahui,<br>Penyelia / Pengawas Mutu
-                    <br><br><br><br>
+                    <?php if (!empty($ttd_penyelia)): ?><img src="<?php echo html_escape($ttd_penyelia); ?>" style="max-height:48px;max-width:140px;display:block;margin:4px auto;" alt="TTD Penyelia"><?php else: ?><div style="height:48px;"></div><?php endif; ?>
                     <u><?php echo html_escape($nama_penyelia); ?></u>
                 </td>
                 <td>
                     Bandar Lampung, <?php echo html_escape($tgl_uji); ?><br>Analis Penguji
-                    <br><br><br><br>
+                    <?php if (!empty($ttd_analis)): ?><img src="<?php echo html_escape($ttd_analis); ?>" style="max-height:48px;max-width:140px;display:block;margin:4px auto;" alt="TTD Analis"><?php else: ?><div style="height:48px;"></div><?php endif; ?>
                     <u><?php echo html_escape($nama_analis); ?></u>
                 </td>
             </tr>
         </table>
+        <?php
+        $lampiran_path = APPPATH . 'views/pengujian/partials_lampiran_lcp.php';
+        if (file_exists($lampiran_path)) {
+            include $lampiran_path;
+        }
+        ?>
     </div>
 </body>
 </html>

@@ -726,7 +726,12 @@
 
                     <?php foreach ($hasil_forms as $idx => $f): ?>
                         <?php
-                            $f_param_name = (!empty($f['parameter_uji']) ? $f['parameter_uji'] : (!empty($f['nama_parameter']) ? $f['nama_parameter'] : ($f['nama_metode'] ?? '')));
+                            $dh_pane_pre = !empty($f['data_hasil']) ? json_decode($f['data_hasil'], true) : array();
+                            $mp_pane_pre = !empty($dh_pane_pre['parameter_values']['_meta_pangan'])
+                                ? $dh_pane_pre['parameter_values']['_meta_pangan']
+                                : (!empty($dh_pane_pre['_meta_pangan']) ? $dh_pane_pre['_meta_pangan'] : array());
+                            $f_param_name = (!empty($f['parameter_uji']) ? $f['parameter_uji'] : (!empty($mp_pane_pre['parameter_uji']) ? $mp_pane_pre['parameter_uji'] : (!empty($f['nama_parameter']) ? $f['nama_parameter'] : ($f['nama_metode'] ?? ''))));
+                            $f_syarat_pane = (!empty($f['persyaratan']) ? $f['persyaratan'] : (!empty($mp_pane_pre['syarat_batas']) ? $mp_pane_pre['syarat_batas'] : ($f['tolerance_limit'] ?? '')));
                             $f_tpl_name   = (!empty($f['nama_template']) ? $f['nama_template'] : ($f['kode_template'] ?? ''));
                             $f_check_text = strtolower($f_param_name . ' ' . $f_tpl_name . ' ' . ($f['nama_metode'] ?? '') . ' ' . ($f['nama_parameter'] ?? '') . ' ' . ($f['metode_analisa'] ?? '') . ' ' . ($f['persyaratan'] ?? '') . ' ' . ($f['kode_template'] ?? '') . ' ' . ($f['kode_metode'] ?? ''));
                             $is_identifikasi = (strpos($f_check_text, 'identifikasi') !== false);
@@ -739,8 +744,8 @@
                             data-form-id="<?php echo $f['id']; ?>"
                             data-kode-template="<?php echo html_escape($f['kode_template'] ?: ''); ?>"
                             data-nama-template="<?php echo html_escape($f['nama_template'] ?: ''); ?>"
-                            data-syarat="<?php echo html_escape($f['persyaratan'] ?: ''); ?>"
-                            data-parameter="<?php echo html_escape($f['parameter_uji'] ?: (!empty($f['nama_parameter']) ? $f['nama_parameter'] : $f['nama_metode'])); ?>"
+                            data-syarat="<?php echo html_escape($f_syarat_pane); ?>"
+                            data-parameter="<?php echo html_escape($f_param_name); ?>"
                             data-is-identifikasi="<?php echo $is_identifikasi ? '1' : '0'; ?>"
                         >
 
@@ -831,6 +836,11 @@
                                                 $card_ma      = !empty($f['metode_analisa']) ? $f['metode_analisa'] : (!empty($mp_card['metode_analisa']) ? $mp_card['metode_analisa'] : '-');
                                                 $card_pustaka = !empty($f['pustaka_acuan']) ? $f['pustaka_acuan'] : (!empty($mp_card['referensi_regulasi']) ? $mp_card['referensi_regulasi'] : '-');
                                                 $card_syarat  = !empty($f['persyaratan']) ? $f['persyaratan'] : (!empty($mp_card['syarat_batas']) ? $mp_card['syarat_batas'] : '-');
+                                                if (!empty($mp_card) && is_array($mp_card)) {
+                                                    foreach ($mp_card as $mk_k => $mk_v) {
+                                                        echo '<input type="hidden" name="forms[' . (int)$f['id'] . '][hasil][_meta_pangan][' . html_escape((string)$mk_k) . ']" value="' . html_escape((string)$mk_v) . '">';
+                                                    }
+                                                }
                                             ?>
                                             <div class="d-flex align-items-center gap-2">
                                                 <span class="badge bg-primary px-2 py-1"><i class="bi bi-link-45deg me-1"></i> Data Master Metode Monografi Terhubung</span>
@@ -1143,6 +1153,88 @@
                                                                         }
                                                                     }
 
+                                                                    // Auto-prefill khusus PANG-MIK-* dari metadata _meta_pangan & master_metode bila field belum disimpan
+                                                                    if (stripos((string)($f['kode_template'] ?? ''), 'PANG-MIK-') === 0 && !isset($saved_param_values[$fld_id])) {
+                                                                        $mp_fld = !empty($mp_card) ? $mp_card : (!empty($data_hasil['_meta_pangan']) ? $data_hasil['_meta_pangan'] : array());
+                                                                        $syarat_raw_pm = (string)(!empty($mp_fld['syarat_batas']) ? $mp_fld['syarat_batas'] : ($f['tolerance_limit'] ?? ($f['persyaratan'] ?? '')));
+                                                                        $reg_raw_pm    = (string)(!empty($mp_fld['referensi_regulasi']) ? $mp_fld['referensi_regulasi'] : ($f['pustaka_acuan'] ?? ''));
+                                                                        $param_raw_pm  = strtolower((string)(!empty($mp_fld['parameter_uji']) ? $mp_fld['parameter_uji'] : ($f['nama_pengujian'] ?? ($f['parameter_uji'] ?? ''))));
+                                                                        $param_disp_pm = (string)(!empty($mp_fld['parameter_uji']) ? $mp_fld['parameter_uji'] : ($f['nama_pengujian'] ?? ($f['parameter_uji'] ?? '')));
+
+                                                                        if ($fld_id === 'syarat_n' && preg_match('/\bn\s*=\s*([^;\s]+)/i', $syarat_raw_pm, $mm)) {
+                                                                            $raw_val = trim($mm[1]);
+                                                                        } elseif ($fld_id === 'syarat_c' && preg_match('/\bc\s*=\s*([^;\s]+)/i', $syarat_raw_pm, $mm)) {
+                                                                            $raw_val = trim($mm[1]);
+                                                                        } elseif ($fld_id === 'syarat_m' && preg_match('/\bm\s*=\s*([^;]+)/i', $syarat_raw_pm, $mm)) {
+                                                                            $raw_val = trim($mm[1]);
+                                                                        } elseif ($fld_id === 'syarat_M_besar' && preg_match('/\bM\s*=\s*([^;]+)/', $syarat_raw_pm, $mm)) {
+                                                                            $raw_val = trim($mm[1]);
+                                                                        } elseif ($fld_id === 'syarat_bpom_no' && preg_match('/No\.?\s*([0-9]+)/i', $reg_raw_pm, $mm)) {
+                                                                            $raw_val = trim($mm[1]);
+                                                                        } elseif ($fld_id === 'syarat_bpom_th' && preg_match('/Tahun\s*([0-9]{4})/i', $reg_raw_pm, $mm)) {
+                                                                            $raw_val = trim($mm[1]);
+                                                                        } elseif ($fld_id === 'syarat_sumber' && $reg_raw_pm !== '') {
+                                                                            $raw_val = (stripos($reg_raw_pm, 'BPOM') !== false) ? 'Peraturan BPOM' : 'Lainnya';
+                                                                        } elseif ($fld_id === 'syarat_lainnya_txt' && $reg_raw_pm !== '' && stripos($reg_raw_pm, 'BPOM') === false) {
+                                                                            $raw_val = $reg_raw_pm;
+                                                                        }
+
+                                                                        if (in_array($fld_id, array('target_sa','target_bc','target_lm','target_ec','target_pa','target_ent','target_kol','target_anaerob','target_ecoli','target_entero','target_koliform','target_salmonella','target_listeria','target_cronobacter','target_lainnya_chk','target_lainnya_txt','media_bpa','media_tsca','media_aloa','media_tbx','media_mypa','media_vrbga','media_lainnya_chk','media_lainnya_txt'), true)) {
+                                                                            if (strpos($param_raw_pm, 'staphylococcus') !== false) {
+                                                                                if ($fld_id === 'target_sa' || $fld_id === 'media_bpa') $raw_val = '1';
+                                                                            }
+                                                                            if (strpos($param_raw_pm, 'bacillus') !== false) {
+                                                                                if ($fld_id === 'target_bc' || $fld_id === 'media_mypa') $raw_val = '1';
+                                                                            }
+                                                                            if (strpos($param_raw_pm, 'listeria') !== false) {
+                                                                                if (in_array($fld_id, array('target_lm','target_listeria','media_aloa'), true)) $raw_val = '1';
+                                                                            }
+                                                                            if (strpos($param_raw_pm, 'clostridium') !== false) {
+                                                                                if ($fld_id === 'media_tsca') $raw_val = '1';
+                                                                            }
+                                                                            if (strpos($param_raw_pm, 'salmonel') !== false) {
+                                                                                if ($fld_id === 'target_salmonella') $raw_val = '1';
+                                                                            }
+                                                                            if (strpos($param_raw_pm, 'cronobacter') !== false) {
+                                                                                if ($fld_id === 'target_cronobacter') $raw_val = '1';
+                                                                            }
+                                                                            if (strpos($param_raw_pm, 'pseudomonas') !== false) {
+                                                                                if ($fld_id === 'target_pa') $raw_val = '1';
+                                                                            }
+                                                                            if (strpos($param_raw_pm, 'koliform') !== false) {
+                                                                                if (in_array($fld_id, array('target_kol','target_koliform'), true)) $raw_val = '1';
+                                                                            }
+                                                                            if (strpos($param_raw_pm, 'enterobacter') !== false) {
+                                                                                if (in_array($fld_id, array('target_entero','media_vrbga'), true)) $raw_val = '1';
+                                                                            }
+                                                                            if (strpos($param_raw_pm, 'escherichia') !== false || strpos($param_raw_pm, 'e.coli') !== false || strpos($param_raw_pm, 'eschericia') !== false) {
+                                                                                if (in_array($fld_id, array('target_ec','target_ecoli','media_tbx'), true)) $raw_val = '1';
+                                                                            }
+                                                                            if (strpos($param_raw_pm, 'lempeng') !== false || strpos($param_raw_pm, 'alt') !== false) {
+                                                                                if ($fld_id === 'media_lainnya_chk') $raw_val = '1';
+                                                                                if ($fld_id === 'media_lainnya_txt') $raw_val = 'PCA (Plate Count Agar)';
+                                                                            }
+                                                                            if (strpos($param_raw_pm, 'kapang') !== false || strpos($param_raw_pm, 'khamir') !== false) {
+                                                                                if ($fld_id === 'media_lainnya_chk') $raw_val = '1';
+                                                                                if ($fld_id === 'media_lainnya_txt') $raw_val = 'DRBC / DG18 / PDA';
+                                                                            }
+                                                                            $tpl_k_pm = strtoupper((string)($f['kode_template'] ?? ''));
+                                                                            $has_own_chk = (
+                                                                                ($tpl_k_pm === 'PANG-MIK-01' && (strpos($param_raw_pm, 'staphylococcus') !== false || strpos($param_raw_pm, 'bacillus') !== false || strpos($param_raw_pm, 'listeria') !== false))
+                                                                                || ($tpl_k_pm === 'PANG-MIK-02' && (strpos($param_raw_pm, 'pseudomonas') !== false || strpos($param_raw_pm, 'koliform') !== false || strpos($param_raw_pm, 'escherichia') !== false))
+                                                                                || ($tpl_k_pm === 'PANG-MIK-03' && (strpos($param_raw_pm, 'escherichia') !== false || strpos($param_raw_pm, 'enterobacter') !== false || strpos($param_raw_pm, 'koliform') !== false))
+                                                                                || ($tpl_k_pm === 'PANG-MIK-04' && (strpos($param_raw_pm, 'escherichia') !== false || strpos($param_raw_pm, 'koliform') !== false))
+                                                                                || ($tpl_k_pm === 'PANG-MIK-05' && (strpos($param_raw_pm, 'salmonel') !== false || strpos($param_raw_pm, 'listeria') !== false))
+                                                                                || ($tpl_k_pm === 'PANG-MIK-06' && (strpos($param_raw_pm, 'salmonel') !== false || strpos($param_raw_pm, 'enterobacter') !== false))
+                                                                                || ($tpl_k_pm === 'PANG-MIK-07' && (strpos($param_raw_pm, 'salmonel') !== false || strpos($param_raw_pm, 'cronobacter') !== false))
+                                                                            );
+                                                                            if (!$has_own_chk && $param_disp_pm !== '') {
+                                                                                if ($fld_id === 'target_lainnya_chk') $raw_val = '1';
+                                                                                if ($fld_id === 'target_lainnya_txt') $raw_val = $param_disp_pm;
+                                                                            }
+                                                                        }
+                                                                    }
+
                                                                     // Auto-detection metode perhitungan kadar berdasarkan bentuk sediaan jika belum tersimpan
                                                                     if ($fld_id === 'metode_perhitungan_kadar' && empty($raw_val)) {
                                                                         $str_sediaan = strtolower(($f['bentuk_sediaan'] ?? '') . ' ' . ($f['jenis_sediaan'] ?? '') . ' ' . ($f['nama_metode'] ?? '') . ' ' . ($sesi['nama_sampel'] ?? ''));
@@ -1172,8 +1264,11 @@
                                                                                 <thead class="table-light">
                                                                                     <tr>
                                                                                         <?php foreach ($fld['columns'] as $col): ?>
-                                                                                            <?php $is_col_tahap = (!empty($col['readonly']) || $col['id'] === 'tahap'); ?>
-                                                                                            <th class="small <?php echo $is_col_tahap ? '' : 'text-nowrap'; ?>" style="<?php echo $is_col_tahap ? 'min-width: 140px;' : 'min-width: 110px;'; ?>">
+                                                                                            <?php
+                                                                                                $is_col_tahap = (!empty($col['readonly']) || $col['id'] === 'tahap');
+                                                                                                $col_w = !empty($col['width']) ? $col['width'] : ($is_col_tahap ? '140px' : '110px');
+                                                                                            ?>
+                                                                                            <th class="small <?php echo $is_col_tahap ? '' : 'text-nowrap'; ?>" style="min-width: <?php echo html_escape($col_w); ?>;">
                                                                                                 <?php echo html_escape($col['label']); ?>
                                                                                             </th>
                                                                                         <?php endforeach; ?>
@@ -1305,6 +1400,17 @@
                                                                                                                 >
                                                                                                                 <button type="button" class="btn btn-outline-secondary btn-toggle-gcms-spike-mode" title="Ubah mode Teks (Merge) / 3 Kolom Angka" style="font-size: 0.7rem; padding: 0 6px;">3 Kolom</button>
                                                                                                             </div>
+                                                                                                        <?php elseif (isset($col['type']) && $col['type'] === 'select' && !empty($col['options']) && is_array($col['options'])): ?>
+                                                                                                            <select
+                                                                                                                class="form-select form-select-sm"
+                                                                                                                name="forms[<?php echo $f['id']; ?>][hasil][<?php echo $fld_id; ?>][<?php echo $r_idx; ?>][<?php echo $c_id; ?>]"
+                                                                                                            >
+                                                                                                                <?php foreach ($col['options'] as $opt_c): ?>
+                                                                                                                    <option value="<?php echo html_escape((string)$opt_c); ?>" <?php echo ((string)$c_val === (string)$opt_c) ? 'selected' : ''; ?>>
+                                                                                                                        <?php echo ((string)$opt_c === '') ? '-- Pilih --' : html_escape((string)$opt_c); ?>
+                                                                                                                    </option>
+                                                                                                                <?php endforeach; ?>
+                                                                                                            </select>
                                                                                                         <?php else: ?>
                                                                                                             <input
                                                                                                                 type="<?php echo $c_type; ?>"
@@ -1322,6 +1428,16 @@
                                                                                 </tbody>
                                                                             </table>
                                                                         </div>
+                                                                        <?php if ($fld_id === 'tabel_unit_pengamatan'): ?>
+                                                                            <div class="mt-2 d-flex flex-wrap gap-2">
+                                                                                <button type="button" class="btn btn-xs btn-outline-success btn-pangmik-set-negatif" style="font-size: 0.75rem; padding: 3px 10px;">
+                                                                                    <i class="bi bi-check2-all me-1"></i>Set Semua Hasil Akhir = Negatif
+                                                                                </button>
+                                                                                <button type="button" class="btn btn-xs btn-outline-secondary btn-pangmik-set-clear" style="font-size: 0.75rem; padding: 3px 10px;">
+                                                                                    <i class="bi bi-eraser me-1"></i>Kosongkan Hasil Akhir
+                                                                                </button>
+                                                                            </div>
+                                                                        <?php endif; ?>
                                                                         <?php if (in_array($fld_id, array('tabel_baku_kerja', 'tabel_gradient', 'tabel_spiked_sample'), true)): ?>
                                                                             <div class="mt-1 d-flex gap-2">
                                                                                 <button type="button" class="btn btn-xs btn-outline-primary btn-tambah-baris-kafein" data-field-id="<?php echo html_escape($fld_id); ?>" style="font-size: 0.75rem; padding: 2px 8px;">
@@ -2522,6 +2638,12 @@
             // 2. KERAGAMAN BOBOT (OB-KIM-02) & KESERAGAMAN KANDUNGAN (OB-KIM-03)
             if (kodeTpl === 'OB-KIM-02' || kodeTpl === 'OB-KIM-03' || namaTpl.indexOf('keragaman bobot') !== -1 || namaTpl.indexOf('keseragaman kandungan') !== -1) {
                 evaluasiKeseragamanSediaan(pane, formId);
+                return;
+            }
+
+            // 2a. PANGAN MIKROBIOLOGI (PANG-MIK-01 s/d PANG-MIK-07): Evaluasi ICMSF 2-Kelas / 3-Kelas (n, c, m, M)
+            if (kodeTpl.indexOf('PANG-MIK-') === 0) {
+                evaluasiMikroPangan(pane, formId, kodeTpl, syaratStr);
                 return;
             }
 
@@ -7040,6 +7162,9 @@
             if (kodeTpl === 'OB-MIK-06' || targetName.indexOf('[titik_akhir') !== -1 || targetName.indexOf('[kepekaan_etiket') !== -1) {
                 hitungMikroKepekaanLAL(pane);
             }
+            if (kodeTpl.indexOf('PANG-MIK-') === 0) {
+                hitungMikroPangan(pane, e.target);
+            }
         });
 
         document.addEventListener('change', function(e) {
@@ -7057,6 +7182,9 @@
             if (kodeTpl === 'OB-MIK-03') {
                 hitungMikroPotensi(pane);
             }
+            if (kodeTpl.indexOf('PANG-MIK-') === 0) {
+                hitungMikroPangan(pane, e.target);
+            }
         });
 
         // Inisialisasi awal saat halaman dimuat
@@ -7067,6 +7195,418 @@
             if (kodeTpl === 'OB-MIK-03') hitungMikroPotensi(pane);
             if (kodeTpl === 'OB-MIK-05') hitungMikroEndotoksin(pane);
             if (kodeTpl === 'OB-MIK-06') hitungMikroKepekaanLAL(pane);
+            if (kodeTpl.indexOf('PANG-MIK-') === 0) hitungMikroPangan(pane, null);
+        });
+
+        // =========================================================================
+        // Auto-Calculator & ICMSF Evaluator Engine untuk LCP Mikrobiologi Pangan
+        // (PANG-MIK-01 s/d PANG-MIK-07)
+        // =========================================================================
+        var MPN_TABLE_3 = {
+            '0-0-0': '< 3,0', '0-0-1': '3,0', '0-1-0': '3,0', '0-1-1': '6,1', '0-2-0': '6,2', '0-3-0': '9,4',
+            '1-0-0': '3,6', '1-0-1': '7,2', '1-0-2': '11', '1-1-0': '7,4', '1-1-1': '11', '1-2-0': '11', '1-2-1': '15', '1-3-0': '16',
+            '2-0-0': '9,2', '2-0-1': '14', '2-0-2': '20', '2-1-0': '15', '2-1-1': '20', '2-1-2': '27', '2-2-0': '21', '2-2-1': '28', '2-2-2': '35', '2-3-0': '29', '2-3-1': '36',
+            '3-0-0': '23', '3-0-1': '38', '3-0-2': '64', '3-1-0': '43', '3-1-1': '75', '3-1-2': '120', '3-1-3': '160',
+            '3-2-0': '93', '3-2-1': '150', '3-2-2': '210', '3-2-3': '290', '3-3-0': '240', '3-3-1': '460', '3-3-2': '1100', '3-3-3': '> 1100'
+        };
+        var MPN_TABLE_5 = {
+            '0-0-0': '< 1,8', '0-0-1': '1,8', '0-1-0': '1,8', '0-2-0': '3,7',
+            '1-0-0': '2,0', '1-0-1': '4,0', '1-1-0': '4,0', '1-1-1': '6,1', '1-2-0': '6,1',
+            '2-0-0': '4,5', '2-0-1': '6,8', '2-1-0': '6,8', '2-1-1': '9,2', '2-2-0': '9,3',
+            '3-0-0': '7,8', '3-0-1': '11', '3-1-0': '11', '3-1-1': '14', '3-2-0': '14', '3-2-1': '17',
+            '4-0-0': '13', '4-0-1': '17', '4-1-0': '17', '4-1-1': '21', '4-1-2': '26', '4-2-0': '22', '4-2-1': '26', '4-3-0': '27', '4-3-1': '33', '4-4-0': '34',
+            '5-0-0': '23', '5-0-1': '31', '5-0-2': '43', '5-1-0': '33', '5-1-1': '46', '5-1-2': '63', '5-2-0': '49', '5-2-1': '70', '5-2-2': '94',
+            '5-3-0': '79', '5-3-1': '110', '5-3-2': '140', '5-3-3': '175', '5-4-0': '130', '5-4-1': '170', '5-4-2': '220', '5-4-3': '280', '5-4-4': '345',
+            '5-5-0': '240', '5-5-1': '350', '5-5-2': '540', '5-5-3': '920', '5-5-4': '1600', '5-5-5': '> 1600'
+        };
+        var MPN_TABLE_10 = ['< 1,1', '1,1', '2,2', '3,6', '5,1', '6,9', '9,2', '12,0', '16,1', '23,0', '> 23,0'];
+
+        function parseMikroScientific(str, treatLtAsZero) {
+            if (str === null || str === undefined) return NaN;
+            var s = String(str).trim().replace(/,/g, '.').toLowerCase();
+            if (!s) return NaN;
+            if (s.indexOf('negatif') !== -1 || s.indexOf('tidak terdeteksi') !== -1) return 0;
+            if (s.indexOf('positif') !== -1 || s.indexOf('terdeteksi') !== -1) return 1;
+            var isLt = (s.charAt(0) === '<');
+            if (isLt && treatLtAsZero) return 0;
+            s = s.replace(/^[<>=\s]+/, '');
+            var powMatch = s.match(/^([0-9]+(?:\.[0-9]+)?)\s*(?:x|\*)\s*10\s*\^\s*([+-]?\d+)/);
+            if (powMatch) {
+                var val = parseFloat(powMatch[1]) * Math.pow(10, parseInt(powMatch[2], 10));
+                return isLt ? Math.max(0, val - 1e-6) : val;
+            }
+            var purePow = s.match(/^10\s*\^\s*([+-]?\d+)/);
+            if (purePow) {
+                var valP = Math.pow(10, parseInt(purePow[1], 10));
+                return isLt ? Math.max(0, valP - 1e-6) : valP;
+            }
+            var numMatch = s.match(/([0-9]+(?:\.[0-9]+)?)/);
+            if (numMatch) {
+                var v = parseFloat(numMatch[1]);
+                return isLt ? Math.max(0, v - 1e-6) : v;
+            }
+            return NaN;
+        }
+
+        function solveMpnMLE(posCounts, volList, nPerDil) {
+            var p1 = posCounts[0], p2 = posCounts[1], p3 = posCounts[2];
+            var totPos = p1 + p2 + p3;
+            if (totPos === 0) return '< ' + (Math.round(3 / (nPerDil * volList[0]) * 10) / 10).toFixed(1).replace('.', ',');
+            if (totPos === nPerDil * 3) return '> ' + Math.round(11 / volList[2]);
+            var lam = 1.0;
+            for (var it = 0; it < 40; it++) {
+                var f = 0, df = 0;
+                for (var i = 0; i < 3; i++) {
+                    var v = volList[i], g = posCounts[i], n = nPerDil;
+                    var e = Math.exp(-v * lam);
+                    var den = 1 - e;
+                    if (den < 1e-12) den = 1e-12;
+                    f += (g * v / den) - (n * v);
+                    df += -(g * v * v * e) / (den * den);
+                }
+                if (Math.abs(df) < 1e-12) break;
+                var next = lam - f / df;
+                if (next <= 0) next = lam * 0.5;
+                if (Math.abs(next - lam) < 1e-6) { lam = next; break; }
+                lam = next;
+            }
+            return formatIso7218(lam);
+        }
+
+        function getKonfirmasiRatio(pane, rep) {
+            var pos = 0, total = 0;
+            for (var k = 1; k <= 10; k++) {
+                var el = pane.querySelector('input[name*="[tabel_konfirmasi_n][' + (rep - 1) + '][k' + k + ']"]');
+                if (!el) continue;
+                var v = el.value.trim().toLowerCase();
+                if (!v || v === '-' && false) continue;
+                if (v === '+' || v === '(+)' || v === 'pos' || v === 'positif' || v === '1') { pos++; total++; }
+                else if (v === '-' || v === '(-)' || v === 'neg' || v === 'negatif' || v === '0') { total++; }
+            }
+            return total > 0 ? (pos / total) : null;
+        }
+
+        function formatIso7218(val) {
+            if (isNaN(val) || !isFinite(val)) return '';
+            if (val <= 0) return '0';
+            if (val < 10) return String(Math.round(val * 10) / 10).replace('.', ',');
+            var exp = Math.floor(Math.log10(val));
+            var mant = val / Math.pow(10, exp);
+            var roundedMant = Math.round(mant * 10) / 10;
+            if (roundedMant >= 10) {
+                roundedMant = 1.0;
+                exp += 1;
+            }
+            var mantStr = (roundedMant % 1 === 0) ? String(roundedMant.toFixed(0)) : String(roundedMant.toFixed(1)).replace('.', ',');
+            return mantStr + ' x 10^' + exp;
+        }
+
+        function hitungMikroPangan(pane, triggerEl) {
+            if (!pane) return;
+            var kodeTpl = (pane.getAttribute('data-kode-template') || '').toUpperCase();
+            var tName = triggerEl ? (triggerEl.name || '') : '';
+
+            // 1. PANG-MIK-01: Hitung Cawan Spesifik Ulangan n1..n5 (ISO 7218)
+            if (kodeTpl === 'PANG-MIK-01') {
+                for (var rep = 1; rep <= 5; rep++) {
+                    var tblKey = 'tabel_pengamatan_n' + rep;
+                    var rumEl = pane.querySelector('input[name*="[' + tblKey + ']"]');
+                    if (!rumEl) continue;
+                    var tbody = rumEl.closest('tbody');
+                    if (!tbody) continue;
+
+                    var validDils = [];
+                    tbody.querySelectorAll('tr').forEach(function(tr) {
+                        var pengIn = tr.querySelector('input[name*="[pengenceran]"]');
+                        var jkEl = tr.querySelector('select[name*="[jenis_koloni]"], input[name*="[jenis_koloni]"]');
+                        var pengStr = pengIn ? pengIn.value.trim() : '';
+                        var jkStr = jkEl ? jkEl.value.trim().toLowerCase() : '';
+                        if (!pengStr || pengStr.toLowerCase().indexOf('blanko') !== -1 || jkStr.indexOf('non') !== -1) return;
+
+                        var p1Cols = ['p1_01', 'p1_03a', 'p1_03b', 'p1_04', 'p1_1ml'];
+                        var p2Cols = ['p2_01', 'p2_03a', 'p2_03b', 'p2_04', 'p2_1ml'];
+                        var sum1 = 0, has1 = false, sum2 = 0, has2 = false;
+                        p1Cols.forEach(function(cid) {
+                            var inp = tr.querySelector('input[name*="[' + cid + ']"]');
+                            if (inp && inp.value.trim() !== '') {
+                                var v = parseFloat(inp.value.trim().replace(',', '.'));
+                                if (!isNaN(v)) { sum1 += v; has1 = true; }
+                            }
+                        });
+                        p2Cols.forEach(function(cid) {
+                            var inp = tr.querySelector('input[name*="[' + cid + ']"]');
+                            if (inp && inp.value.trim() !== '') {
+                                var v = parseFloat(inp.value.trim().replace(',', '.'));
+                                if (!isNaN(v)) { sum2 += v; has2 = true; }
+                            }
+                        });
+                        if (!has1 && !has2) return;
+                        var mExp = pengStr.match(/10\s*\^\s*[-–]?(\d+)/);
+                        var expNum = mExp ? parseInt(mExp[1], 10) : 1;
+                        validDils.push({ exp: expNum, peng: pengStr, sum1: sum1, sum2: sum2, has1: has1, has2: has2, total: (has1 ? sum1 : 0) + (has2 ? sum2 : 0) });
+                    });
+
+                    if (validDils.length > 0 && (!triggerEl || tName.indexOf(tblKey) !== -1 || tName.indexOf('tabel_konfirmasi_n') !== -1)) {
+                        var rumOut = pane.querySelector('input[name*="[perhitungan_rumus_n' + rep + ']"]');
+                        var hslOut = pane.querySelector('input[name*="[hasil_angka_n' + rep + ']"]');
+                        var konfRatio = getKonfirmasiRatio(pane, rep);
+                        validDils.sort(function(a, b) { return a.exp - b.exp; });
+                        var first = validDils[0];
+                        var cFirst1 = first.has1 ? (konfRatio !== null ? Math.round(first.sum1 * konfRatio) : first.sum1) : 0;
+                        var cFirst2 = first.has2 ? (konfRatio !== null ? Math.round(first.sum2 * konfRatio) : first.sum2) : 0;
+                        var firstTot = cFirst1 + cFirst2;
+                        var nPlatesFirst = (first.has1 && first.has2) ? 2 : 1;
+                        var sumTotal = firstTot;
+                        var denomFactor = nPlatesFirst;
+                        var labelParts = [String(firstTot)];
+
+                        if (validDils.length >= 2 && validDils[1].exp === first.exp + 1) {
+                            var second = validDils[1];
+                            var cSec1 = second.has1 ? (konfRatio !== null ? Math.round(second.sum1 * konfRatio) : second.sum1) : 0;
+                            var cSec2 = second.has2 ? (konfRatio !== null ? Math.round(second.sum2 * konfRatio) : second.sum2) : 0;
+                            var secTot = cSec1 + cSec2;
+                            var nPlatesSec = (second.has1 && second.has2) ? 2 : 1;
+                            sumTotal += secTot;
+                            denomFactor += 0.1 * nPlatesSec;
+                            labelParts.push(String(secTot));
+                        }
+                        var denomStr = String(denomFactor).replace('.', ',') + ' x 10^-' + first.exp;
+                        if (rumOut) {
+                            var ratioNote = (konfRatio !== null) ? (' [rasio konf ' + Math.round(konfRatio * 100) + '%]') : '';
+                            rumOut.value = '(' + labelParts.join(' + ') + ') / (' + denomStr + ')' + ratioNote;
+                        }
+                        if (hslOut) {
+                            if (sumTotal === 0) {
+                                hslOut.value = '< 1 x 10^' + first.exp;
+                            } else {
+                                var nRes = sumTotal / (denomFactor * Math.pow(10, -first.exp));
+                                hslOut.value = formatIso7218(nRes);
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 1b. PANG-MIK-02: Hitung Metode Penyaringan n1..n5 otomatis dari w1..w4
+            if (kodeTpl === 'PANG-MIK-02') {
+                var volRadio = pane.querySelector('input[name*="[volume_penyaringan]"]:checked');
+                var volLabel = volRadio ? volRadio.value : '250 mL';
+                if (volLabel === 'Lainnya') {
+                    var vLain = pane.querySelector('input[name*="[volume_penyaringan_lainnya]"]');
+                    volLabel = (vLain && vLain.value.trim()) ? vLain.value.trim() : '250 mL';
+                }
+                for (var pRep = 1; pRep <= 5; pRep++) {
+                    var pKey = 'tabel_penyaringan_n' + pRep;
+                    var pAnchor = pane.querySelector('input[name*="[' + pKey + ']"]');
+                    if (!pAnchor) continue;
+                    var pTbody = pAnchor.closest('tbody');
+                    if (!pTbody) continue;
+                    var chosen = null;
+                    pTbody.querySelectorAll('tr').forEach(function(tr) {
+                        var pengIn = tr.querySelector('input[name*="[pengenceran]"]');
+                        var pengS = pengIn ? pengIn.value.trim() : '';
+                        if (!pengS || pengS.toLowerCase().indexOf('blanko') !== -1 || pengS.toLowerCase().indexOf('kontrol') !== -1) return;
+                        var sumCol = 0, hasNum = false;
+                        ['w1', 'w2', 'w3', 'w4'].forEach(function(wc) {
+                            var wEl = tr.querySelector('input[name*="[' + wc + ']"]');
+                            if (wEl && wEl.value.trim() !== '') {
+                                var n = parseFloat(wEl.value.trim().replace(',', '.'));
+                                if (!isNaN(n)) { sumCol += n; hasNum = true; }
+                            }
+                        });
+                        if (hasNum && !chosen) {
+                            var mExp = pengS.match(/10\s*\^\s*([+-]?\d+)/);
+                            var expN = mExp ? parseInt(mExp[1], 10) : 0;
+                            var scale = Math.pow(10, -expN);
+                            chosen = { total: sumCol * scale, peng: pengS };
+                        }
+                    });
+                    if (chosen && (!triggerEl || tName.indexOf(pKey) !== -1 || tName.indexOf('volume_penyaringan') !== -1)) {
+                        var outP = pane.querySelector('input[name*="[perhitungan_n' + pRep + ']"]');
+                        if (outP) outP.value = String(chosen.total).replace('.', ',') + ' koloni / ' + volLabel;
+                    }
+                }
+            }
+
+            // 2. PANG-MIK-03: Hitung Nilai APM 3/5 Tabung otomatis dari Tabel Perhitungan APM
+            if (kodeTpl === 'PANG-MIK-03') {
+                var modeRadio = pane.querySelector('input[name*="[metode_jumlah_tabung]"]:checked');
+                var isFiveTube = modeRadio && modeRadio.value.indexOf('5') !== -1;
+                var basisRadio = pane.querySelector('input[name*="[basis_porsi]"]:checked');
+                var multFactor = (basisRadio && basisRadio.value.indexOf('1 / 0.1') === 0) ? 0.1 : 1;
+
+                var lookupMap = isFiveTube ? MPN_TABLE_5 : MPN_TABLE_3;
+                for (var nIdx = 1; nIdx <= 5; nIdx++) {
+                    var p1 = pane.querySelector('input[name*="[tabel_perhitungan_apm][0][n' + nIdx + ']"]');
+                    var p2 = pane.querySelector('input[name*="[tabel_perhitungan_apm][1][n' + nIdx + ']"]');
+                    var p3 = pane.querySelector('input[name*="[tabel_perhitungan_apm][2][n' + nIdx + ']"]');
+                    var resOut = pane.querySelector('input[name*="[tabel_perhitungan_apm][3][n' + nIdx + ']"]');
+                    if (p1 && p2 && p3 && resOut && p1.value.trim() !== '' && p2.value.trim() !== '' && p3.value.trim() !== '') {
+                        var v1 = parseInt(p1.value.trim(), 10), v2 = parseInt(p2.value.trim(), 10), v3 = parseInt(p3.value.trim(), 10);
+                        var key = v1 + '-' + v2 + '-' + v3;
+                        var baseApm = lookupMap[key] || null;
+                        if (!baseApm && !isNaN(v1) && !isNaN(v2) && !isNaN(v3)) {
+                            baseApm = solveMpnMLE([v1, v2, v3], [0.1, 0.01, 0.001], isFiveTube ? 5 : 3);
+                        }
+                        if (baseApm) {
+                            if (multFactor !== 1 && baseApm.indexOf('<') === -1 && baseApm.indexOf('>') === -1) {
+                                var numApm = parseFloat(baseApm.replace(',', '.'));
+                                if (!isNaN(numApm)) {
+                                    resOut.value = String(Math.round(numApm * multFactor * 100) / 100).replace('.', ',');
+                                }
+                            } else if (multFactor !== 1) {
+                                var prefix = baseApm.charAt(0);
+                                var nApm = parseFloat(baseApm.slice(1).trim().replace(',', '.'));
+                                resOut.value = !isNaN(nApm) ? (prefix + ' ' + String(Math.round(nApm * multFactor * 100) / 100).replace('.', ',')) : baseApm;
+                            } else {
+                                resOut.value = baseApm;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 3. PANG-MIK-04: Hitung jumlah tabung positif & APM/100 mL (10 Tabung)
+            if (kodeTpl === 'PANG-MIK-04') {
+                var all10Rows = pane.querySelectorAll('tr:has(input[name*="[tabel_apm_10tabung]"])');
+                var hasAny10 = false;
+                var posCounts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+                var stagePriority = ['Konfirmasi', 'Pelengkap', 'Penegasan', 'Penduga'];
+                var unitTabStage = {};
+                all10Rows.forEach(function(tr) {
+                    var thEl = tr.querySelector('input[name*="[tahapan]"]');
+                    var tbEl = tr.querySelector('input[name*="[tabung]"]');
+                    if (!thEl || !tbEl) return;
+                    var st = thEl.value.trim();
+                    var tb = tbEl.value.trim();
+                    for (var u = 1; u <= 5; u++) {
+                        var sEl = tr.querySelector('select[name*="[n' + u + ']"]');
+                        if (sEl && sEl.value) {
+                            hasAny10 = true;
+                            if (!unitTabStage[u]) unitTabStage[u] = {};
+                            if (!unitTabStage[u][tb]) unitTabStage[u][tb] = {};
+                            unitTabStage[u][tb][st] = sEl.value;
+                        }
+                    }
+                });
+                if (hasAny10) {
+                    for (var u = 1; u <= 5; u++) {
+                        var cnt = 0;
+                        var uFilled = 0;
+                        for (var t = 1; t <= 10; t++) {
+                            var tdMap = (unitTabStage[u] && unitTabStage[u][String(t)]) ? unitTabStage[u][String(t)] : null;
+                            if (!tdMap) continue;
+                            for (var sp = 0; sp < stagePriority.length; sp++) {
+                                var v = tdMap[stagePriority[sp]];
+                                if (v && v !== 'N/A') {
+                                    uFilled++;
+                                    if (v === '(+)') cnt++;
+                                    break;
+                                }
+                            }
+                        }
+                        if (uFilled > 0) {
+                            var jIn = pane.querySelector('input[name*="[jml_pos_n' + u + ']"]');
+                            var aIn = pane.querySelector('input[name*="[apm_100ml_n' + u + ']"]');
+                            if (jIn) jIn.value = String(cnt);
+                            if (aIn && cnt >= 0 && cnt <= 10) aIn.value = MPN_TABLE_10[cnt];
+                        }
+                    }
+                }
+            }
+
+            // Jalankan Evaluasi Kesimpulan Otomatis (MS / TMS)
+            var formId = pane.getAttribute('data-form-id');
+            var syaratStr = (pane.getAttribute('data-syarat') || '').replace(/,/g, '.');
+            evaluasiMikroPangan(pane, formId, kodeTpl, syaratStr);
+        }
+
+        function evaluasiMikroPangan(pane, formId, kodeTpl, syaratStr) {
+            var nEl = pane.querySelector('input[name*="[syarat_n]"]');
+            var cEl = pane.querySelector('input[name*="[syarat_c]"]');
+            var mEl = pane.querySelector('input[name*="[syarat_m]"]');
+            var MEl = pane.querySelector('input[name*="[syarat_M_besar]"]');
+
+            var nReq = parseInt((nEl && nEl.value ? nEl.value : '5'), 10);
+            if (isNaN(nReq) || nReq <= 0) nReq = 5;
+            var cReq = parseInt((cEl && cEl.value !== '' ? cEl.value : '0'), 10);
+            if (isNaN(cReq) || cReq < 0) cReq = 0;
+
+            var mText = mEl ? mEl.value.trim().toLowerCase() : '';
+            var MText = MEl ? MEl.value.trim().toLowerCase() : '';
+            var isQualSyarat = (mText.indexOf('negatif') !== -1 || mText.indexOf('tidak terdeteksi') !== -1 || kodeTpl === 'PANG-MIK-05' || kodeTpl === 'PANG-MIK-06' || kodeTpl === 'PANG-MIK-07');
+
+            if (isQualSyarat && (kodeTpl === 'PANG-MIK-05' || kodeTpl === 'PANG-MIK-06' || kodeTpl === 'PANG-MIK-07')) {
+                var selects = pane.querySelectorAll('select[name*="[tabel_unit_pengamatan]"][name*="[hasil_akhir]"]');
+                var totalFilled = 0, posCount = 0;
+                selects.forEach(function(sel) {
+                    var v = sel.value.trim().toLowerCase();
+                    if (v) {
+                        totalFilled++;
+                        if (v === 'positif' || v === '(+)') posCount++;
+                    }
+                });
+                if (totalFilled === 0) return;
+                if (posCount > cReq) {
+                    setKesimpulanOtomatis(formId, 'Tidak Memenuhi Syarat (TMS)', posCount + ' unit Positif melebihi batas c = ' + cReq + '.');
+                } else if (totalFilled >= nReq || totalFilled === selects.length) {
+                    setKesimpulanOtomatis(formId, 'Memenuhi Syarat (MS)', posCount + ' unit Positif dari n = ' + totalFilled + ' (c = ' + cReq + ').');
+                }
+                return;
+            }
+
+            // Kuantitatif / Penyaringan / APM (ICMSF 2-kelas / 3-kelas)
+            var isApmOrFilt = (kodeTpl === 'PANG-MIK-02' || kodeTpl === 'PANG-MIK-03' || kodeTpl === 'PANG-MIK-04');
+            var mNum = parseMikroScientific(mText, false);
+            var MNum = (MText && MText !== 'na' && MText !== '-') ? parseMikroScientific(MText, false) : NaN;
+            if (isNaN(mNum)) return;
+
+            var vals = [];
+            for (var i = 1; i <= 5; i++) {
+                var vEl = null;
+                if (kodeTpl === 'PANG-MIK-01') vEl = pane.querySelector('input[name*="[hasil_angka_n' + i + ']"]');
+                else if (kodeTpl === 'PANG-MIK-02') vEl = pane.querySelector('input[name*="[perhitungan_n' + i + ']"]');
+                else if (kodeTpl === 'PANG-MIK-03') vEl = pane.querySelector('input[name*="[tabel_perhitungan_apm][3][n' + i + ']"]');
+                else if (kodeTpl === 'PANG-MIK-04') vEl = pane.querySelector('input[name*="[apm_100ml_n' + i + ']"]');
+                if (vEl && vEl.value.trim() !== '') {
+                    var parsed = parseMikroScientific(vEl.value, isApmOrFilt && mNum <= 3);
+                    if (!isNaN(parsed)) vals.push(parsed);
+                }
+            }
+            if (vals.length === 0) return;
+
+            var overCapM = 0;
+            var between_m_M = 0;
+            vals.forEach(function(v) {
+                if (!isNaN(MNum)) {
+                    if (v > MNum) overCapM++;
+                    else if (v > mNum) between_m_M++;
+                } else {
+                    if (v > mNum) between_m_M++;
+                }
+            });
+
+            if (overCapM > 0) {
+                setKesimpulanOtomatis(formId, 'Tidak Memenuhi Syarat (TMS)', overCapM + ' unit sampel melebihi batas maksimum M.');
+            } else if (between_m_M > cReq) {
+                setKesimpulanOtomatis(formId, 'Tidak Memenuhi Syarat (TMS)', between_m_M + ' unit di atas m melebihi batas toleransi c = ' + cReq + '.');
+            } else if (vals.length >= Math.min(nReq, 5)) {
+                setKesimpulanOtomatis(formId, 'Memenuhi Syarat (MS)', 'Seluruh ' + vals.length + ' unit memenuhi kriteria n=' + nReq + ', c=' + cReq + '.');
+            }
+        }
+
+        // Quick-Fill buttons untuk PANG-MIK-05 / 06 / 07
+        document.addEventListener('click', function(e) {
+            var btnNeg = e.target.closest('.btn-pangmik-set-negatif');
+            var btnClr = e.target.closest('.btn-pangmik-set-clear');
+            if (!btnNeg && !btnClr) return;
+            var pane = (btnNeg || btnClr).closest('.form-tab-pane-uji');
+            if (!pane) return;
+            var targetVal = btnNeg ? 'Negatif' : '';
+            pane.querySelectorAll('select[name*="[tabel_unit_pengamatan]"][name*="[hasil_akhir]"]').forEach(function(sel) {
+                sel.value = targetVal;
+            });
+            hitungMikroPangan(pane, null);
         });
 
         // =========================================================================

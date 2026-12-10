@@ -1010,7 +1010,7 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
                 <?php elseif ($is_text_bobot): ?>
                     <?php $merged_text = ($raw_wz !== '' && $raw_wz !== '-' && !$is_num_like($raw_wz)) ? $raw_wz : $raw_bb; ?>
                     <td colspan="3" class="text-center"><?php echo html_escape($merged_text); ?></td>
-                <?php elseif ($is_spike_row && $raw_wz === '' && $raw_ws === '' && $raw_bb === ''): ?>
+                <?php elseif ($is_spike_row && ($raw_wz === '' || $raw_wz === '-') && ($raw_ws === '' || $raw_ws === '-') && ($raw_bb === '' || $raw_bb === '-')): ?>
                     <td colspan="3" class="text-center">-</td>
                 <?php else: ?>
                     <td class="text-right"><?php echo html_escape($w_zat); ?></td>
