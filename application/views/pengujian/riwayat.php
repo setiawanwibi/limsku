@@ -961,26 +961,6 @@
 
     <div class="riwayat-header">
 
-        <div>
-            <?php if (isset($halaman_aktif) && $halaman_aktif === 'pengujian_riwayat_saya'): ?>
-                <div class="d-flex align-items-center gap-2 mb-1">
-                    <span class="badge bg-primary px-2 py-1" style="font-size: 0.72rem;">
-                        <i class="bi bi-person-badge me-1"></i> Data Personal
-                    </span>
-                    <span class="text-muted small fw-semibold">
-                        <?php echo html_escape($this->session->userdata('nama_lengkap') ?: $this->session->userdata('username')); ?>
-                    </span>
-                </div>
-                <p class="riwayat-description">
-                    Menampilkan riwayat pengujian sampel yang khusus ditugaskan dan diproses oleh Anda sendiri.
-                </p>
-            <?php else: ?>
-                <p class="riwayat-description">
-                    Melihat riwayat dan hasil pengujian sampel yang telah diproses.
-                </p>
-            <?php endif; ?>
-        </div>
-
         <div class="d-flex align-items-center flex-wrap gap-2">
             <?php if (in_array((int)$this->session->userdata('role_id'), array(1, 4, 5), true)): ?>
                 <a href="<?php echo site_url('laporan'); ?>" class="btn btn-sm rounded-pill px-3 py-1 d-inline-flex align-items-center gap-1 shadow-sm" style="background: #f0f9ff; border: 1px solid #bae6fd; color: #0284c7; font-size: 0.78rem; font-weight: 500;">
@@ -996,17 +976,6 @@
                 <a href="<?php echo site_url('pengujian/riwayat_approval'); ?>" class="btn btn-sm rounded-pill px-3 py-1 d-inline-flex align-items-center gap-1 shadow-sm" style="background: #f0fdf4; border: 1px solid #bbf7d0; color: #16a34a; font-size: 0.78rem; font-weight: 500;">
                     <i class="bi bi-file-earmark-check"></i>
                     <span>Riwayat Approval MT</span>
-                </a>
-            <?php endif; ?>
-
-            <?php if ($bisa_pengujian_operasional): ?>
-                <a
-                    href="<?php echo site_url('pengujian/antrean'); ?>"
-                    class="riwayat-btn-antrean rounded-pill px-3 py-1 shadow-sm"
-                    style="min-height: 32px; font-size: 0.78rem; font-weight: 500;"
-                >
-                    <i class="bi bi-list-task me-1"></i>
-                    Antrean Pengujian
                 </a>
             <?php endif; ?>
         </div>

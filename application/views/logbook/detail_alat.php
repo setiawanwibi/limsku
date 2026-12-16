@@ -4,21 +4,35 @@
         color: #1e293b;
         font-size: 0.88rem;
     }
+    .logbook-alat-page .dataTables_wrapper .row:first-child {
+        padding: 14px 18px 8px 18px;
+        margin: 0;
+        align-items: center;
+    }
+    .logbook-alat-page .dataTables_wrapper .row:last-child {
+        padding: 12px 18px 14px 18px;
+        margin: 0;
+        align-items: center;
+    }
+    .logbook-alat-page table.dataTable td,
+    .logbook-alat-page table.dataTable th {
+        padding: 12px 14px !important;
+    }
     .instrument-card-box {
         background: #ffffff;
         border: 1px solid #e2e8f0;
-        border-radius: 12px;
+        border-radius: 14px;
         padding: 22px;
-        box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+        box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
     }
     .logbook-detail-table th {
         background-color: #f8fafc;
         color: #475569;
         font-weight: 700;
-        font-size: 0.76rem;
+        font-size: 0.74rem;
         text-transform: uppercase;
-        letter-spacing: 0.6px;
-        border-bottom: 2px solid #e2e8f0;
+        letter-spacing: 0.5px;
+        border-bottom: 1.5px solid #e2e8f0;
         padding: 14px 16px;
         white-space: nowrap;
     }
@@ -355,6 +369,7 @@ document.addEventListener('DOMContentLoaded', function() {
         var $tbl = $('#tabel-logbook-detail');
         if ($tbl.find('tbody tr td[colspan]').length === 0) {
             $tbl.DataTable({
+                searching: false,
                 pageLength: 10,
                 lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
                 language: {
