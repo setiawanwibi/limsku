@@ -5,14 +5,32 @@
         color: #1e293b;
         font-size: 0.85rem;
     }
+    .logbook-container .dataTables_wrapper .row:first-child {
+        padding: 14px 18px 8px 18px;
+        margin: 0;
+        align-items: center;
+    }
+    .logbook-container .dataTables_wrapper .row:last-child {
+        padding: 12px 18px 14px 18px;
+        margin: 0;
+        align-items: center;
+    }
+    .logbook-container table.dataTable td,
+    .logbook-container table.dataTable th {
+        padding: 12px 14px !important;
+    }
+    .logbook-container .btn {
+        white-space: nowrap;
+    }
 
     /* Stat Cards Minimalis */
     .stat-card-clean {
         background: #ffffff;
         border: 1px solid #e2e8f0;
-        border-radius: 10px;
+        border-radius: 14px;
         padding: 14px 18px;
-        transition: border-color 0.15s ease;
+        box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
     .stat-card-clean:hover {
         border-color: #cbd5e1;
@@ -41,8 +59,8 @@
     .logbook-container {
         background: #ffffff;
         border: 1px solid #e2e8f0;
-        border-radius: 12px;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+        border-radius: 14px;
+        box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
         overflow: hidden;
     }
 
@@ -374,6 +392,7 @@ document.addEventListener('DOMContentLoaded', function() {
         var $tbl = $('#tabel-logbook');
         if ($tbl.find('tbody tr td[colspan]').length === 0) {
             $tbl.DataTable({
+                searching: false,
                 pageLength: 10,
                 lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
                 language: {
