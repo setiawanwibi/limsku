@@ -3386,7 +3386,7 @@
                     var nVal = nettoMapT1[i] || 0;
                     var finalMg = kadarMgEl && kadarMgEl.value.trim() !== '' ? parseNum(kadarMgEl.value) : 0;
 
-                    var basisKadar = kadarHasilVal > 0 ? kadarHasilVal : etiketVal;
+                    var basisKadar = etiketVal;
                     if (nVal > 0 && W_bar > 0 && basisKadar > 0) {
                         finalMg = (nVal / W_bar) * basisKadar;
                         if (kadarMgEl && document.activeElement !== kadarMgEl) {
@@ -3824,11 +3824,23 @@
                 if (wrapVol) wrapVol.style.display = 'none';
                 if (wrapBr) wrapBr.style.display = 'none';
                 if (wrapBj) wrapBj.style.display = 'none';
+                var wrapNCemplung = pane.querySelector('[data-field-wrapper="jumlah_tablet_cemplung"]');
+                if (!wrapNCemplung && wrapBj && wrapBj.parentNode) {
+                    wrapNCemplung = document.createElement('div');
+                    wrapNCemplung.className = 'col-md-4';
+                    wrapNCemplung.setAttribute('data-field-wrapper', 'jumlah_tablet_cemplung');
+                    var tplIdx = pane.getAttribute('data-index') || '0';
+                    wrapNCemplung.innerHTML = '<label class="form-label fw-semibold small text-dark">Jumlah Tablet Cemplung (n)</label><input type="number" step="1" min="1" class="form-control form-control-sm" name="hasil[' + tplIdx + '][parameter_values][jumlah_tablet_cemplung]" value="1" placeholder="Contoh: 1 atau 10">';
+                    wrapBj.parentNode.insertBefore(wrapNCemplung, wrapBj.nextSibling);
+                }
+                if (wrapNCemplung) wrapNCemplung.style.display = '';
+                var nCemplungVal = parseNum((pane.querySelector('input[name*="[jumlah_tablet_cemplung]"]') || {}).value) || 1;
+                if (nCemplungVal <= 0) nCemplungVal = 1;
                 if (txtRumus) {
-                    txtRumus.innerHTML = '<strong>Rumus Aktif (Tablet Cemplung):</strong> Kadar (%) = (A<sub>u</sub> / A<sub>b</sub>) &times; B<sub>b</sub> &times; (F<sub>u</sub> / F<sub>b</sub>) &times; (1 / Ke) &times; K<sub>b</sub> &times; [f<sub>BM</sub>] &times; 100%<div class="mt-1 text-success fw-bold" style="font-size: 0.78rem;"><i class="bi bi-info-circle-fill me-1"></i>Keterangan Rumus Tablet Cemplung: Pada penetapan kadar tablet cemplung / effervescent / direct dissolution, pengujian menggunakan 1 tablet utuh yang dilarutkan langsung secara utuh tanpa penggerusan dan penimbangan serbuk sisa (bagian zat uji: wadah zat, wadah sisa, dan bobot uji digabung menjadi 1 tablet utuh).</div>';
+                    txtRumus.innerHTML = '<strong>Rumus Aktif (Tablet Cemplung):</strong> Kadar (%) = (A<sub>u</sub> / A<sub>b</sub>) &times; B<sub>b</sub> &times; (F<sub>u</sub> / F<sub>b</sub>) &times; (1 / Ke) &times; (K<sub>b</sub> / ' + nCemplungVal + ') &times; [f<sub>BM</sub>] &times; 100%<div class="mt-1 text-success fw-bold" style="font-size: 0.78rem;"><i class="bi bi-info-circle-fill me-1"></i>Keterangan Rumus Tablet Cemplung: Pengujian menggunakan ' + nCemplungVal + ' tablet utuh yang dilarutkan langsung (K<sub>b</sub> / n, n = ' + nCemplungVal + ').</div>';
                 }
                 if (secDescKadar) {
-                    secDescKadar.innerHTML = 'Rumus Aktif (Tablet Cemplung): Kadar = (L<sub>u</sub> / L<sub>b</sub>) &times; B<sub>b</sub> &times; (F<sub>u</sub> / F<sub>b</sub>) &times; (1 / Ke) &times; K<sub>b</sub> &times; [f<sub>BM</sub>] &times; 100%. Dilanjutkan RPD dan batas penerimaan Horwitz.';
+                    secDescKadar.innerHTML = 'Rumus Aktif (Tablet Cemplung): Kadar = (L<sub>u</sub> / L<sub>b</sub>) &times; B<sub>b</sub> &times; (F<sub>u</sub> / F<sub>b</sub>) &times; (1 / Ke) &times; (K<sub>b</sub> / ' + nCemplungVal + ') &times; [f<sub>BM</sub>] &times; 100%. Dilanjutkan RPD dan batas penerimaan Horwitz.';
                 }
                 if (labelKe) labelKe.innerHTML = 'Klaim Etiket per Tablet (Ke) [mg]';
                 if (labelKadarMg) labelKadarMg.innerHTML = 'Kadar Rata-rata per Tablet (mg/tab)';
@@ -6432,9 +6444,11 @@
 
             var kadar = 0;
             if (mode === 'tablet_cemplung') {
-                // Rumus 2: Tablet Cemplung (1 tablet utuh direct dissolution)
-                // Kadar = (Lu / Lb) * Bb_mg * (Fu / Fb) * (1 / Ke) * (Kb / 100) * FactorBM * 100%
-                kadar = (Lu / Lb) * Bb_mg * (Fu / Fb) * (1.0 / Ke) * (Kb / 100) * fBM * 100;
+                // Rumus 2: Tablet Cemplung (n tablet utuh direct dissolution)
+                // Kadar = (Lu / Lb) * Bb_mg * (Fu / Fb) * (1 / Ke) * ((Kb / n) / 100) * FactorBM * 100%
+                var nCemplung = parseNum((pane.querySelector('input[name*="[jumlah_tablet_cemplung]"]') || {}).value) || 1;
+                if (nCemplung <= 0) nCemplung = 1;
+                kadar = (Lu / Lb) * Bb_mg * (Fu / Fb) * (1.0 / Ke) * ((Kb / nCemplung) / 100) * fBM * 100;
             } else if (mode === 'sirup') {
                 // Rumus 3: Sirup / Suspensi / Cairan Oral (Vu mL atau Bu gram dengan Bobot Jenis BJ g/mL)
                 if (Bu <= 0) return 0;
@@ -6853,6 +6867,26 @@
             syncRasioBlock('rasio_ion_1', 'rasio_ion_1', 0.15);
             syncRasioBlock('rasio_ion_2', 'rasio_ion_2', 0.20);
             syncRasioBlock('rasio_ion_3', 'rasio_ion_3', 0.20);
+
+            // Auto-hitung Kadar Seri 1..5 pada GC (OB-KIM-09): konsentrasi_pengukuran * [0.03..0.07] / 5 * 1000
+            var cPengukuran = NaN;
+            var bakuRow = pane.querySelector('table tbody tr');
+            if (bakuRow) {
+                var cBakuInp = bakuRow.querySelector('input[name*="[konsentrasi]"]');
+                if (cBakuInp) cPengukuran = evalSafeExpr(cBakuInp.value);
+            }
+            if (isFinite(cPengukuran) && cPengukuran > 0) {
+                var seriFactors = [0.03, 0.04, 0.05, 0.06, 0.07];
+                pane.querySelectorAll('table tbody tr').forEach(function(tr) {
+                    var labelTxt = ((tr.querySelector('input, td:first-child') || {}).value || (tr.querySelector('td:first-child') || {}).textContent || '').toLowerCase();
+                    for (var si = 0; si < 5; si++) {
+                        if (labelTxt.indexOf('seri ' + (si + 1)) !== -1 || labelTxt === String(si + 1)) {
+                            var kInp = tr.querySelector('input[name*="[kadar]"], input[name*="[konsentrasi]"]');
+                            if (kInp) kInp.value = (cPengukuran * seriFactors[si] / 5 * 1000).toFixed(4);
+                        }
+                    }
+                });
+            }
         }
 
         function hitungBarisGCMS(tr) {

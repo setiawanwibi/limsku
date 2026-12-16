@@ -6,7 +6,7 @@
                 <i class="bi bi-list fs-4"></i>
             </button>
 
-            <span class="navbar-text fw-semibold text-dark fs-6 text-truncate topbar-title" title="<?php echo isset($judul_halaman) && !empty($judul_halaman) ? html_escape($judul_halaman) : 'Laboratory Information Management System'; ?>">
+            <span class="navbar-text fw-semibold text-dark fs-6 text-truncate topbar-title ms-2 ms-md-3" title="<?php echo isset($judul_halaman) && !empty($judul_halaman) ? html_escape($judul_halaman) : 'Laboratory Information Management System'; ?>">
                 <?php echo isset($judul_halaman) && !empty($judul_halaman) ? html_escape($judul_halaman) : 'Laboratory Information Management System'; ?>
             </span>
         </div>

@@ -994,11 +994,15 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
             ?>
             <tr>
                 <td><strong><?php echo html_escape($kat); ?></strong></td>
-                <?php if (!$is_identifikasi && $is_uji && $mode_kadar === 'tablet_cemplung'): ?>
+                <?php
+                $merge_opt = strtolower(trim((string)($p['merge_zat_uji'] ?? 'auto')));
+                if (!$is_identifikasi && $is_uji && ($merge_opt === 'merge_3' || ($merge_opt === 'auto' && $mode_kadar === 'tablet_cemplung'))):
+                    $n_cemplung = !empty($p['jumlah_tablet_cemplung']) ? (int)$p['jumlah_tablet_cemplung'] : 1;
+                ?>
                     <td colspan="3" class="text-center" style="font-size: 7.2pt; background-color: #fbfbfb;">
-                        <strong>1 Tablet Utuh</strong> (Direct Dissolution)
+                        <strong><?php echo $n_cemplung; ?> Tablet Utuh</strong> (Direct Dissolution)
                     </td>
-                <?php elseif (!$is_identifikasi && $is_uji && $mode_kadar === 'sirup'): ?>
+                <?php elseif (!$is_identifikasi && $is_uji && ($merge_opt === 'merge_2' || ($merge_opt === 'auto' && $mode_kadar === 'sirup'))): ?>
                     <td colspan="2" class="text-center" style="font-size: 7.2pt; background-color: #fbfbfb;">
                         <?php if (!empty($r['wadah_zat'])): ?>
                             <strong><?php echo html_escape((string)$r['wadah_zat']); ?></strong>

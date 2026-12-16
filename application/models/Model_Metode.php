@@ -340,6 +340,10 @@ class Model_Metode extends CI_Model
                 $this->db->where('TRIM(m.indeks_katpang)', trim($parts[0]));
                 $this->db->where('TRIM(m.jenis_pangan)', trim($parts[1]));
                 $this->db->group_end();
+                $this->db->or_group_start();
+                $this->db->where('TRIM(m.kategori_pangan)', trim($parts[0]));
+                $this->db->where('TRIM(m.jenis_pangan)', trim($parts[1]));
+                $this->db->group_end();
             }
             $this->db->group_end();
         }
@@ -667,7 +671,7 @@ class Model_Metode extends CI_Model
                     'indeks_katpang'  => $idx,
                     'kategori_pangan' => $kp,
                     'jenis_pangan'    => $jp,
-                    'filter_value'    => ($idx === '06.2.1') ? $label : (($idx !== '' && $idx !== '-') ? $idx : $kp),
+                    'filter_value'    => $label,
                     'total_parameter' => 0
                 );
             }

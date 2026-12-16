@@ -385,8 +385,10 @@ class Pengujian extends MY_Controller
                 redirect('pengujian/pilih_form/' . $sample_id . '?jenis=' . urlencode($jenis_pengujian) . '&zat_aktif=' . urlencode($nama_zat_aktif));
             }
 
-            // Validasi konsistensi Zat Aktif
-            if ($jenis_pengujian !== 'Mikrobiologi' && trim(preg_replace('/\s+/', ' ', (string)$metode_item['nama_zat_aktif'])) !== trim(preg_replace('/\s+/', ' ', (string)$nama_zat_aktif))) {
+            // Validasi konsistensi Zat Aktif (izinkan parameter lintas zat aktif seperti EG/DEG: MET-OB-EG-01, MET-OB-DEG-01)
+            $kode_metode_item = strtoupper(trim((string)($metode_item['kode_metode'] ?? '')));
+            $is_cross_param   = in_array($kode_metode_item, array('MET-OB-EG-01', 'MET-OB-DEG-01'), true);
+            if ($jenis_pengujian !== 'Mikrobiologi' && !$is_cross_param && trim(preg_replace('/\s+/', ' ', (string)$metode_item['nama_zat_aktif'])) !== trim(preg_replace('/\s+/', ' ', (string)$nama_zat_aktif))) {
                 $this->session->set_flashdata('pesan_gagal', 'Seluruh parameter dalam 1 sesi harus berasal dari zat aktif yang sama (' . html_escape($nama_zat_aktif) . ').');
                 redirect('pengujian/pilih_form/' . $sample_id . '?jenis=' . urlencode($jenis_pengujian) . '&zat_aktif=' . urlencode($nama_zat_aktif));
             }
