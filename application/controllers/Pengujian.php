@@ -2127,6 +2127,21 @@ class Pengujian extends MY_Controller
         if ($kode === 'KOS-KIM-09') {
             return array('view' => 'pengujian/cetak_lcp_gc_kosmetik', 'audit' => '', 'template' => $kode);
         }
+        if ($kode === 'OT-MIK-01') {
+            return array('view' => 'pengujian/cetak_lcp_alt_farmasi', 'audit' => 'VIEW_LCP_ALT_OT', 'template' => $kode);
+        }
+        if ($kode === 'OT-MIK-02') {
+            return array('view' => 'pengujian/cetak_lcp_akk_farmasi', 'audit' => 'VIEW_LCP_AKK_OT', 'template' => $kode);
+        }
+        if ($kode === 'OT-MIK-03') {
+            return array('view' => 'pengujian/cetak_lcp_semi_kuantitatif_ot', 'audit' => 'VIEW_LCP_SEMI_KUANTITATIF_OT', 'template' => $kode);
+        }
+        if ($kode === 'OT-MIK-04') {
+            return array('view' => 'pengujian/cetak_lcp_kualitatif', 'audit' => 'VIEW_LCP_KUALITATIF_OT', 'template' => $kode);
+        }
+        if ($kode === 'OT-MIK-05') {
+            return array('view' => 'pengujian/cetak_lcp_clostridia_ot', 'audit' => 'VIEW_LCP_CLOSTRIDIA_OT', 'template' => $kode);
+        }
         if (in_array($kode, array('PANG-KIM-07', 'PANG-KIM-08', 'KOS-KIM-10'), TRUE)) {
             return array('view' => 'pengujian/cetak_lcp_icpms_pangan', 'audit' => '', 'template' => $kode);
         }
@@ -2159,6 +2174,9 @@ class Pengujian extends MY_Controller
         }
         if (in_array($kode, array('OB-KIM-12', 'KIM-12'), TRUE) || stripos($nama_tpl, 'bobot jenis') !== FALSE || stripos($nama_uji, 'bobot jenis') !== FALSE || stripos($nama_uji, 'bj') !== FALSE || stripos($sop, 'F.01A.28') !== FALSE) {
             return array('view' => 'pengujian/cetak_lcp_bobot_jenis', 'audit' => 'VIEW_LCP_BOBOT_JENIS', 'template' => $kode ?: 'OB-KIM-12');
+        }
+        if (in_array($kode, array('OB-KIM-13', 'KIM-13'), TRUE) || stripos($nama_tpl, 'titrimetri') !== FALSE || stripos($nama_uji, 'titrimetri') !== FALSE || stripos($nama_uji, 'titrasi') !== FALSE || stripos($sop, 'F.01A.07') !== FALSE) {
+            return array('view' => 'pengujian/cetak_lcp_titrimetri', 'audit' => 'VIEW_LCP_TITRIMETRI', 'template' => $kode ?: 'OB-KIM-13');
         }
 
         // Deteksi otomatis dari struktur key payload data_hasil (ketika template_id = 0 / NULL di test_results)
