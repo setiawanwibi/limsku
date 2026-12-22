@@ -1133,7 +1133,7 @@ document.addEventListener('DOMContentLoaded', function() {
     /* Buat satu DataTable */
     var tabelSampel = $('#tabel-sampel').DataTable({
 
-        order: [[0, 'asc']],
+        order: [],
 
         /* Maksimal 10 data per halaman */
         pageLength: 10,

@@ -839,7 +839,17 @@
                                                 <span class="badge bg-primary px-2 py-1"><i class="bi bi-link-45deg me-1"></i> Data Master Metode Monografi Terhubung</span>
                                                 <strong class="text-dark fs-6"><?php echo html_escape($card_param); ?></strong>
                                             </div>
-                                            <div class="d-flex align-items-center gap-2">
+                                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                                <?php
+                                                    $tpl_kode_btn = strtoupper((string)($f['kode_template'] ?? ''));
+                                                    $tpl_nama_btn = strtolower((string)($f['nama_template'] ?? ''));
+                                                    $is_kckt_tpl_btn = (in_array($tpl_kode_btn, array('OB-KIM-08', 'KIM-08'), true) || strpos($tpl_nama_btn, 'kromatografi cair') !== false || strpos($tpl_nama_btn, 'kckt') !== false || strpos($tpl_nama_btn, 'hplc') !== false);
+                                                ?>
+                                                <?php if ($is_identifikasi && $is_kckt_tpl_btn): ?>
+                                                    <button type="button" class="btn btn-xs btn-success rounded-pill px-2 py-1 btn-ambil-pk-kckt d-inline-flex align-items-center gap-1" style="font-size: 0.72rem; font-weight: 600;" data-form-id="<?php echo $f['id']; ?>" title="Ambil otomatis alat, reagen, baku, kondisi HPLC, & tabel penimbangan dari PK KCKT">
+                                                        <i class="bi bi-arrow-down-circle"></i><span>Ambil Data dari PK KCKT</span>
+                                                    </button>
+                                                <?php endif; ?>
                                                 <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-1 btn-open-copy-preparasi d-inline-flex align-items-center gap-1" style="font-size: 0.72rem; font-weight: 500;" data-form-id="<?php echo $f['id']; ?>" data-template-id="<?php echo !empty($f['template_id']) ? $f['template_id'] : 0; ?>" data-template-nama="<?php echo html_escape($f['nama_template'] ?: $card_param); ?>" title="Salin alat, reagen, baku, dan kondisi preparasi dari sampel lain"><i class="bi bi-copy"></i><span>Salin Preparasi</span></button>
                                                 <small class="text-muted"><i class="bi bi-qr-code me-1"></i>Kode: <code><?php echo html_escape($f['kode_metode'] ?: '-'); ?></code></small>
                                             </div>
@@ -865,11 +875,12 @@
                                     </div>
 
                                     <!-- Pilihan Alat & Reagen dengan Live Info Panel Data Terkait -->
+                                    <?php $is_alat_wajib_kimia = (stripos((string)($sesi['jenis_pengujian'] ?? ''), 'mikro') === FALSE); ?>
                                     <div class="row g-3 mb-4 p-3 bg-light rounded border">
                                         <div class="col-md-6">
-                                            <label class="form-label d-flex align-items-center justify-content-between mb-1">
-                                                <span><i class="bi bi-tools text-primary me-1"></i> Alat Laboratorium yang Digunakan</span>
-                                                <small class="text-muted fw-normal">Pilih satu atau lebih</small>
+                                            <label for="alat_ids_<?php echo $f['id']; ?>" class="form-label d-flex align-items-center justify-content-between mb-1">
+                                                <span><i class="bi bi-tools text-primary me-1"></i> Alat Laboratorium yang Digunakan <?php if ($is_alat_wajib_kimia): ?><span class="text-danger">*</span><?php endif; ?></span>
+                                                <small class="<?php echo $is_alat_wajib_kimia ? 'text-danger fw-semibold' : 'text-muted fw-normal'; ?>"><?php echo $is_alat_wajib_kimia ? 'Wajib pilih min. 1 alat' : 'Pilih satu atau lebih'; ?></small>
                                             </label>
 
                                             <!-- Searchable Container Alat -->
@@ -882,7 +893,7 @@
                                                     </button>
                                                 </div>
 
-                                                <select class="form-select searchable-picker-select select-alat-instrument" name="forms[<?php echo $f['id']; ?>][alat_ids][]" multiple size="4" data-target-info="#info-alat-<?php echo $f['id']; ?>">
+                                                <select id="alat_ids_<?php echo $f['id']; ?>" class="form-select searchable-picker-select select-alat-instrument" name="forms[<?php echo $f['id']; ?>][alat_ids][]" multiple size="4" data-target-info="#info-alat-<?php echo $f['id']; ?>" <?php echo $is_alat_wajib_kimia ? 'required data-wajib-label="Alat Laboratorium yang Digunakan"' : ''; ?>>
                                                     <?php if (!empty($daftar_alat)): ?>
                                                         <?php foreach ($daftar_alat as $alat): ?>
                                                             <option value="<?php echo $alat['id']; ?>" <?php echo in_array($alat['id'], $saved_alat_ids) ? 'selected' : ''; ?>
@@ -991,6 +1002,19 @@
                                         <?php if (isset($schema['sections']) && is_array($schema['sections'])): ?>
 
                                             <!-- Render Skema Terstruktur Berseksi (LCP Resmi Spesifikasi) -->
+                                            <?php
+                                                $form_has_bobot_table = false;
+                                                foreach ($schema['sections'] as $chk_sec) {
+                                                    if (!empty($chk_sec['fields']) && is_array($chk_sec['fields'])) {
+                                                        foreach ($chk_sec['fields'] as $chk_fld) {
+                                                            if (in_array($chk_fld['id'] ?? '', array('tabel_hplc', 'tabel_preparasi'), true)) {
+                                                                $form_has_bobot_table = true;
+                                                                break 2;
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            ?>
                                             <?php foreach ($schema['sections'] as $sec): ?>
                                                 <?php
                                                     $sec_id = $sec['id'] ?? '';
@@ -1033,6 +1057,43 @@
                                                     if ($is_identifikasi && $is_kadar_sec) {
                                                         $sec_title = 'Hasil Pengujian & Pustaka Acuan (Identifikasi)';
                                                         $sec_desc  = 'Catatan hasil pengamatan uji identifikasi kualitatif dan verifikasi kesesuaian terhadap pustaka acuan resmi.';
+                                                    }
+
+                                                    // Inject Fase Gerak Table & Parameter KCKT pada LCP Disolusi (OB-KIM-06 / OB-KIM-14)
+                                                    if ($sec_id === 'info_baku_dan_analisis' && !empty($sec['fields']) && is_array($sec['fields'])) {
+                                                        $existing_dis_ids = array();
+                                                        foreach ($sec['fields'] as $df) {
+                                                            if (!empty($df['id'])) $existing_dis_ids[] = $df['id'];
+                                                        }
+                                                        $extra_dis_fields = array(
+                                                            array('id' => 'kolom_dimensi', 'label' => 'Kolom KCKT (Ukuran partikel µm, mm x cm, material)', 'type' => 'text', 'placeholder' => 'Contoh: C18 5 µm (4.6 mm x 25 cm)'),
+                                                            array('id' => 'tipe_elusi', 'label' => 'Tipe Fase Gerak', 'type' => 'select', 'options' => array('Isokratik', 'Gradient'), 'default' => 'Isokratik'),
+                                                            array('id' => 'fase_gerak_isokratik', 'label' => 'Fase Gerak Isokratik / Fase Gerak', 'type' => 'text', 'placeholder' => 'Contoh: Metanol : Dapar Fosfat pH 6.8 (60 : 40)'),
+                                                            array('id' => 'tabel_gradient', 'label' => 'Tabel Program Fase Gerak (seperti pada Identifikasi / KCKT)', 'type' => 'table', 'columns' => array(
+                                                                array('id' => 'waktu_menit', 'label' => 'Waktu (menit)', 'type' => 'number', 'step' => 'any'),
+                                                                array('id' => 'fase_a', 'label' => 'Fase Gerak A (%)', 'type' => 'number', 'step' => 'any'),
+                                                                array('id' => 'fase_b', 'label' => 'Fase Gerak B (%)', 'type' => 'number', 'step' => 'any'),
+                                                                array('id' => 'fase_c', 'label' => 'Fase Gerak C (%)', 'type' => 'number', 'step' => 'any'),
+                                                                array('id' => 'laju_alir', 'label' => 'Laju Alir (mL/menit)', 'type' => 'number', 'step' => 'any')
+                                                            ), 'default_rows' => array(
+                                                                array('waktu_menit' => '0', 'fase_a' => '', 'fase_b' => '', 'fase_c' => '', 'laju_alir' => '1.0'),
+                                                                array('waktu_menit' => '5', 'fase_a' => '', 'fase_b' => '', 'fase_c' => '', 'laju_alir' => '1.0'),
+                                                                array('waktu_menit' => '15', 'fase_a' => '', 'fase_b' => '', 'fase_c' => '', 'laju_alir' => '1.0'),
+                                                                array('waktu_menit' => '20', 'fase_a' => '', 'fase_b' => '', 'fase_c' => '', 'laju_alir' => '1.0')
+                                                            )),
+                                                            array('id' => 'laju_alir', 'label' => 'Laju Alir (mL/menit)', 'type' => 'number', 'step' => 'any', 'placeholder' => 'Contoh: 1.0'),
+                                                            array('id' => 'pelarut_blanko', 'label' => 'Pelarut / Blanko', 'type' => 'text', 'placeholder' => 'Contoh: Media Disolusi / Fase Gerak'),
+                                                            array('id' => 'kondisi_analisis', 'label' => 'Kondisi Analisis', 'type' => 'select', 'options' => array('Sesuai prosedur', 'Adjusment'), 'default' => 'Sesuai prosedur'),
+                                                            array('id' => 'kondisi_adjusment', 'label' => 'Kondisi Adjusment (jika ada)', 'type' => 'text'),
+                                                            array('id' => 'kromatogram_uks', 'label' => 'Kromatogram UKS', 'type' => 'select', 'options' => array('Terlampir', 'Tidak Diperlukan'), 'default' => 'Terlampir'),
+                                                            array('id' => 'kromatogram_pelarut', 'label' => 'Kromatogram Pelarut', 'type' => 'select', 'options' => array('Terlampir', 'Tidak Diperlukan'), 'default' => 'Terlampir'),
+                                                            array('id' => 'kromatogram_baku_bracket', 'label' => 'Kromatogram Baku Bracket', 'type' => 'select', 'options' => array('Terlampir', 'Tidak Diperlukan'), 'default' => 'Terlampir')
+                                                        );
+                                                        foreach ($extra_dis_fields as $edf) {
+                                                            if (!in_array($edf['id'], $existing_dis_ids, true)) {
+                                                                $sec['fields'][] = $edf;
+                                                            }
+                                                        }
                                                     }
                                                 ?>
                                                 <div class="parameter-section mb-4" id="sec_<?php echo $f['id']; ?>_<?php echo html_escape($sec_id); ?>" data-section-id="<?php echo html_escape($sec_id); ?>">
@@ -1092,7 +1153,7 @@
                                                                 ?>
                                                                 <?php
                                                                     $fld_id = isset($fld['id']) ? $fld['id'] : '';
-                                                                    if (empty($fld_id) || stripos($fld_id, 'kesimpulan') !== false) continue;
+                                                                    if (empty($fld_id) || $fld_id === 'tolerance_limit' || stripos($fld_id, 'kesimpulan') !== false) continue;
 
                                                                     $fld_label = isset($fld['label']) ? $fld['label'] : ucwords(str_replace('_', ' ', $fld_id));
                                                                     $fld_type = isset($fld['type']) ? $fld['type'] : 'text';
@@ -1141,8 +1202,15 @@
                                                                     if (($raw_val === '' || $raw_val === null)) {
                                                                         if (($fld_id === 'pustaka_metode' || $fld_id === 'pustaka_acuan') && !empty($f['pustaka_acuan'])) {
                                                                             $raw_val = $f['pustaka_acuan'];
-                                                                        } elseif (($fld_id === 'syarat' || $fld_id === 'persyaratan') && !empty($f['persyaratan'])) {
-                                                                            $raw_val = $f['persyaratan'];
+                                                                        } elseif (in_array($fld_id, array('syarat', 'persyaratan', 'syarat_kadar', 'syarat_mutu'), true)) {
+                                                                            $sumber_syarat = !empty($saved_param_values['syarat'])
+                                                                                ? $saved_param_values['syarat']
+                                                                                : (!empty($saved_param_values['persyaratan'])
+                                                                                    ? $saved_param_values['persyaratan']
+                                                                                    : (!empty($f['persyaratan']) ? $f['persyaratan'] : (($card_syarat !== '-' && $card_syarat !== '') ? $card_syarat : '')));
+                                                                            if ($sumber_syarat !== '') {
+                                                                                $raw_val = $sumber_syarat;
+                                                                            }
                                                                         }
                                                                     }
 
@@ -1167,6 +1235,36 @@
                                                                 ?>
 
                                                                 <?php if ($fld_type === 'table'): ?>
+                                                                    <?php
+                                                                        if ($fld_id === 'tabel_hplc' && !empty($fld['columns']) && is_array($fld['columns'])) {
+                                                                            $norm_cols = array();
+                                                                            $has_rumus_fp_col = false;
+                                                                            foreach ($fld['columns'] as $chk_c) {
+                                                                                if (($chk_c['id'] ?? '') === 'rumus_faktor_pengenceran') {
+                                                                                    $has_rumus_fp_col = true;
+                                                                                    break;
+                                                                                }
+                                                                            }
+                                                                            foreach ($fld['columns'] as $orig_c) {
+                                                                                if (isset($orig_c['label']) && stripos($orig_c['label'], '(g)') !== false) {
+                                                                                    $orig_c['label'] = str_ireplace('(g)', '(mL)', $orig_c['label']);
+                                                                                }
+                                                                                if (($orig_c['id'] ?? '') === 'faktor_pengenceran') {
+                                                                                    $orig_c['type'] = 'text';
+                                                                                }
+                                                                                $norm_cols[] = $orig_c;
+                                                                                if (($orig_c['id'] ?? '') === 'faktor_pengenceran' && !$has_rumus_fp_col) {
+                                                                                    $norm_cols[] = array(
+                                                                                        'id'          => 'rumus_faktor_pengenceran',
+                                                                                        'label'       => 'Rumus Faktor Pengenceran',
+                                                                                        'type'        => 'text',
+                                                                                        'placeholder' => 'Contoh: 100/5 atau (50/5)*(25/5)'
+                                                                                    );
+                                                                                }
+                                                                            }
+                                                                            $fld['columns'] = $norm_cols;
+                                                                        }
+                                                                    ?>
                                                                     <!-- Subtabel Pengamatan (Matriks Bertahap) -->
                                                                     <div class="col-12 <?php echo $cond_class; ?>" <?php echo !empty($cond_style) ? 'style="' . $cond_style . '"' : ''; ?>>
                                                                         <label class="form-label fw-semibold"><?php echo html_escape($fld_label); ?></label>
@@ -1176,7 +1274,7 @@
                                                                                     <tr>
                                                                                         <?php foreach ($fld['columns'] as $col): ?>
                                                                                             <?php $is_col_tahap = (!empty($col['readonly']) || $col['id'] === 'tahap'); ?>
-                                                                                            <th class="small <?php echo $is_col_tahap ? '' : 'text-nowrap'; ?>" style="<?php echo $is_col_tahap ? 'min-width: 140px;' : 'min-width: 110px;'; ?>">
+                                                                                            <th class="small <?php echo $is_col_tahap ? '' : 'text-nowrap'; ?>" style="<?php echo $is_col_tahap ? 'min-width: 140px;' : (($col['id'] === 'rumus_faktor_pengenceran') ? 'min-width: 165px;' : 'min-width: 110px;'); ?>">
                                                                                                 <?php echo html_escape($col['label']); ?>
                                                                                             </th>
                                                                                         <?php endforeach; ?>
@@ -1372,11 +1470,11 @@
                                                                                                         <?php else: ?>
                                                                                                             <input
                                                                                                                 type="<?php echo $c_type; ?>"
-                                                                                                                class="form-control form-control-sm <?php echo ($is_lambda_bk_top || $is_lambda_zu_top) ? 'sync-merged-lambda-source' : ''; ?>"
+                                                                                                                class="form-control form-control-sm <?php echo ($is_lambda_bk_top || $is_lambda_zu_top) ? 'sync-merged-lambda-source' : ''; ?> <?php echo ($c_id === 'rumus_faktor_pengenceran') ? 'input-rumus-fp' : ''; ?>"
                                                                                                                 data-tbl="<?php echo html_escape($fld_id); ?>"
                                                                                                                 name="forms[<?php echo $f['id']; ?>][hasil][<?php echo $fld_id; ?>][<?php echo $r_idx; ?>][<?php echo $c_id; ?>]"
                                                                                                                 value="<?php echo html_escape((string)$c_val); ?>"
-                                                                                                                placeholder="<?php echo ($is_identifikasi || $is_gcms_bobot_col) ? 'Input teks/angka...' : ''; ?>"
+                                                                                                                placeholder="<?php echo html_escape($c_id === 'rumus_faktor_pengenceran' ? 'Contoh: 100/5 atau (50/5)*(25/5)' : (($is_identifikasi || $is_gcms_bobot_col) ? 'Input teks/angka...' : '')); ?>"
                                                                                                             >
                                                                                                         <?php endif; ?>
                                                                                                     <?php endif; ?>
@@ -1689,9 +1787,13 @@
                                                                                 if ($is_locked) {
                                                                                     $val_text = $fld['locked_value'];
                                                                                 }
-                                                                                $is_readonly = !empty($fld['readonly']) || $is_fk_final || $is_locked;
+                                                                                $is_bobot_baku_auto = ($fld_id === 'bobot_baku_mg' && !empty($form_has_bobot_table));
+                                                                                $is_readonly = !empty($fld['readonly']) || $is_fk_final || $is_locked || $is_bobot_baku_auto;
                                                                                 $is_bm_field = ($fld_id === 'faktor_konversi_bm');
                                                                                 $is_fk_tambahan = ($fld_id === 'faktor_pengali_tambahan');
+                                                                                if ($is_bobot_baku_auto) {
+                                                                                    $fld_ph = 'Otomatis diambil dari tabel';
+                                                                                }
                                                                             ?>
                                                                             <input
                                                                                 type="<?php echo ($fld_type === 'number' ? 'number' : ($fld_type === 'date' ? 'date' : 'text')); ?>"
@@ -4152,7 +4254,7 @@
             var str = String(expr).trim();
             if (str === '') return 1.0;
 
-            str = str.replace(/,/g, '.');
+            str = str.replace(/,/g, '.').replace(/[×xX]/g, '*').replace(/[:÷]/g, '/');
 
             if (!isNaN(str) && !isNaN(parseFloat(str))) {
                 var num = parseFloat(str);
@@ -4170,6 +4272,22 @@
                 }
             } catch (e) {}
             return 1.0;
+        }
+
+        function evalFPFormulaStrict(expr) {
+            if (expr === null || expr === undefined) return null;
+            var str = String(expr).trim();
+            if (str === '') return null;
+            str = str.replace(/,/g, '.').replace(/[×xX]/g, '*').replace(/[:÷]/g, '/');
+            if (!/^[0-9\.\s\(\)\+\-\*\/]+$/.test(str)) return null;
+            if (/[\+\-\*\/\(\.]$/.test(str)) return null;
+            try {
+                var res = Function('"use strict"; return (' + str + ');')();
+                if (typeof res === 'number' && !isNaN(res) && isFinite(res) && res > 0) {
+                    return parseFloat(res.toPrecision(12));
+                }
+            } catch (e) {}
+            return null;
         }
 
         // Helper update badge live preview hasil hitung BM di formulir
@@ -6544,6 +6662,44 @@
                 return;
             }
 
+            // Jika pengguna memasukkan rumus faktor pengenceran, evaluasi langsung ke kolom Faktor Pengenceran
+            if (targetName.indexOf('[rumus_faktor_pengenceran]') !== -1) {
+                var tr = e.target.closest('tr');
+                if (tr) {
+                    var fpEl = tr.querySelector('input[name*="[faktor_pengenceran]"]');
+                    var cEl = tr.querySelector('input[name*="[konsentrasi]"]');
+                    var fpVal = evalFPFormulaStrict(e.target.value);
+                    if (fpEl && fpVal !== null) {
+                        fpEl.value = fpVal.toString();
+                    } else if (fpEl && e.target.value.trim() === '') {
+                        fpEl.value = '';
+                    }
+                    if (cEl) delete cEl.dataset.manualEdited;
+                }
+                hitungHPLC();
+                hitungSpektrofotometri();
+                return;
+            }
+
+            // Sinkronisasi otomatis Syarat -> Syarat Persyaratan Kadar jika syarat diubah
+            if (targetName.indexOf('[syarat]') !== -1 || targetName.indexOf('[persyaratan]') !== -1) {
+                var paneSyr = e.target.closest('.form-tab-pane-uji');
+                if (paneSyr) {
+                    var syrKadarInp = paneSyr.querySelector('input[name*="[syarat_kadar]"]');
+                    if (syrKadarInp && !syrKadarInp.dataset.manualEdited) {
+                        syrKadarInp.value = e.target.value;
+                    }
+                }
+            }
+
+            if (targetName.indexOf('[syarat_kadar]') !== -1) {
+                if (e.target.value.trim() === '') {
+                    delete e.target.dataset.manualEdited;
+                } else {
+                    e.target.dataset.manualEdited = 'true';
+                }
+            }
+
             // Jika pengguna mengedit faktor pengenceran
             if (targetName.indexOf('[faktor_pengenceran]') !== -1) {
                 var tr = e.target.closest('tr');
@@ -7889,290 +8045,6 @@
                         var nextRow = allRows[rowIndex + 1];
                         var nextCells = Array.from(nextRow.querySelectorAll('td'));
                         if (nextCells[colIndex]) {
-                            targetInput = nextCells[colIndex].querySelector('input:not([type="hidden"]):not([disabled]):not([readonly])');
-                        }
-                    }
-                    // Jika tidak ada di kolom sama persis, gunakan input berikutnya secara sekuensial
-                    if (!targetInput && curIndex + 1 < allInputsInTable.length) {
-                        targetInput = allInputsInTable[curIndex + 1];
-                    }
-                } else if (isArrowUp) {
-                    e.preventDefault();
-                    // Pindah ke baris persis di atasnya pada kolom yang sama (Excel style)
-                    if (rowIndex > 0) {
-                        var prevRow = allRows[rowIndex - 1];
-                        var prevCells = Array.from(prevRow.querySelectorAll('td'));
-                        if (prevCells[colIndex]) {
-                            targetInput = prevCells[colIndex].querySelector('input:not([type="hidden"]):not([disabled]):not([readonly])');
-                        }
-                    }
-                    // Jika tidak ada di kolom sama persis, gunakan input sebelumnya secara sekuensial
-                    if (!targetInput && curIndex > 0) {
-                        targetInput = allInputsInTable[curIndex - 1];
-                    }
-                } else if (isArrowRight) {
-                    if (curIndex + 1 < allInputsInTable.length) {
-                        e.preventDefault();
-                        targetInput = allInputsInTable[curIndex + 1];
-                    }
-                } else if (isArrowLeft) {
-                    if (curIndex > 0) {
-                        e.preventDefault();
-                        targetInput = allInputsInTable[curIndex - 1];
-                    }
-                }
-
-                if (targetInput) {
-                    targetInput.focus();
-                    if (targetInput.select && typeof targetInput.select === 'function') {
-                        targetInput.select(); // Auto-select text saat mendarat di cell seperti Excel
-                    }
-                }
-            });
-        }
-
-        initExcelTableNavigation();
-
-        // =========================================================================
-        // FITUR SALIN PREPARASI DARI SAMPEL LAIN (COPY / CLONE PREPARATION)
-        // Membantu penguji menguji multiple sample dengan preparasi yang sama
-        // =========================================================================
-        var currentCopyTargetFormId = null;
-        var currentCopyTargetTemplateId = null;
-        var cacheRiwayatPreparasi = [];
-
-        var modalCopyPreparasiEl = document.getElementById('modalCopyPreparasi');
-        var modalCopyPreparasi = modalCopyPreparasiEl ? new bootstrap.Modal(modalCopyPreparasiEl) : null;
-        var tbodyModalPreparasi = document.getElementById('tbodyModalPreparasi');
-        var inputCariPreparasi = document.getElementById('inputCariRiwayatPreparasi');
-        var btnResetSearchPreparasi = document.getElementById('btnResetSearchPreparasi');
-        var loadingRiwayatPreparasi = document.getElementById('loadingRiwayatPreparasi');
-        var emptyRiwayatPreparasi = document.getElementById('emptyRiwayatPreparasi');
-        var containerTabelPreparasi = document.getElementById('containerTabelPreparasi');
-        var modalCopySubtitle = document.getElementById('modalCopySubtitle');
-        var modalPreparasiCounter = document.getElementById('modalPreparasiCounter');
-
-        // Buka modal salin preparasi saat tombol diklik
-        document.addEventListener('click', function(e) {
-            var btn = e.target.closest('.btn-open-copy-preparasi');
-            if (!btn) return;
-
-            currentCopyTargetFormId = btn.getAttribute('data-form-id');
-            currentCopyTargetTemplateId = btn.getAttribute('data-template-id');
-            var tplNama = btn.getAttribute('data-template-nama') || 'Parameter';
-
-            if (!currentCopyTargetTemplateId || currentCopyTargetTemplateId === '0') {
-                alert('Template form ini belum memiliki ID terdaftar.');
-                return;
-            }
-
-            if (modalCopySubtitle) {
-                modalCopySubtitle.textContent = 'Parameter: ' + tplNama;
-            }
-
-            if (modalCopyPreparasi) {
-                modalCopyPreparasi.show();
-                muatRiwayatPreparasi(currentCopyTargetTemplateId);
-            }
-        });
-
-        // Ambil data riwayat via AJAX
-        function muatRiwayatPreparasi(templateId) {
-            if (!tbodyModalPreparasi) return;
-
-            tbodyModalPreparasi.innerHTML = '';
-            if (loadingRiwayatPreparasi) loadingRiwayatPreparasi.classList.remove('d-none');
-            if (emptyRiwayatPreparasi) emptyRiwayatPreparasi.classList.add('d-none');
-            if (containerTabelPreparasi) containerTabelPreparasi.classList.add('d-none');
-            if (inputCariPreparasi) inputCariPreparasi.value = '';
-
-            var currentSessionId = '<?php echo $sesi['id']; ?>';
-            var url = '<?php echo site_url("pengujian/ajax_riwayat_preparasi"); ?>?template_id=' + templateId + '&session_id=' + currentSessionId;
-
-            fetch(url)
-                .then(function(res) { return res.json(); })
-                .then(function(data) {
-                    if (loadingRiwayatPreparasi) loadingRiwayatPreparasi.classList.add('d-none');
-                    if (data.status === 'success' && data.data && data.data.length > 0) {
-                        cacheRiwayatPreparasi = data.data;
-                        renderTabelRiwayatPreparasi(cacheRiwayatPreparasi);
-                        if (containerTabelPreparasi) containerTabelPreparasi.classList.remove('d-none');
-                    } else {
-                        cacheRiwayatPreparasi = [];
-                        if (emptyRiwayatPreparasi) emptyRiwayatPreparasi.classList.remove('d-none');
-                    }
-                })
-                .catch(function(err) {
-                    if (loadingRiwayatPreparasi) loadingRiwayatPreparasi.classList.add('d-none');
-                    if (emptyRiwayatPreparasi) {
-                        emptyRiwayatPreparasi.innerHTML = '<div class="text-danger"><i class="bi bi-exclamation-triangle fs-3 d-block mb-1"></i>Gagal memuat riwayat: ' + err.message + '</div>';
-                        emptyRiwayatPreparasi.classList.remove('d-none');
-                    }
-                });
-        }
-
-        // Render data baris riwayat ke card list modal yang clean & modern
-        function renderTabelRiwayatPreparasi(items) {
-            if (!tbodyModalPreparasi) return;
-            var html = '';
-
-            items.forEach(function(item, idx) {
-                var alatCount = item.alat_ids ? item.alat_ids.length : 0;
-                var reagenCount = item.reagen_ids ? item.reagen_ids.length : 0;
-
-                html += '<div class="card border rounded-3 p-3 bg-white shadow-sm mb-2" style="transition: all 0.2s ease;">' +
-                        '  <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">' +
-                        '    <div style="flex: 1 1 260px;">' +
-                        '      <div class="d-flex align-items-center gap-2 mb-1">' +
-                        '        <strong class="text-dark" style="font-size: 0.92rem;">' + escapeHtml(item.nama_sampel) + '</strong>' +
-                        '        <span class="badge bg-secondary-subtle text-secondary font-monospace" style="font-size: 0.68rem;">' + escapeHtml(item.kode_sampel) + '</span>' +
-                        '      </div>' +
-                        '      <div class="d-flex align-items-center flex-wrap gap-2 text-muted" style="font-size: 0.74rem;">' +
-                        '        <span><i class="bi bi-calendar3 me-1"></i>' + escapeHtml(item.tanggal_display) + '</span>' +
-                        '        <span>&bull;</span>' +
-                        '        <span><i class="bi bi-person me-1"></i>' + escapeHtml(item.nama_penguji) + '</span>' +
-                        '      </div>' +
-                        '    </div>' +
-                        '    <div class="d-flex align-items-center flex-wrap gap-2">' +
-                        '      <div class="text-end d-none d-sm-block me-2">' +
-                        '        <div class="badge bg-light text-dark border px-2 py-1 mb-1 d-block text-truncate" style="max-width: 200px;">' + escapeHtml(item.info_baku) + '</div>' +
-                        '        <div class="text-muted" style="font-size: 0.70rem;">' +
-                        '          <span class="text-primary fw-semibold">' + alatCount + ' alat</span> &bull; <span class="text-info fw-semibold">' + reagenCount + ' reagen</span>' +
-                        '        </div>' +
-                        '      </div>' +
-                        '      <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 py-1 btn-terapkan-preparasi d-flex align-items-center gap-1 shadow-sm" data-idx="' + idx + '" title="Terapkan preparasi ini">' +
-                        '        <i class="bi bi-box-arrow-in-down-right"></i>' +
-                        '        <span>Terapkan</span>' +
-                        '      </button>' +
-                        '    </div>' +
-                        '  </div>' +
-                        '</div>';
-            });
-
-            tbodyModalPreparasi.innerHTML = html;
-            if (modalPreparasiCounter) {
-                modalPreparasiCounter.textContent = 'Menampilkan ' + items.length + ' riwayat sampel sebelumnya';
-            }
-        }
-
-        // Live Filter Pencarian Riwayat di Modal
-        if (inputCariPreparasi) {
-            inputCariPreparasi.addEventListener('input', function() {
-                var query = this.value.trim().toLowerCase();
-                var filtered = cacheRiwayatPreparasi.filter(function(item) {
-                    var str = (item.nama_sampel + ' ' + item.kode_sampel + ' ' + item.info_baku + ' ' + item.tanggal_display).toLowerCase();
-                    return str.indexOf(query) !== -1;
-                });
-                renderTabelRiwayatPreparasi(filtered);
-            });
-        }
-
-        if (btnResetSearchPreparasi) {
-            btnResetSearchPreparasi.addEventListener('click', function() {
-                if (inputCariPreparasi) {
-                    inputCariPreparasi.value = '';
-                    renderTabelRiwayatPreparasi(cacheRiwayatPreparasi);
-                    inputCariPreparasi.focus();
-                }
-            });
-        }
-
-        // Eksekusi Terapkan Preparasi ke Form Aktif
-        document.addEventListener('click', function(e) {
-            var btn = e.target.closest('.btn-terapkan-preparasi');
-            if (!btn) return;
-
-            var idx = parseInt(btn.getAttribute('data-idx'), 10);
-            var selectedItem = cacheRiwayatPreparasi[idx];
-            if (!selectedItem || !currentCopyTargetFormId) return;
-
-            var pane = document.getElementById('tab-pane-' + currentCopyTargetFormId);
-            if (!pane) return;
-
-            // 1. Terapkan Alat yang Digunakan
-            var selectAlat = pane.querySelector('.select-alat-instrument');
-            if (selectAlat && selectedItem.alat_ids && Array.isArray(selectedItem.alat_ids)) {
-                Array.from(selectAlat.options).forEach(function(opt) {
-                    opt.selected = selectedItem.alat_ids.indexOf(parseInt(opt.value, 10)) !== -1;
-                });
-                updateAlatInfo(selectAlat);
-            }
-
-            // 2. Terapkan Reagen yang Digunakan
-            var selectReagen = pane.querySelector('.select-reagen-material');
-            if (selectReagen && selectedItem.reagen_ids && Array.isArray(selectedItem.reagen_ids)) {
-                Array.from(selectReagen.options).forEach(function(opt) {
-                    opt.selected = selectedItem.reagen_ids.indexOf(parseInt(opt.value, 10)) !== -1;
-                });
-                updateReagenInfo(selectReagen);
-            }
-
-            // 3. Terapkan Nilai Field Preparasi & Baku ke Elemen Form
-            var prepData = selectedItem.preparasi_data || {};
-            var fieldCountApplied = 0;
-
-            for (var key in prepData) {
-                if (!prepData.hasOwnProperty(key)) continue;
-                var val = prepData[key];
-
-                // Cari input form berdasarkan pattern name
-                var inputSelector = '[name="forms[' + currentCopyTargetFormId + '][hasil][' + key + ']"]';
-                var targetInput = pane.querySelector(inputSelector);
-
-                if (targetInput) {
-                    if (targetInput.type === 'checkbox') {
-                        targetInput.checked = (val == 1 || val === true || val === '1');
-                    } else if (targetInput.type === 'radio') {
-                        var radio = pane.querySelector(inputSelector + '[value="' + CSS.escape(val) + '"]');
-                        if (radio) radio.checked = true;
-                    } else {
-                        targetInput.value = val;
-                    }
-                    targetInput.dispatchEvent(new Event('change', { bubbles: true }));
-                    fieldCountApplied++;
-                }
-            }
-
-            // Tutup Modal
-            if (modalCopyPreparasi) {
-                modalCopyPreparasi.hide();
-            }
-
-            // Tampilkan Notifikasi Sukses
-            var notif = document.createElement('div');
-            notif.className = 'alert alert-success alert-dismissible fade show shadow-sm mt-3 py-2 px-3';
-            notif.innerHTML = '<i class="bi bi-check-circle-fill me-2"></i>' +
-                              'Berhasil menyalin data preparasi dari <strong>' + escapeHtml(selectedItem.nama_sampel) + '</strong> (' + escapeHtml(selectedItem.kode_sampel) + '). ' +
-                              'Alat, reagen, dan kondisi baku telah diterapkan ke formulir ini.' +
-                              '<button type="button" class="btn-close py-2" data-bs-dismiss="alert" aria-label="Close"></button>';
-            pane.insertBefore(notif, pane.firstChild);
-
-            setTimeout(function() {
-                if (notif && notif.parentNode) {
-                    notif.remove();
-                }
-            }, 6000);
-        });
-
-        // =========================================================================
-        // Fitur Pemilihan Master Baku Pembanding & Auto-Fill ke Seluruh Form Terkait
-        // =========================================================================
-        var currentTargetFormId = null;
-        var currentTargetFieldId = null;
-        var modalPickerBakuEl = document.getElementById('modalPickerBaku');
-        var bsModalBaku = modalPickerBakuEl ? new bootstrap.Modal(modalPickerBakuEl) : null;
-        var inputCariModalBaku = document.getElementById('inputCariModalBaku');
-        var btnResetSearchBaku = document.getElementById('btnResetSearchBaku');
-        var tbodyModalBaku = document.getElementById('tbodyModalBaku');
-        var modalBakuCounter = document.getElementById('modalBakuCounter');
-
-        // Buka modal saat tombol "Cari Baku" diklik
-        document.addEventListener('click', function(e) {
-            var btn = e.target.closest('.btn-buka-picker-baku');
-            if (btn && bsModalBaku) {
-                currentTargetFormId = btn.getAttribute('data-form-id');
-                currentTargetFieldId = btn.getAttribute('data-field-id');
-
                 // Pre-fill search box jika input saat ini sudah ada isian teksnya
                 var curInput = document.getElementById('f_' + currentTargetFormId + '_' + currentTargetFieldId);
                 if (curInput && curInput.value.trim() !== '') {
@@ -8361,6 +8233,17 @@
         });
 
         // Pertahankan nilai konsentrasi yang sebelumnya diedit manual & sinkronkan merge baris teks Identifikasi KCKT sebelum kalkulasi awal
+        document.querySelectorAll('.form-tab-pane-uji input[name*="[tabel_hplc]"][name*="[rumus_faktor_pengenceran]"]').forEach(function(rfpEl) {
+            var tr = rfpEl.closest('tr');
+            if (!tr) return;
+            var fpEl = tr.querySelector('input[name*="[faktor_pengenceran]"]');
+            if (fpEl && rfpEl.value.trim() !== '') {
+                var evaluated = evalFPFormulaStrict(rfpEl.value);
+                if (evaluated !== null) {
+                    fpEl.value = evaluated.toString();
+                }
+            }
+        });
         document.querySelectorAll('.form-tab-pane-uji input[name*="[tabel_hplc]"][name*="[konsentrasi]"]').forEach(function(cEl) {
             var tr = cEl.closest('tr');
             if (!tr) return;
@@ -8451,6 +8334,10 @@
     });
 
     function konfirmasiKirimVerifikasi() {
+        var formProsesMain = document.getElementById('formProsesSesi');
+        if (formProsesMain && typeof window.validasiFieldWajibLIMSKU === 'function' && !window.validasiFieldWajibLIMSKU(formProsesMain)) {
+            return false;
+        }
         var inputAksiSimpan = document.getElementById('inputAksiSimpan');
         if (inputAksiSimpan) inputAksiSimpan.value = 'submit';
 
@@ -8522,6 +8409,252 @@
     function konfirmasiGantiZatAktif(targetUrl) {
         return confirm('Apakah Anda ingin mengganti pilihan Zat Aktif atau parameter pengujian untuk sesi ini?\n\nSemua data yang telah Anda isi pada parameter yang tetap dipilih akan tersimpan aman dan tidak akan hilang.');
     }
+
+    // Sinkronisasi PK KCKT -> Identifikasi KCKT (khusus OB-KIM-08 / KCKT)
+    (function() {
+        var commonKCKTFields = [
+            'merk_alat', 'tipe_seri', 'detektor', 'kondisi_analisis', 'kondisi_adjusment',
+            'pelarut', 'suhu_opt', 'suhu_custom', 'kolom_dimensi', 'tipe_elusi',
+            'fase_gerak_isokratik', 'laju_aliran', 'panjang_gelombang',
+            'baku_nama', 'baku_no_kontrol', 'baku_kadar', 'baku_sp', 'baku_kadar_terkoreksi',
+            'bobot_baku_mg', 'status_kromatogram_uks', 'status_kromatogram_sampel', 'status_regresi',
+            'pustaka_metode', 'pustaka_persyaratan', 'lampiran_alat'
+        ];
+
+        function isKCKTPane(pane) {
+            if (!pane) return false;
+            var kt = (pane.getAttribute('data-kode-template') || '').toUpperCase();
+            var nt = (pane.getAttribute('data-nama-template') || '').toLowerCase();
+            return (kt === 'OB-KIM-08' || kt === 'KIM-08' || nt.indexOf('kromatografi cair') !== -1 || nt.indexOf('kckt') !== -1 || nt.indexOf('hplc') !== -1);
+        }
+
+        function findSameSessionPKKCKTPane(excludePane) {
+            var panes = document.querySelectorAll('.form-tab-pane-uji');
+            for (var i = 0; i < panes.length; i++) {
+                var p = panes[i];
+                if (p === excludePane) continue;
+                if (p.getAttribute('data-is-identifikasi') !== '1' && isKCKTPane(p)) {
+                    return p;
+                }
+            }
+            return null;
+        }
+
+        function extractFromPKPane(pkPane) {
+            var alatIds = [];
+            var selAlat = pkPane.querySelector('.select-alat-instrument');
+            if (selAlat) {
+                Array.from(selAlat.selectedOptions || []).forEach(function(o) {
+                    if (o.value) alatIds.push(parseInt(o.value, 10));
+                });
+            }
+            var reagenIds = [];
+            var selReag = pkPane.querySelector('.select-reagen-material');
+            if (selReag) {
+                Array.from(selReag.selectedOptions || []).forEach(function(o) {
+                    if (o.value) reagenIds.push(parseInt(o.value, 10));
+                });
+            }
+            var pv = {};
+            commonKCKTFields.forEach(function(fid) {
+                var el = pkPane.querySelector('[name*="[hasil][' + fid + ']"]');
+                if (el) pv[fid] = el.value;
+            });
+
+            var gradRows = [];
+            var gradInp = pkPane.querySelector('input[name*="[tabel_gradient]"]');
+            if (gradInp) {
+                gradInp.closest('table').querySelectorAll('tbody tr').forEach(function(tr) {
+                    var rowObj = {};
+                    tr.querySelectorAll('input').forEach(function(inp) {
+                        var m = (inp.name || '').match(/\[([^\]]+)\]$/);
+                        if (m) rowObj[m[1]] = inp.value;
+                    });
+                    gradRows.push(rowObj);
+                });
+            }
+            if (gradRows.length > 0) pv.tabel_gradient = gradRows;
+
+            var hplcRows = [];
+            var hplcInp = pkPane.querySelector('input[name*="[tabel_hplc]"]');
+            if (hplcInp) {
+                hplcInp.closest('table').querySelectorAll('tbody tr').forEach(function(tr) {
+                    var rowObj = {};
+                    tr.querySelectorAll('input').forEach(function(inp) {
+                        var m = (inp.name || '').match(/\[([^\]]+)\]$/);
+                        if (m) rowObj[m[1]] = inp.value;
+                    });
+                    hplcRows.push(rowObj);
+                });
+            }
+            if (hplcRows.length > 0) pv.tabel_hplc = hplcRows;
+
+            return { alat_ids: alatIds, reagen_ids: reagenIds, parameter_values: pv };
+        }
+
+        function applyPKDataToIdenPane(idenPane, payload, overwriteEmptyOnly) {
+            if (!idenPane || !payload) return false;
+            var pv = payload.parameter_values || {};
+            var changed = false;
+
+            if (Array.isArray(payload.alat_ids) && payload.alat_ids.length > 0) {
+                var selAlat = idenPane.querySelector('.select-alat-instrument');
+                if (selAlat && (!overwriteEmptyOnly || selAlat.selectedOptions.length === 0)) {
+                    Array.from(selAlat.options).forEach(function(o) {
+                        o.selected = payload.alat_ids.indexOf(parseInt(o.value, 10)) !== -1;
+                    });
+                    selAlat.dispatchEvent(new Event('change', { bubbles: true }));
+                    changed = true;
+                }
+            }
+            if (Array.isArray(payload.reagen_ids) && payload.reagen_ids.length > 0) {
+                var selReag = idenPane.querySelector('.select-reagen-material');
+                if (selReag && (!overwriteEmptyOnly || selReag.selectedOptions.length === 0)) {
+                    Array.from(selReag.options).forEach(function(o) {
+                        o.selected = payload.reagen_ids.indexOf(parseInt(o.value, 10)) !== -1;
+                    });
+                    selReag.dispatchEvent(new Event('change', { bubbles: true }));
+                    changed = true;
+                }
+            }
+
+            commonKCKTFields.forEach(function(fid) {
+                if (pv[fid] === undefined || pv[fid] === null || String(pv[fid]).trim() === '') return;
+                var el = idenPane.querySelector('[name*="[hasil][' + fid + ']"]');
+                if (!el) return;
+                if (overwriteEmptyOnly && String(el.value || '').trim() !== '') return;
+                el.value = pv[fid];
+                el.dispatchEvent(new Event('input', { bubbles: true }));
+                el.dispatchEvent(new Event('change', { bubbles: true }));
+                changed = true;
+            });
+
+            if (Array.isArray(pv.tabel_gradient) && pv.tabel_gradient.length > 0) {
+                var gradInp = idenPane.querySelector('input[name*="[tabel_gradient]"]');
+                if (gradInp) {
+                    var gRows = gradInp.closest('table').querySelectorAll('tbody tr');
+                    pv.tabel_gradient.forEach(function(srcRow, idx) {
+                        if (!gRows[idx]) return;
+                        Object.keys(srcRow).forEach(function(colId) {
+                            var targetInp = gRows[idx].querySelector('input[name*="[' + colId + ']"]');
+                            if (targetInp && (!overwriteEmptyOnly || targetInp.value.trim() === '') && srcRow[colId] !== '') {
+                                targetInp.value = srcRow[colId];
+                                changed = true;
+                            }
+                        });
+                    });
+                }
+            }
+
+            if (Array.isArray(pv.tabel_hplc) && pv.tabel_hplc.length > 0) {
+                var pkBakuRow = null;
+                var pkUji1Row = null;
+                pv.tabel_hplc.forEach(function(r, idx) {
+                    var kt = String(r.kategori || r.nama_zat || '').toLowerCase();
+                    if ((kt.indexOf('baku pembanding') !== -1 || idx === 0) && !pkBakuRow) pkBakuRow = r;
+                    else if ((kt.indexOf('uji 1') !== -1 || kt.indexOf('replikasi 1') !== -1 || idx === 2) && !pkUji1Row) pkUji1Row = r;
+                });
+
+                var idenHplcInp = idenPane.querySelector('input[name*="[tabel_hplc]"]');
+                if (idenHplcInp) {
+                    var iRows = idenHplcInp.closest('table').querySelectorAll('tbody tr');
+                    iRows.forEach(function(tr) {
+                        var katEl = tr.querySelector('input[name*="[kategori]"], td:first-child input');
+                        var kat = (katEl ? katEl.value : '').toLowerCase();
+                        var src = null;
+                        if (kat.indexOf('baku pembanding') !== -1) src = pkBakuRow;
+                        else if (kat.indexOf('zat uji') !== -1 || kat === 'uji') src = pkUji1Row;
+                        if (!src) return;
+
+                        ['wadah_zat', 'wadah_sisa', 'bobot_bersih', 'faktor_pengenceran', 'rumus_faktor_pengenceran', 'konsentrasi', 'vol_injeksi', 'waktu_retensi', 'respon_puncak', 'lambda_nm'].forEach(function(colId) {
+                            if (src[colId] === undefined || src[colId] === null || String(src[colId]).trim() === '') return;
+                            var targetInp = tr.querySelector('input[name*="[' + colId + ']"]');
+                            if (!targetInp) return;
+                            if (overwriteEmptyOnly && targetInp.value.trim() !== '' && colId !== 'vol_injeksi') return;
+                            targetInp.value = src[colId];
+                            if (colId === 'konsentrasi') targetInp.dataset.manualEdited = 'true';
+                            changed = true;
+                        });
+                    });
+                }
+            }
+
+            if (changed && typeof hitungHPLC === 'function') {
+                hitungHPLC();
+            }
+            return changed;
+        }
+
+        function hasMeaningfulPKData(payload) {
+            if (!payload || !payload.parameter_values) return false;
+            var pv = payload.parameter_values;
+            if ((pv.merk_alat && pv.merk_alat.trim() !== '') || (pv.baku_nama && pv.baku_nama.trim() !== '') || (pv.panjang_gelombang && pv.panjang_gelombang.trim() !== '')) return true;
+            if (Array.isArray(pv.tabel_hplc)) {
+                return pv.tabel_hplc.some(function(r) {
+                    return (r.wadah_zat && r.wadah_zat !== '') || (r.respon_puncak && r.respon_puncak !== '') || (r.waktu_retensi && r.waktu_retensi !== '');
+                });
+            }
+            return false;
+        }
+
+        document.addEventListener('click', function(e) {
+            var btn = e.target.closest('.btn-ambil-pk-kckt');
+            if (!btn) return;
+            var formId = btn.getAttribute('data-form-id');
+            var idenPane = document.getElementById('tab-pane-' + formId);
+            if (!idenPane) return;
+
+            var pkPane = findSameSessionPKKCKTPane(idenPane);
+            var localPayload = pkPane ? extractFromPKPane(pkPane) : null;
+            if (localPayload && hasMeaningfulPKData(localPayload)) {
+                applyPKDataToIdenPane(idenPane, localPayload, false);
+                if (typeof tampilkanToastDraft === 'function') {
+                    tampilkanToastDraft('Berhasil mengambil data alat, kondisi KCKT, baku, dan tabel dari PK KCKT.');
+                } else {
+                    alert('Berhasil mengambil data dari PK KCKT.');
+                }
+                return;
+            }
+
+            var origHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Mengambil...';
+            fetch('<?php echo site_url("pengujian/ajax_ambil_pk_kckt/" . (int)$sesi["sample_id"]); ?>')
+                .then(function(r) { return r.json(); })
+                .then(function(res) {
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
+                    if (res && res.status === 'success' && res.data) {
+                        applyPKDataToIdenPane(idenPane, res.data, false);
+                        if (typeof tampilkanToastDraft === 'function') {
+                            tampilkanToastDraft('Berhasil mengambil data PK KCKT dari sesi pengujian sampel ini.');
+                        } else {
+                            alert('Berhasil mengambil data PK KCKT.');
+                        }
+                    } else {
+                        alert((res && res.message) ? res.message : 'Data PK KCKT yang sudah diisi belum ditemukan.');
+                    }
+                })
+                .catch(function() {
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
+                    alert('Gagal mengambil data PK KCKT.');
+                });
+        });
+
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.form-tab-pane-uji[data-is-identifikasi="1"]').forEach(function(idenPane) {
+                if (!isKCKTPane(idenPane)) return;
+                var pkPane = findSameSessionPKKCKTPane(idenPane);
+                if (pkPane) {
+                    var payload = extractFromPKPane(pkPane);
+                    if (hasMeaningfulPKData(payload)) {
+                        applyPKDataToIdenPane(idenPane, payload, true);
+                    }
+                }
+            });
+        });
+    })();
 </script>
 
 <div class="modal fade" id="modalKonfirmasiSubmit" tabindex="-1" aria-hidden="true">
@@ -8559,63 +8692,73 @@
 </div>
 
 <script>
+window.validasiFieldWajibLIMSKU = function(form) {
+    if (!form) return true;
+    var missing = [];
+    var firstEl = null;
+    var reqs = form.querySelectorAll('[required]');
+    reqs.forEach(function(el) {
+        var condParent = el.closest('.tahap-conditional-item');
+        if (condParent && condParent.style.display === 'none') return;
+        var val = (el.type === 'checkbox' || el.type === 'radio')
+            ? (form.querySelector('input[name="' + el.name + '"]:checked') ? '1' : '')
+            : (el.tagName === 'SELECT' && el.multiple
+                ? (el.selectedOptions && el.selectedOptions.length > 0 ? '1' : '')
+                : (el.value || '').trim());
+        if (!val) {
+            if (!firstEl) firstEl = el;
+            var lbl = el.id ? form.querySelector('label[for="' + el.id + '"]') : null;
+            var text = el.getAttribute('data-wajib-label') || (lbl ? lbl.textContent.replace(/\*/g, '').trim() : (el.getAttribute('placeholder') || el.name));
+            if (missing.indexOf(text) === -1) missing.push(text);
+        }
+    });
+    if (missing.length > 0) {
+        if (firstEl) {
+            var pane = firstEl.closest('.tab-pane');
+            if (pane && pane.id) {
+                var tabBtn = document.querySelector('[data-bs-target="#' + pane.id + '"]');
+                if (tabBtn && window.bootstrap && bootstrap.Tab) {
+                    bootstrap.Tab.getOrCreateInstance(tabBtn).show();
+                } else if (tabBtn) {
+                    tabBtn.click();
+                }
+            }
+            setTimeout(function() {
+                firstEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                firstEl.focus();
+            }, 200);
+        }
+        var modalEl = document.getElementById('modalValidasiWajib');
+        var listEl = document.getElementById('modalValidasiWajibList');
+        if (modalEl && listEl && window.bootstrap && bootstrap.Modal) {
+            listEl.innerHTML = '';
+            missing.slice(0, 6).forEach(function(item) {
+                var li = document.createElement('li');
+                li.textContent = item;
+                listEl.appendChild(li);
+            });
+            if (missing.length > 6) {
+                var liMore = document.createElement('li');
+                liMore.className = 'text-muted fst-italic';
+                liMore.textContent = '...dan ' + (missing.length - 6) + ' lainnya';
+                listEl.appendChild(liMore);
+            }
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        } else {
+            var msg = 'Field wajib berikut belum diisi:\n- ' + missing.slice(0, 6).join('\n- ') + (missing.length > 6 ? '\n...dan ' + (missing.length - 6) + ' lainnya' : '');
+            alert('Belum Bisa Dikirim ke Penyelia\n\n' + msg);
+        }
+        return false;
+    }
+    return true;
+};
+
 document.addEventListener('DOMContentLoaded', function() {
     var form = document.getElementById('formProsesSesi');
     if (!form) return;
     form.addEventListener('submit', function(e) {
-        var missing = [];
-        var firstEl = null;
-        var reqs = form.querySelectorAll('[required]');
-        reqs.forEach(function(el) {
-            var condParent = el.closest('.tahap-conditional-item');
-            if (condParent && condParent.style.display === 'none') return;
-            var val = (el.type === 'checkbox' || el.type === 'radio')
-                ? (form.querySelector('input[name="' + el.name + '"]:checked') ? '1' : '')
-                : (el.value || '').trim();
-            if (!val) {
-                if (!firstEl) firstEl = el;
-                var lbl = el.id ? form.querySelector('label[for="' + el.id + '"]') : null;
-                var text = lbl ? lbl.textContent.replace(/\*/g, '').trim() : (el.getAttribute('placeholder') || el.name);
-                if (missing.indexOf(text) === -1) missing.push(text);
-            }
-        });
-        if (missing.length > 0) {
+        if (!window.validasiFieldWajibLIMSKU(form)) {
             e.preventDefault();
-            if (firstEl) {
-                var pane = firstEl.closest('.tab-pane');
-                if (pane && pane.id) {
-                    var tabBtn = document.querySelector('[data-bs-target="#' + pane.id + '"]');
-                    if (tabBtn && window.bootstrap && bootstrap.Tab) {
-                        bootstrap.Tab.getOrCreateInstance(tabBtn).show();
-                    } else if (tabBtn) {
-                        tabBtn.click();
-                    }
-                }
-                setTimeout(function() {
-                    firstEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    firstEl.focus();
-                }, 200);
-            }
-            var modalEl = document.getElementById('modalValidasiWajib');
-            var listEl = document.getElementById('modalValidasiWajibList');
-            if (modalEl && listEl && window.bootstrap && bootstrap.Modal) {
-                listEl.innerHTML = '';
-                missing.slice(0, 6).forEach(function(item) {
-                    var li = document.createElement('li');
-                    li.textContent = item;
-                    listEl.appendChild(li);
-                });
-                if (missing.length > 6) {
-                    var liMore = document.createElement('li');
-                    liMore.className = 'text-muted fst-italic';
-                    liMore.textContent = '...dan ' + (missing.length - 6) + ' lainnya';
-                    listEl.appendChild(liMore);
-                }
-                bootstrap.Modal.getOrCreateInstance(modalEl).show();
-            } else {
-                var msg = 'Field wajib berikut belum diisi:\n- ' + missing.slice(0, 6).join('\n- ') + (missing.length > 6 ? '\n...dan ' + (missing.length - 6) + ' lainnya' : '');
-                alert('Belum Bisa Dikirim ke Penyelia\n\n' + msg);
-            }
         }
     });
 });

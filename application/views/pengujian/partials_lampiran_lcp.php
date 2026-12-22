@@ -23,86 +23,104 @@ $file_name = basename($lampiran_alat);
 
 <!-- STYLE KHUSUS HALAMAN LAMPIRAN ALAT FULL HALAMAN -->
 <style>
-    .page-break-lampiran {
-        page-break-before: always !important;
-        break-before: page !important;
-    }
-
     .lampiran-wrapper-full {
         width: 210mm;
         min-height: 297mm;
-        margin: 20px auto;
-        padding: 0;
+        margin: 24px auto 0 auto;
+        padding: 8mm;
         background: #fff;
         box-shadow: 0 0 10px rgba(0,0,0,0.3);
         box-sizing: border-box;
         position: relative;
-        overflow: hidden;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
+        display: block;
+        clear: both;
+        page-break-before: always !important;
+        break-before: page !important;
+    }
+
+    .lampiran-pdf-slot {
+        display: block;
+        width: 100%;
+        text-align: center;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+    }
+
+    .lampiran-pdf-slot.lampiran-next-page {
+        margin-top: 16px;
+        page-break-before: always !important;
+        break-before: page !important;
     }
 
     .lampiran-full-img {
-        width: 100%;
-        height: 100%;
-        max-width: 210mm;
-        max-height: 297mm;
+        max-width: 100%;
+        max-height: 277mm;
+        width: auto;
+        height: auto;
         object-fit: contain;
         display: block;
         margin: 0 auto;
     }
 
     .lampiran-canvas-page {
-        width: 100% !important;
-        max-width: 210mm !important;
+        max-width: 100% !important;
+        max-height: 277mm !important;
+        width: auto !important;
         height: auto !important;
-        max-height: 297mm !important;
         display: block !important;
         margin: 0 auto !important;
     }
 
     @media print {
-        .page-break-lampiran {
+        .lampiran-wrapper-full {
+            display: block !important;
+            clear: both !important;
+            page-break-before: always !important;
+            break-before: page !important;
+            page-break-after: auto !important;
+            break-after: auto !important;
+            margin: 0 !important;
+            padding: 6mm !important;
+            box-shadow: none !important;
+            width: 100% !important;
+            min-height: 0 !important;
+            height: auto !important;
+            overflow: visible !important;
+            float: none !important;
+        }
+
+        .lampiran-pdf-slot {
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+            margin: 0 !important;
+        }
+
+        .lampiran-pdf-slot.lampiran-next-page {
+            margin-top: 0 !important;
             page-break-before: always !important;
             break-before: page !important;
         }
 
-        .lampiran-wrapper-full {
-            margin: 0 !important;
-            padding: 0 !important;
-            box-shadow: none !important;
-            width: 210mm !important;
-            min-height: 297mm !important;
-            height: auto !important;
-            page-break-inside: avoid !important;
-            page-break-after: auto !important;
-            overflow: visible !important;
-        }
-
         .lampiran-full-img {
-            width: 100% !important;
-            height: 100% !important;
-            max-width: 210mm !important;
-            max-height: 297mm !important;
+            max-width: 194mm !important;
+            max-height: 280mm !important;
+            width: auto !important;
+            height: auto !important;
             object-fit: contain !important;
         }
 
         .lampiran-canvas-page {
-            width: 100% !important;
-            max-width: 210mm !important;
+            max-width: 194mm !important;
+            max-height: 280mm !important;
+            width: auto !important;
             height: auto !important;
-            max-height: 297mm !important;
             display: block !important;
             page-break-inside: avoid !important;
         }
     }
 </style>
 
-<!-- HALAMAN LAMPIRAN HASIL ALAT LABORATORIUM PENUH (FULL PAGE) -->
-<div class="page-break-lampiran"></div>
-
+<!-- HALAMAN LAMPIRAN HASIL ALAT LABORATORIUM PENUH (HALAMAN BARU) -->
 <div class="lampiran-wrapper-full" id="lampiranWrapper">
     <?php if ($is_image): ?>
         <img src="<?php echo $file_url; ?>" alt="Lampiran Hasil Alat" class="lampiran-full-img">
@@ -131,6 +149,7 @@ $file_name = basename($lampiran_alat);
                 var pageSlots = {};
                 for (var pIdx = 1; pIdx <= pdfDoc.numPages; pIdx++) {
                     var slot = document.createElement('div');
+                    slot.className = 'lampiran-pdf-slot' + (pIdx > 1 ? ' lampiran-next-page' : '');
                     slot.setAttribute('data-pdf-page', String(pIdx));
                     container.appendChild(slot);
                     pageSlots[pIdx] = slot;
@@ -144,7 +163,7 @@ $file_name = basename($lampiran_alat);
                             var viewport = page.getViewport({ scale: scale });
 
                             var canvas = document.createElement('canvas');
-                            canvas.className = 'lampiran-canvas-page' + (num > 1 ? ' page-break-lampiran' : '');
+                            canvas.className = 'lampiran-canvas-page';
                             var context = canvas.getContext('2d');
                             canvas.height = viewport.height;
                             canvas.width = viewport.width;

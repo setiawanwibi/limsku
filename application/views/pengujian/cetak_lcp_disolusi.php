@@ -40,6 +40,30 @@ $ttd_penguji_img  = $resolve_ttd($signature_penguji ?? null);
 $ttd_penyelia_img = $resolve_ttd($signature_verifier ?? null);
 
 $tgl_lap = date('d F Y', strtotime($hasil['updated_at'] ?? 'now'));
+
+$kode_tpl_dis = strtoupper((string)($hasil['kode_template'] ?? ''));
+$nama_tpl_dis = strtolower((string)($hasil['nama_template'] ?? ''));
+$instrumen_raw = (string)($p['instrumen_deteksi'] ?? '');
+$has_tabel_grad = (!empty($p['tabel_gradient']) && is_array($p['tabel_gradient']) && array_filter($p['tabel_gradient'], function($gr) {
+    return trim((string)($gr['fase_a'] ?? '')) !== '' || trim((string)($gr['fase_b'] ?? '')) !== '' || trim((string)($gr['fase_c'] ?? '')) !== '';
+}));
+$is_disolusi_kckt = ($kode_tpl_dis === 'OB-KIM-14' || $kode_tpl_dis === 'KIM-14' || strpos($nama_tpl_dis, 'kckt') !== false || strpos($nama_tpl_dis, 'hplc') !== false || stripos($instrumen_raw, 'hplc') !== false || stripos($instrumen_raw, 'kckt') !== false || !empty($p['fase_gerak_isokratik']) || !empty($p['kolom_dimensi']) || $has_tabel_grad);
+$has_lampiran_alat = !empty($p['lampiran_alat']) || !empty($p['file_lampiran_alat']);
+
+$fmt2 = function($val, $suffix = '') {
+    if ($val === '' || $val === null || $val === '-') {
+        return '-';
+    }
+    $raw = trim((string)$val);
+    if ($raw === '' || $raw === '-') {
+        return '-';
+    }
+    $norm = str_replace(',', '.', $raw);
+    if (is_numeric($norm)) {
+        return number_format((float)$norm, 2, '.', '') . $suffix;
+    }
+    return html_escape($raw) . $suffix;
+};
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -160,9 +184,14 @@ $tgl_lap = date('d F Y', strtotime($hasil['updated_at'] ?? 'now'));
                 padding: 4mm 6mm !important;
                 box-shadow: none !important;
                 width: 100% !important;
-                height: 100% !important;
-                
+                min-height: 0 !important;
+                height: auto !important;
+                <?php if ($has_lampiran_alat): ?>
+                page-break-after: always !important;
+                break-after: page !important;
+                <?php else: ?>
                 page-break-after: auto !important;
+                <?php endif; ?>
             }
         }
     </style>
@@ -193,7 +222,7 @@ $tgl_lap = date('d F Y', strtotime($hasil['updated_at'] ?? 'now'));
                     </td>
                     <td class="text-center" style="vertical-align: middle; padding-right: 25px;">
                         <div style="font-size: 10.5pt; font-weight: bold; letter-spacing: 0.5px;">LAMPIRAN CATATAN PENGUJIAN</div>
-                        <div style="font-size: 10pt; font-weight: bold; margin-top: 1px;">DISOLUSI</div>
+                        <div style="font-size: 10pt; font-weight: bold; margin-top: 1px;"><?php echo $is_disolusi_kckt ? 'DISOLUSI (KROMATOGRAFI CAIR KINERJA TINGGI)' : 'DISOLUSI'; ?></div>
                         <div style="font-size: 7.5pt; font-weight: bold; margin-top: 2px;">
                             Laboratorium Kimia Balai Besar POM di Bandar Lampung
                         </div>
@@ -230,7 +259,7 @@ $tgl_lap = date('d F Y', strtotime($hasil['updated_at'] ?? 'now'));
                 <tr>
                     <td class="border-l" style="padding-left: 4px;">Komposisi / Etiket (Ke)</td>
                     <td>:</td>
-                    <td class="border-r fw-bold"><?php echo html_escape(!empty($p['komposisi_etiket']) ? $p['komposisi_etiket'] . ' mg' : '-'); ?></td>
+                    <td class="border-r fw-bold"><?php echo !empty($p['komposisi_etiket']) ? $fmt2($p['komposisi_etiket'], ' mg') : '-'; ?></td>
                     <td class="border-l" style="padding-left: 4px;">Tanggal Uji</td>
                     <td>:</td>
                     <td class="border-r"><?php echo html_escape($p['tgl_uji'] ?? '-'); ?></td>
@@ -279,26 +308,93 @@ $tgl_lap = date('d F Y', strtotime($hasil['updated_at'] ?? 'now'));
                     $raw_kb = floatval($p['kadar_baku'] ?? 100);
                     $sp = floatval($p['susut_pengeringan'] ?? 0);
                     $kb_calc = (100 - $sp) * ($raw_kb / 100);
-                    $kb_display = !empty($p['kadar_baku_terkoreksi']) ? $p['kadar_baku_terkoreksi'] : number_format($kb_calc, 2, '.', '');
-                    $bm_display = !empty($p['faktor_konversi_bm']) ? $p['faktor_konversi_bm'] : '1.0';
+                    $kb_display = !empty($p['kadar_baku_terkoreksi']) ? $fmt2($p['kadar_baku_terkoreksi']) : number_format($kb_calc, 2, '.', '');
+                    $bm_display = !empty($p['faktor_konversi_bm']) ? $p['faktor_konversi_bm'] : '1.00';
                 ?>
                 <tr>
                     <td class="border-l" style="padding-left: 4px;">Parameter Baku (Bb/Ab)</td>
                     <td>:</td>
-                    <td class="border-r">Bb: <?php echo html_escape($p['bobot_baku_mg'] ?? '-'); ?> mg | Ab: <?php echo html_escape($p['hasil_ukur_baku_ab'] ?? '-'); ?></td>
+                    <td class="border-r">Bb: <?php echo $fmt2($p['bobot_baku_mg'] ?? '-'); ?> mg | Ab: <?php echo $fmt2($p['hasil_ukur_baku_ab'] ?? '-'); ?></td>
                     <td class="border-l" style="padding-left: 4px;">Kadar Baku &amp; Kb</td>
                     <td>:</td>
-                    <td class="border-r"><?php echo html_escape($p['kadar_baku'] ?? '100'); ?>% (SP: <?php echo html_escape($p['susut_pengeringan'] ?? '0'); ?>%) | <span class="fw-bold">Kb: <?php echo html_escape($kb_display); ?>%</span></td>
+                    <td class="border-r"><?php echo $fmt2($p['kadar_baku'] ?? '100'); ?>% (SP: <?php echo $fmt2($p['susut_pengeringan'] ?? '0'); ?>%) | <span class="fw-bold">Kb: <?php echo $kb_display; ?>%</span></td>
                 </tr>
                 <tr>
-                    <td class="border-l border-b" style="padding-left: 4px;">Pengenceran (Fb/Fu)</td>
-                    <td class="border-b">:</td>
-                    <td class="border-r border-b">Fb: <?php echo html_escape($p['faktor_pengenceran_baku'] ?? '-'); ?> | Fu: <?php echo html_escape($p['faktor_pengenceran_uji'] ?? '-'); ?></td>
-                    <td class="border-l border-b" style="padding-left: 4px;">Koreksi BM (BM1/BM2)</td>
-                    <td class="border-b">:</td>
-                    <td class="border-r border-b fw-bold"><?php echo html_escape($bm_display); ?></td>
+                    <td class="border-l <?php echo $is_disolusi_kckt ? '' : 'border-b'; ?>" style="padding-left: 4px;">Pengenceran (Fb/Fu)</td>
+                    <td class="<?php echo $is_disolusi_kckt ? '' : 'border-b'; ?>">:</td>
+                    <td class="border-r <?php echo $is_disolusi_kckt ? '' : 'border-b'; ?>">Fb: <?php echo $fmt2($p['faktor_pengenceran_baku'] ?? '-'); ?> | Fu: <?php echo $fmt2($p['faktor_pengenceran_uji'] ?? '-'); ?></td>
+                    <td class="border-l <?php echo $is_disolusi_kckt ? '' : 'border-b'; ?>" style="padding-left: 4px;">Koreksi BM (BM1/BM2)</td>
+                    <td class="<?php echo $is_disolusi_kckt ? '' : 'border-b'; ?>">:</td>
+                    <td class="border-r <?php echo $is_disolusi_kckt ? '' : 'border-b'; ?> fw-bold"><?php echo $fmt2($bm_display); ?></td>
                 </tr>
+                <?php if ($is_disolusi_kckt): ?>
+                <tr>
+                    <td class="border-l" style="padding-left: 4px;">Kolom KCKT</td>
+                    <td>:</td>
+                    <td class="border-r"><?php echo html_escape(!empty($p['kolom_dimensi']) ? $p['kolom_dimensi'] : '-'); ?></td>
+                    <td class="border-l" style="padding-left: 4px;">Laju Alir &amp; Pelarut</td>
+                    <td>:</td>
+                    <td class="border-r"><?php echo $fmt2($p['laju_alir'] ?? ($p['laju_aliran'] ?? '-')); ?> mL/menit | <?php echo html_escape($p['pelarut_blanko'] ?? ($p['pelarut'] ?? '-')); ?></td>
+                </tr>
+                <tr>
+                    <td class="border-l" style="padding-left: 4px;">Fase Gerak (<?php echo html_escape($p['tipe_elusi'] ?? 'Isokratik'); ?>)</td>
+                    <td>:</td>
+                    <td class="border-r" colspan="4">
+                        <?php echo html_escape($p['fase_gerak_isokratik'] ?? '-'); ?>
+                        <?php if (!empty($p['kondisi_analisis']) || !empty($p['kondisi_adjusment'])): ?>
+                            &nbsp;|&nbsp; Kondisi Analisis: <strong><?php echo html_escape($p['kondisi_analisis'] ?? 'Sesuai prosedur'); ?></strong>
+                            <?php if (!empty($p['kondisi_adjusment'])): ?>(<?php echo html_escape($p['kondisi_adjusment']); ?>)<?php endif; ?>
+                        <?php endif; ?>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="border-l border-b" style="padding-left: 4px;">Status Kromatogram</td>
+                    <td class="border-b">:</td>
+                    <td class="border-r border-b" colspan="4">
+                        UKS: <em><?php echo html_escape($p['kromatogram_uks'] ?? 'Terlampir'); ?></em> |
+                        Pelarut: <em><?php echo html_escape($p['kromatogram_pelarut'] ?? 'Terlampir'); ?></em> |
+                        Baku Bracket: <em><?php echo html_escape($p['kromatogram_baku_bracket'] ?? 'Terlampir'); ?></em>
+                    </td>
+                </tr>
+                <?php endif; ?>
             </table>
+
+            <?php if ($is_disolusi_kckt || $has_tabel_grad): ?>
+            <!-- Tabel Fase Gerak (Gradient / Isokratik) seperti pada Identifikasi / KCKT -->
+            <?php
+                $grad_rows_dis = (!empty($p['tabel_gradient']) && is_array($p['tabel_gradient'])) ? $p['tabel_gradient'] : array();
+                $grad_rows_dis_valid = array_filter($grad_rows_dis, function($gr) {
+                    return trim((string)($gr['waktu_menit'] ?? '')) !== '' || trim((string)($gr['fase_a'] ?? '')) !== '' || trim((string)($gr['fase_b'] ?? '')) !== '' || trim((string)($gr['fase_c'] ?? '')) !== '' || trim((string)($gr['laju_alir'] ?? '')) !== '';
+                });
+            ?>
+            <?php if (!empty($grad_rows_dis_valid)): ?>
+            <table class="lcp-table border-all" style="margin-bottom: 4px;">
+                <thead>
+                    <tr class="bg-light-gray">
+                        <th class="border-all text-center fw-bold" colspan="5">Tabel Program Fase Gerak</th>
+                    </tr>
+                    <tr class="bg-light-gray">
+                        <th class="border-all text-center">Waktu (menit)</th>
+                        <th class="border-all text-center">Fase Gerak A (%)</th>
+                        <th class="border-all text-center">Fase Gerak B (%)</th>
+                        <th class="border-all text-center">Fase Gerak C (%)</th>
+                        <th class="border-all text-center">Laju Alir (mL/menit)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($grad_rows_dis_valid as $gr): ?>
+                        <tr>
+                            <td class="border-all text-center"><?php echo html_escape($gr['waktu_menit'] ?? '-'); ?></td>
+                            <td class="border-all text-center"><?php echo $fmt2($gr['fase_a'] ?? '-'); ?></td>
+                            <td class="border-all text-center"><?php echo $fmt2($gr['fase_b'] ?? '-'); ?></td>
+                            <td class="border-all text-center"><?php echo $fmt2($gr['fase_c'] ?? '-'); ?></td>
+                            <td class="border-all text-center"><?php echo $fmt2($gr['laju_alir'] ?? '-'); ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+            <?php endif; ?>
+            <?php endif; ?>
 
             <!-- Rumus Faktor Perkalian (Fk) Persis Excel -->
             <?php
@@ -308,10 +404,10 @@ $tgl_lap = date('d F Y', strtotime($hasil['updated_at'] ?? 'now'));
             ?>
             <div style="font-weight: bold; margin-bottom: 2px;">
                 Faktor Perkalian: <span style="font-family: monospace;">Fk = (V &times; Fu &times; Bb &times; Kb &times; [BM1/BM2] &times; 100%) / (Fb &times; Ab &times; Ke)</span>
-                &nbsp;&nbsp;=&nbsp;&nbsp;<span style="color: #0284c7; font-weight: bold;"><?php echo html_escape($p['faktor_perkalian_fk'] ?? '-'); ?></span>
+                &nbsp;&nbsp;=&nbsp;&nbsp;<span style="color: #0284c7; font-weight: bold;"><?php echo $fmt2($p['faktor_perkalian_fk'] ?? '-'); ?></span>
                 <?php if ($has_custom_tambahan && $fk_final_val !== ''): ?>
                     <span style="margin-left: 10px; color: #065f46; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 1px 6px; border-radius: 3px; font-size: 7.2pt;">
-                        &times; Pengali Tambahan (<strong><?php echo html_escape($fk_tambahan_val); ?></strong>) = <strong>Fk Final: <?php echo html_escape($fk_final_val); ?></strong>
+                        &times; Pengali Tambahan (<strong><?php echo $fmt2($fk_tambahan_val); ?></strong>) = <strong>Fk Final: <?php echo $fmt2($fk_final_val); ?></strong>
                     </span>
                 <?php endif; ?>
             </div>
@@ -346,19 +442,19 @@ $tgl_lap = date('d F Y', strtotime($hasil['updated_at'] ?? 'now'));
                                 ?>
                                     <tr style="height: 15px;">
                                         <td class="border-all text-center fw-bold">Bejana <?php echo $v; ?></td>
-                                        <td class="border-all text-right" style="padding-right: 6px;"><?php echo html_escape($r_v['pengukuran_au'] ?? ''); ?></td>
-                                        <td class="border-all text-right fw-bold" style="padding-right: 6px;"><?php echo html_escape($r_v['persen_terlarut'] ?? ''); ?> %</td>
+                                        <td class="border-all text-right" style="padding-right: 6px;"><?php echo $fmt2($r_v['pengukuran_au'] ?? ''); ?></td>
+                                        <td class="border-all text-right fw-bold" style="padding-right: 6px;"><?php echo $fmt2($r_v['persen_terlarut'] ?? ''); ?> %</td>
                                     </tr>
                                 <?php endfor; ?>
                                 <tr class="bg-light-gray" style="height: 16px;">
                                     <td class="border-all fw-bold text-center">Rerata S1</td>
                                     <td class="border-all text-center text-muted">-</td>
-                                    <td class="border-all text-right fw-bold" style="padding-right: 6px; color: #0284c7;"><?php echo html_escape($p['rata_rata_s1'] ?? '-'); ?> %</td>
+                                    <td class="border-all text-right fw-bold" style="padding-right: 6px; color: #0284c7;"><?php echo $fmt2($p['rata_rata_s1'] ?? '-'); ?> %</td>
                                 </tr>
                                 <tr class="bg-light-gray" style="height: 16px;">
                                     <td class="border-all fw-bold text-center">Min S1</td>
                                     <td class="border-all text-center text-muted">-</td>
-                                    <td class="border-all text-right fw-bold" style="padding-right: 6px; color: #e11d48;"><?php echo html_escape($p['nilai_minimum_s1'] ?? '-'); ?> %</td>
+                                    <td class="border-all text-right fw-bold" style="padding-right: 6px; color: #e11d48;"><?php echo $fmt2($p['nilai_minimum_s1'] ?? '-'); ?> %</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -388,19 +484,19 @@ $tgl_lap = date('d F Y', strtotime($hasil['updated_at'] ?? 'now'));
                                 ?>
                                     <tr style="height: 15px;">
                                         <td class="border-all text-center fw-bold">Bejana <?php echo ($s2_idx + 7); ?></td>
-                                        <td class="border-all text-right" style="padding-right: 6px;"><?php echo html_escape($r_s2['pengukuran_au'] ?? ''); ?></td>
-                                        <td class="border-all text-right fw-bold" style="padding-right: 6px;"><?php echo html_escape($r_s2['persen_terlarut'] ?? ''); ?> %</td>
+                                        <td class="border-all text-right" style="padding-right: 6px;"><?php echo $fmt2($r_s2['pengukuran_au'] ?? ''); ?></td>
+                                        <td class="border-all text-right fw-bold" style="padding-right: 6px;"><?php echo $fmt2($r_s2['persen_terlarut'] ?? ''); ?> %</td>
                                     </tr>
                                 <?php endfor; ?>
                                 <tr class="bg-light-gray" style="height: 16px;">
                                     <td class="border-all fw-bold text-center">Rerata 12 Unit</td>
                                     <td class="border-all text-center text-muted">-</td>
-                                    <td class="border-all text-right fw-bold" style="padding-right: 6px; color: #0284c7;"><?php echo html_escape($p['rata_rata_12_unit'] ?? '-'); ?> %</td>
+                                    <td class="border-all text-right fw-bold" style="padding-right: 6px; color: #0284c7;"><?php echo $fmt2($p['rata_rata_12_unit'] ?? ($p['rata_rata_s2'] ?? '-')); ?> %</td>
                                 </tr>
                                 <tr class="bg-light-gray" style="height: 16px;">
                                     <td class="border-all fw-bold text-center">Min 12 Unit</td>
                                     <td class="border-all text-center text-muted">-</td>
-                                    <td class="border-all text-right fw-bold" style="padding-right: 6px; color: #e11d48;"><?php echo html_escape($p['nilai_minimum_12_unit'] ?? '-'); ?> %</td>
+                                    <td class="border-all text-right fw-bold" style="padding-right: 6px; color: #e11d48;"><?php echo $fmt2($p['nilai_minimum_12_unit'] ?? ($p['nilai_minimum_s2'] ?? '-')); ?> %</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -434,19 +530,19 @@ $tgl_lap = date('d F Y', strtotime($hasil['updated_at'] ?? 'now'));
                     ?>
                         <tr style="height: 14px;">
                             <td class="border-all text-center fw-bold"><?php echo ($s3_idx + 13); ?></td>
-                            <td class="border-all text-right" style="padding-right: 15px;"><?php echo html_escape($r_s3['pengukuran_au'] ?? ''); ?></td>
-                            <td class="border-all text-right fw-bold" style="padding-right: 15px;"><?php echo html_escape($r_s3['persen_terlarut'] ?? ''); ?> %</td>
+                            <td class="border-all text-right" style="padding-right: 15px;"><?php echo $fmt2($r_s3['pengukuran_au'] ?? ''); ?></td>
+                            <td class="border-all text-right fw-bold" style="padding-right: 15px;"><?php echo $fmt2($r_s3['persen_terlarut'] ?? ''); ?> %</td>
                             <td class="border-all text-center text-muted">-</td>
                         </tr>
                     <?php endfor; ?>
                     <tr class="bg-light-gray" style="height: 16px;">
                         <td class="border-all fw-bold text-center" colspan="2">Rata-rata 24 Unit (S1 + S2 + S3)</td>
-                        <td class="border-all text-right fw-bold" style="padding-right: 15px; color: #0284c7;"><?php echo html_escape($p['rata_rata_24_unit'] ?? '-'); ?> %</td>
+                        <td class="border-all text-right fw-bold" style="padding-right: 15px; color: #0284c7;"><?php echo $fmt2($p['rata_rata_24_unit'] ?? ($p['rata_rata_s3'] ?? '-')); ?> %</td>
                         <td class="border-all text-center text-muted">&ge; Q</td>
                     </tr>
                     <tr class="bg-light-gray" style="height: 16px;">
                         <td class="border-all fw-bold text-center" colspan="2">Nilai Terendah 24 Unit</td>
-                        <td class="border-all text-right fw-bold" style="padding-right: 15px; color: #e11d48;"><?php echo html_escape($p['nilai_minimum_24_unit'] ?? '-'); ?> %</td>
+                        <td class="border-all text-right fw-bold" style="padding-right: 15px; color: #e11d48;"><?php echo $fmt2($p['nilai_minimum_24_unit'] ?? ($p['nilai_minimum_s3'] ?? '-')); ?> %</td>
                         <td class="border-all text-center text-muted">&ge; Q - 25%</td>
                     </tr>
                 </tbody>
@@ -474,19 +570,19 @@ $tgl_lap = date('d F Y', strtotime($hasil['updated_at'] ?? 'now'));
                     ?>
                         <tr style="height: 16px;">
                             <td class="border-all text-center fw-bold"><?php echo $v; ?></td>
-                            <td class="border-all text-right" style="padding-right: 15px;"><?php echo html_escape($r_v['pengukuran_au'] ?? ''); ?></td>
-                            <td class="border-all text-right fw-bold" style="padding-right: 15px;"><?php echo html_escape($r_v['persen_terlarut'] ?? ''); ?> %</td>
+                            <td class="border-all text-right" style="padding-right: 15px;"><?php echo $fmt2($r_v['pengukuran_au'] ?? ''); ?></td>
+                            <td class="border-all text-right fw-bold" style="padding-right: 15px;"><?php echo $fmt2($r_v['persen_terlarut'] ?? ''); ?> %</td>
                         </tr>
                     <?php endfor; ?>
                     <tr class="bg-light-gray" style="height: 18px;">
                         <td class="border-all fw-bold text-center">Rata-rata Tahap S1</td>
                         <td class="border-all text-center text-muted">-</td>
-                        <td class="border-all text-right fw-bold" style="padding-right: 15px; color: #0284c7;"><?php echo html_escape($p['rata_rata_s1'] ?? '-'); ?> %</td>
+                        <td class="border-all text-right fw-bold" style="padding-right: 15px; color: #0284c7;"><?php echo $fmt2($p['rata_rata_s1'] ?? '-'); ?> %</td>
                     </tr>
                     <tr class="bg-light-gray" style="height: 18px;">
                         <td class="border-all fw-bold text-center">Nilai Terendah (Minimum)</td>
                         <td class="border-all text-center text-muted">-</td>
-                        <td class="border-all text-right fw-bold" style="padding-right: 15px; color: #e11d48;"><?php echo html_escape($p['nilai_minimum_s1'] ?? '-'); ?> %</td>
+                        <td class="border-all text-right fw-bold" style="padding-right: 15px; color: #e11d48;"><?php echo $fmt2($p['nilai_minimum_s1'] ?? '-'); ?> %</td>
                     </tr>
                 </tbody>
             </table>

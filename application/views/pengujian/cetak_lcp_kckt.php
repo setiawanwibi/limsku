@@ -106,6 +106,33 @@ $ttd_penyelia_img = $resolve_ttd($signature_verifier ?? null);
 
 $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_laporan'])) : date('d F Y', strtotime($hasil['updated_at'] ?? 'now'));
 
+$has_lampiran_alat = !empty($p['lampiran_alat']) || !empty($p['file_lampiran_alat']);
+
+$fmt2 = function($val, $suffix = '') {
+    if ($val === '' || $val === null || $val === '-') {
+        return '-';
+    }
+    $raw = trim((string)$val);
+    if ($raw === '' || $raw === '-') {
+        return '-';
+    }
+    $norm = str_replace(',', '.', $raw);
+    if (is_numeric($norm)) {
+        return number_format((float)$norm, 2, '.', '') . $suffix;
+    }
+    return html_escape($raw) . $suffix;
+};
+
+$fmt2_text = function($val) {
+    $raw = trim((string)$val);
+    if ($raw === '' || $raw === '-') {
+        return '-';
+    }
+    return html_escape(preg_replace_callback('/\d+[.,]\d+/', function($m) {
+        return number_format((float)str_replace(',', '.', $m[0]), 2, '.', '');
+    }, $raw));
+};
+
 ?>
 
 <!DOCTYPE html>
@@ -226,7 +253,7 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
 
             background: #ffffff;
 
-            padding: 8mm 12mm 10mm 12mm;
+            padding: 8mm 12mm 16mm 12mm;
 
             position: relative;
 
@@ -262,7 +289,15 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
 
                 min-height: 100%;
 
-                padding: 6mm 10mm 8mm 10mm;
+                padding: 6mm 10mm 16mm 10mm;
+
+                <?php if ($has_lampiran_alat): ?>
+
+                page-break-after: always !important;
+
+                break-after: page !important;
+
+                <?php endif; ?>
 
             }
 
@@ -736,7 +771,7 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
 
             <td>:</td>
 
-            <td><strong><?php echo html_escape($p['laju_aliran'] ?? '-'); ?></strong> mL/menit</td>
+            <td><strong><?php echo $fmt2($p['laju_aliran'] ?? '-'); ?></strong> mL/menit</td>
 
             <td>λ uji</td>
 
@@ -758,11 +793,11 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
 
                 (No Kontrol: <?php echo html_escape($p['baku_no_kontrol'] ?? '-'); ?>,
 
-                 Kadar: <?php echo html_escape($p['baku_kadar'] ?? '-'); ?>%,
+                 Kadar: <?php echo $fmt2($p['baku_kadar'] ?? '-'); ?>%,
 
-                 SP/Kadar Air: <?php echo html_escape($p['baku_sp'] ?? '-'); ?>%,
+                 SP/Kadar Air: <?php echo $fmt2($p['baku_sp'] ?? '-'); ?>%,
 
-                 Kadar Terkoreksi: <strong><?php echo html_escape($p['baku_kadar_terkoreksi'] ?? '-'); ?>%</strong>)
+                 Kadar Terkoreksi: <strong><?php echo $fmt2($p['baku_kadar_terkoreksi'] ?? '-'); ?>%</strong>)
 
             </td>
 
@@ -782,11 +817,11 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
 
                 (No Kontrol: <?php echo html_escape($p['internal_no_kontrol'] ?? '-'); ?>,
 
-                 Kadar: <?php echo html_escape($p['internal_kadar'] ?? '-'); ?>%,
+                 Kadar: <?php echo $fmt2($p['internal_kadar'] ?? '-'); ?>%,
 
-                 SP: <?php echo html_escape($p['internal_sp'] ?? '-'); ?>%,
+                 SP: <?php echo $fmt2($p['internal_sp'] ?? '-'); ?>%,
 
-                 Kadar Terkoreksi: <strong><?php echo html_escape($p['internal_kadar_terkoreksi'] ?? '-'); ?>%</strong>)
+                 Kadar Terkoreksi: <strong><?php echo $fmt2($p['internal_kadar_terkoreksi'] ?? '-'); ?>%</strong>)
 
             </td>
 
@@ -846,7 +881,7 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
 
                 <?php if ($bm_eval !== null && is_numeric($bm_eval) && $bm_eval > 0): ?>
 
-                    <span class="text-primary fw-bold">( = <?php echo number_format($bm_eval, 4, '.', ''); ?> )</span>
+                    <span class="text-primary fw-bold">( = <?php echo number_format($bm_eval, 2, '.', ''); ?> )</span>
 
                 <?php endif; ?>
 
@@ -870,9 +905,9 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
 
             <tr>
 
-                <th rowspan="2" style="width: 22%;">Nama Zat</th>
+                <th rowspan="2" style="width: 18%;">Nama Zat</th>
 
-                <th colspan="3" style="width: 27%;">
+                <th colspan="3" style="width: 24%;">
 
                     <?php if (!$is_identifikasi && $mode_kadar === 'tablet_cemplung'): ?>
 
@@ -884,17 +919,19 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
 
                     <?php else: ?>
 
-                        Bobot (g)
+                        Bobot (mL)
 
                     <?php endif; ?>
 
                 </th>
 
-                <th rowspan="2" style="width: 10%;">Faktor Pengenceran</th>
+                <th rowspan="2" style="width: 8%;">Faktor Pengenceran</th>
 
-                <th rowspan="2" style="width: 10%;">Konsentrasi</th>
+                <th rowspan="2" style="width: 11%;">Rumus Faktor Pengenceran</th>
 
-                <th rowspan="2" style="width: 8%;">Vol. Injeksi (µL)</th>
+                <th rowspan="2" style="width: 9%;">Konsentrasi</th>
+
+                <th rowspan="2" style="width: 7%;">Vol. Injeksi (µL)</th>
 
                 <th rowspan="2" style="width: 7%;">Rt (menit)</th>
 
@@ -906,11 +943,11 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
 
             <tr>
 
-                <th style="width: 9%;">Wadah + zat</th>
+                <th style="width: 8%;">Wadah + zat</th>
 
-                <th style="width: 9%;">Wadah + sisa</th>
+                <th style="width: 8%;">Wadah + sisa</th>
 
-                <th style="width: 9%;">Bobot bersih</th>
+                <th style="width: 8%;">Bobot bersih</th>
 
             </tr>
 
@@ -986,6 +1023,9 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
                 $fp = isset($r['faktor_pengenceran']) && $r['faktor_pengenceran'] !== ''
                     ? (is_numeric($r['faktor_pengenceran']) ? (float)$r['faktor_pengenceran'] : $r['faktor_pengenceran'])
                     : '-';
+                $rumus_fp = (isset($r['rumus_faktor_pengenceran']) && trim((string)$r['rumus_faktor_pengenceran']) !== '')
+                    ? trim((string)$r['rumus_faktor_pengenceran'])
+                    : '-';
                 $kons = (isset($r['konsentrasi']) && trim((string)$r['konsentrasi']) !== '') ? (string)$r['konsentrasi'] : '-';
                 $vol = isset($r['vol_injeksi']) && $r['vol_injeksi'] !== '' ? $r['vol_injeksi'] : '20';
                 $rt = isset($r['waktu_retensi']) && $r['waktu_retensi'] !== '' ? $r['waktu_retensi'] : '-';
@@ -1017,18 +1057,19 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
                 <?php elseif ($is_spike_row && ($raw_wz === '' || $raw_wz === '-') && ($raw_ws === '' || $raw_ws === '-') && ($raw_bb === '' || $raw_bb === '-')): ?>
                     <td colspan="3" class="text-center">-</td>
                 <?php else: ?>
-                    <td class="text-right"><?php echo html_escape($w_zat); ?></td>
-                    <td class="text-right"><?php echo html_escape($w_sisa); ?></td>
-                    <td class="text-right text-bold"><?php echo html_escape($b_bersih); ?></td>
+                    <td class="text-right"><?php echo $fmt2($w_zat); ?></td>
+                    <td class="text-right"><?php echo $fmt2($w_sisa); ?></td>
+                    <td class="text-right text-bold"><?php echo $fmt2($b_bersih); ?></td>
                 <?php endif; ?>
-                <td class="text-center"><?php echo html_escape($fp); ?></td>
-                <td class="text-center"><?php echo html_escape($kons); ?></td>
+                <td class="text-center"><?php echo $fmt2($fp); ?></td>
+                <td class="text-center"><?php echo html_escape($rumus_fp); ?></td>
+                <td class="text-center"><?php echo $fmt2($kons); ?></td>
 
                 <td class="text-center"><?php echo html_escape($vol); ?></td>
 
-                <td class="text-center"><?php echo html_escape($rt); ?></td>
+                <td class="text-center"><?php echo $fmt2($rt); ?></td>
 
-                <td class="text-right text-bold"><?php echo html_escape($respon); ?></td>
+                <td class="text-right text-bold"><?php echo $fmt2($respon); ?></td>
 
                 <td class="text-center"><?php echo html_escape($lmbd); ?></td>
 
@@ -1178,13 +1219,13 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
 
             <td style="width: 2%;">:</td>
 
-            <td style="width: 28%; font-weight: bold; font-size: 8pt;"><?php echo html_escape($p['kadar_replikasi_1'] ?? '-'); ?> %</td>
+            <td style="width: 28%; font-weight: bold; font-size: 8pt;"><?php echo $fmt2($p['kadar_replikasi_1'] ?? '-'); ?> %</td>
 
             <td style="width: 20%;">Kadar Rata-rata (%)</td>
 
             <td style="width: 2%;">:</td>
 
-            <td style="width: 23%; font-weight: bold; font-size: 8.5pt; color: #004b87;"><?php echo html_escape($p['kadar_rata_persen'] ?? '-'); ?> %</td>
+            <td style="width: 23%; font-weight: bold; font-size: 8.5pt; color: #004b87;"><?php echo $fmt2($p['kadar_rata_persen'] ?? '-'); ?> %</td>
 
         </tr>
 
@@ -1194,13 +1235,13 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
 
             <td>:</td>
 
-            <td style="font-weight: bold; font-size: 8pt;"><?php echo html_escape($p['kadar_replikasi_2'] ?? '-'); ?> %</td>
+            <td style="font-weight: bold; font-size: 8pt;"><?php echo $fmt2($p['kadar_replikasi_2'] ?? '-'); ?> %</td>
 
             <td><?php echo html_escape($label_kadar_nyata); ?></td>
 
             <td>:</td>
 
-            <td style="font-weight: bold; font-size: 8.5pt; color: #004b87;"><?php echo html_escape(!empty($p['kadar_rata_mg']) ? $p['kadar_rata_mg'] . ' ' . $unit_kadar_nyata : '-'); ?></td>
+            <td style="font-weight: bold; font-size: 8.5pt; color: #004b87;"><?php echo !empty($p['kadar_rata_mg']) ? $fmt2($p['kadar_rata_mg'], ' ' . $unit_kadar_nyata) : '-'; ?></td>
 
         </tr>
 
@@ -1216,7 +1257,7 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
 
             <td>:</td>
 
-            <td><strong><?php echo html_escape($p['nilai_rpd'] ?? '-'); ?> %</strong></td>
+            <td><strong><?php echo $fmt2($p['nilai_rpd'] ?? '-'); ?> %</strong></td>
 
         </tr>
 
@@ -1228,7 +1269,7 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
 
             <td>
 
-                <?php echo html_escape($p['ketidakpastian_teks'] ?? ($p['kadar_rata_persen'] ?? '-') . ' %'); ?>
+                <?php echo $fmt2_text($p['ketidakpastian_teks'] ?? ($fmt2($p['kadar_rata_persen'] ?? '-') . ' %')); ?>
 
                 (<em><?php echo html_escape($p['decision_rule'] ?? 'Simple Acceptance'); ?></em>)
 
@@ -1238,7 +1279,7 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
 
             <td>:</td>
 
-            <td><strong>&le; <?php echo html_escape($p['syarat_horwitz'] ?? '-'); ?> %</strong></td>
+            <td><strong>&le; <?php echo $fmt2($p['syarat_horwitz'] ?? '-'); ?> %</strong></td>
 
         </tr>
 
@@ -1274,7 +1315,16 @@ $tgl_lap = !empty($p['tanggal_laporan']) ? date('d F Y', strtotime($p['tanggal_l
 
             <td>:</td>
 
-            <td><strong><?php echo html_escape($p['syarat_kadar'] ?? '-'); ?></strong></td>
+            <?php
+                $syarat_kadar_val = !empty($p['syarat_kadar'])
+                    ? $p['syarat_kadar']
+                    : (!empty($p['syarat_mutu'])
+                        ? $p['syarat_mutu']
+                        : (!empty($p['syarat'])
+                            ? $p['syarat']
+                            : ($metode['persyaratan'] ?? '-')));
+            ?>
+            <td><strong><?php echo html_escape($syarat_kadar_val); ?></strong></td>
 
         </tr>
 

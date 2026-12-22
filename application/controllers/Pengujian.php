@@ -531,6 +531,37 @@ class Pengujian extends MY_Controller
             $is_draft = ($aksi_simpan === 'draft');
             $is_ajax = $this->input->is_ajax_request();
 
+            // Wajib pilih minimal 1 alat laboratorium untuk seluruh komoditi Kimia (Mikrobiologi tidak wajib)
+            $is_kimia_sesi = (stripos((string)($sesi['jenis_pengujian'] ?? ''), 'mikro') === FALSE);
+            if (!$is_draft && $is_kimia_sesi) {
+                $missing_alat_forms = array();
+                foreach ($forms as $fm_idx => $fm_row) {
+                    $fm_id = $fm_row['id'];
+                    $alat_sel = isset($forms_input[$fm_id]['alat_ids']) && is_array($forms_input[$fm_id]['alat_ids'])
+                        ? array_filter($forms_input[$fm_id]['alat_ids'], function($v) { return trim((string)$v) !== ''; })
+                        : array();
+                    if (empty($alat_sel)) {
+                        $missing_alat_forms[] = 'Form #' . ($fm_idx + 1) . (!empty($fm_row['parameter_uji']) ? ' (' . $fm_row['parameter_uji'] . ')' : '');
+                    }
+                }
+                if (!empty($missing_alat_forms)) {
+                    $err_msg = 'Alat laboratorium wajib dipilih minimal 1 alat untuk pengujian Kimia sebelum dikirim ke verifikasi (' . implode(', ', $missing_alat_forms) . ').';
+                    if ($is_ajax) {
+                        return $this->output
+                            ->set_status_header(422)
+                            ->set_content_type('application/json')
+                            ->set_output(json_encode(array(
+                                'status'    => 'error',
+                                'message'   => $err_msg,
+                                'csrf_hash' => $this->security->get_csrf_hash()
+                            )));
+                    }
+                    $this->session->set_flashdata('pesan_gagal', $err_msg);
+                    redirect('pengujian/proses_sesi/' . $session_id);
+                    return;
+                }
+            }
+
             if ($this->Model_Pengujian->simpan_hasil_sesi($session_id, $forms_input, $is_draft)) {
                 if ($is_draft) {
                     $this->catat_audit('DRAFT_SESSION_RESULTS', 'Pengujian', array(
@@ -2100,8 +2131,9 @@ class Pengujian extends MY_Controller
         if (in_array($kode, array('OB-KIM-05', 'KIM-05'), TRUE) || stripos($nama_tpl, 'Spektrofotometri') !== FALSE) {
             return array('view' => 'pengujian/cetak_lcp_spektrofotometri', 'audit' => 'VIEW_LCP_SPEKTROFOTOMETRI', 'template' => $kode ?: 'OB-KIM-05');
         }
-        if (in_array($kode, array('OB-KIM-06', 'KIM-06'), TRUE) || stripos($nama_tpl, 'Disolusi') !== FALSE) {
-            return array('view' => 'pengujian/cetak_lcp_disolusi', 'audit' => 'VIEW_LCP_DISOLUSI', 'template' => $kode ?: 'OB-KIM-06');
+        if (in_array($kode, array('OB-KIM-06', 'KIM-06', 'OB-KIM-14', 'KIM-14'), TRUE) || stripos($nama_tpl, 'Disolusi') !== FALSE) {
+            $is_kckt_disolusi = ($kode === 'OB-KIM-14' || $kode === 'KIM-14' || stripos($nama_tpl, 'kckt') !== FALSE || stripos($nama_tpl, 'hplc') !== FALSE);
+            return array('view' => 'pengujian/cetak_lcp_disolusi', 'audit' => $is_kckt_disolusi ? 'VIEW_LCP_DISOLUSI_KCKT' : 'VIEW_LCP_DISOLUSI', 'template' => $kode ?: 'OB-KIM-06');
         }
         if (in_array($kode, array('OB-KIM-07', 'KIM-07'), TRUE) || stripos($nama_tpl, 'kromatografi lapis tipis') !== FALSE || stripos($nama_uji, 'kromatografi lapis tipis') !== FALSE || stripos($nama_uji, 'klt') !== FALSE || stripos($sop, 'F.01A.10') !== FALSE) {
             return array('view' => 'pengujian/cetak_lcp_klt', 'audit' => 'VIEW_LCP_KLT', 'template' => $kode ?: 'OB-KIM-07');
@@ -3023,5 +3055,64 @@ class Pengujian extends MY_Controller
                 'count'  => count($results),
                 'data'   => $results
             )));
+    }
+
+    /**
+     * AJAX Ambil Data PK KCKT (Penetapan Kadar KCKT) untuk disalin ke Identifikasi KCKT pada sampel yang sama
+     */
+    public function ajax_ambil_pk_kckt($sample_id = NULL)
+    {
+        $this->cek_hak_akses('pengujian_input');
+        $sample_id = (int)$sample_id;
+        if ($sample_id <= 0) {
+            return $this->output
+                ->set_content_type('application/json')
+                ->set_output(json_encode(array('status' => 'error', 'message' => 'ID sampel tidak valid.')));
+        }
+
+        $this->db->select('tr.id as test_result_id, tr.session_id, tr.data_hasil, ft.kode_template, ft.nama_template, mm.parameter_uji');
+        $this->db->from('test_results tr');
+        $this->db->join('testing_sessions ts', 'ts.id = tr.session_id', 'inner');
+        $this->db->join('form_templates ft', 'ft.id = tr.template_id', 'left');
+        $this->db->join('master_metode mm', 'mm.id = tr.method_id', 'left');
+        $this->db->where('ts.sample_id', $sample_id);
+        $this->db->where("tr.data_hasil IS NOT NULL AND tr.data_hasil != '' AND tr.data_hasil != '[]'", NULL, FALSE);
+        $this->db->group_start();
+            $this->db->where_in('ft.kode_template', array('OB-KIM-08', 'KIM-08'));
+            $this->db->or_like('ft.nama_template', 'Kromatografi Cair', 'both');
+            $this->db->or_like('ft.nama_template', 'KCKT', 'both');
+        $this->db->group_end();
+        $this->db->order_by('tr.updated_at', 'DESC');
+        $this->db->order_by('tr.id', 'DESC');
+        $rows = $this->db->get()->result_array();
+
+        $found = NULL;
+        foreach ($rows as $r) {
+            $param_str = strtolower((string)($r['parameter_uji'] ?? '') . ' ' . (string)($r['nama_template'] ?? ''));
+            if (strpos($param_str, 'identifikasi') !== FALSE) {
+                continue;
+            }
+            $dh = json_decode($r['data_hasil'], TRUE);
+            if (!is_array($dh)) continue;
+            $pv = (isset($dh['parameter_values']) && is_array($dh['parameter_values'])) ? $dh['parameter_values'] : $dh;
+            $found = array(
+                'test_result_id'   => (int)$r['test_result_id'],
+                'session_id'       => (int)$r['session_id'],
+                'alat_ids'         => isset($dh['alat_ids']) && is_array($dh['alat_ids']) ? array_values(array_map('intval', $dh['alat_ids'])) : array(),
+                'reagen_ids'       => isset($dh['reagen_ids']) && is_array($dh['reagen_ids']) ? array_values(array_map('intval', $dh['reagen_ids'])) : array(),
+                'parameter_values' => $pv
+            );
+            break;
+        }
+
+        if (!$found) {
+            return $this->output
+                ->set_content_type('application/json')
+                ->set_output(json_encode(array('status' => 'not_found', 'message' => 'Belum ditemukan data PK KCKT yang sudah terisi untuk sampel ini.')));
+        }
+
+        return $this->output
+            ->set_content_type('application/json')
+            ->set_output(json_encode(array('status' => 'success', 'data' => $found)));
     }
 }

@@ -862,11 +862,12 @@
                                     </div>
 
                                     <!-- Pilihan Alat & Reagen dengan Live Info Panel Data Terkait -->
+                                    <?php $is_alat_wajib_kimia = (stripos((string)($sesi['jenis_pengujian'] ?? ''), 'mikro') === FALSE); ?>
                                     <div class="row g-3 mb-4 p-3 bg-light rounded border">
                                         <div class="col-md-6">
-                                            <label class="form-label d-flex align-items-center justify-content-between mb-1">
-                                                <span><i class="bi bi-tools text-primary me-1"></i> Alat Laboratorium yang Digunakan</span>
-                                                <small class="text-muted fw-normal">Pilih satu atau lebih</small>
+                                            <label for="alat_ids_<?php echo $f['id']; ?>" class="form-label d-flex align-items-center justify-content-between mb-1">
+                                                <span><i class="bi bi-tools text-primary me-1"></i> Alat Laboratorium yang Digunakan <?php if ($is_alat_wajib_kimia): ?><span class="text-danger">*</span><?php endif; ?></span>
+                                                <small class="<?php echo $is_alat_wajib_kimia ? 'text-danger fw-semibold' : 'text-muted fw-normal'; ?>"><?php echo $is_alat_wajib_kimia ? 'Wajib pilih min. 1 alat' : 'Pilih satu atau lebih'; ?></small>
                                             </label>
 
                                             <!-- Searchable Container Alat -->
@@ -879,7 +880,7 @@
                                                     </button>
                                                 </div>
 
-                                                <select class="form-select searchable-picker-select select-alat-instrument" name="forms[<?php echo $f['id']; ?>][alat_ids][]" multiple size="4" data-target-info="#info-alat-<?php echo $f['id']; ?>">
+                                                <select id="alat_ids_<?php echo $f['id']; ?>" class="form-select searchable-picker-select select-alat-instrument" name="forms[<?php echo $f['id']; ?>][alat_ids][]" multiple size="4" data-target-info="#info-alat-<?php echo $f['id']; ?>" <?php echo $is_alat_wajib_kimia ? 'required data-wajib-label="Alat Laboratorium yang Digunakan"' : ''; ?>>
                                                     <?php if (!empty($daftar_alat)): ?>
                                                         <?php foreach ($daftar_alat as $alat): ?>
                                                             <option value="<?php echo $alat['id']; ?>" <?php echo in_array($alat['id'], $saved_alat_ids) ? 'selected' : ''; ?>
@@ -8193,21 +8194,6 @@
             var btnPilih = e.target.closest('.btn-pilih-baku-item');
             if (!btnPilih) return;
 
-            var card = btnPilih.closest('.item-baris-baku');
-            if (!card || !currentTargetFormId) return;
-
-            var bNama = card.getAttribute('data-nama') || '';
-            var bKontrol = card.getAttribute('data-kontrol') || '';
-            var bKadar = card.getAttribute('data-kadar') || '';
-            var bAir = card.getAttribute('data-air') || '';
-
-            terapkanDataBakuKeForm(currentTargetFormId, bNama, bKontrol, bKadar, bAir);
-
-            if (bsModalBaku) {
-                bsModalBaku.hide();
-            }
-        });
-
         // Listener jika analis mengetik langsung atau memilih via native datalist
         document.addEventListener('change', function(e) {
             var input = e.target;
@@ -8528,11 +8514,13 @@ document.addEventListener('DOMContentLoaded', function() {
             if (condParent && condParent.style.display === 'none') return;
             var val = (el.type === 'checkbox' || el.type === 'radio')
                 ? (form.querySelector('input[name="' + el.name + '"]:checked') ? '1' : '')
-                : (el.value || '').trim();
+                : (el.tagName === 'SELECT' && el.multiple
+                    ? (el.selectedOptions && el.selectedOptions.length > 0 ? '1' : '')
+                    : (el.value || '').trim());
             if (!val) {
                 if (!firstEl) firstEl = el;
                 var lbl = el.id ? form.querySelector('label[for="' + el.id + '"]') : null;
-                var text = lbl ? lbl.textContent.replace(/\*/g, '').trim() : (el.getAttribute('placeholder') || el.name);
+                var text = el.getAttribute('data-wajib-label') || (lbl ? lbl.textContent.replace(/\*/g, '').trim() : (el.getAttribute('placeholder') || el.name));
                 if (missing.indexOf(text) === -1) missing.push(text);
             }
         });
